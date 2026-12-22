@@ -103,7 +103,7 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | `playerOneSkillLevel` / `playerTwoSkillLevel` | `int` | `2..7` (8-Ball) or `1..9` (9-Ball) |
 | `playerOneTarget` / `playerTwoTarget` | `int` | Racks to win (8-Ball) or target ball points (9-Ball); editable for casual overrides |
 | `playerOneScore` / `playerTwoScore` | `int` | Current racks won (8-Ball) or ball points (9-Ball) |
-| `playerOneMatchPoints` / `playerTwoMatchPoints` | `int` | Calculated match points on completion |
+| `playerOneMatchPoints` / `playerTwoMatchPoints` | `int` | Calculated `20-0` match points on APA 9-Ball completion (`0` for 8-Ball rack-score-only matches) |
 | `activePlayer` / `breakerPlayer` | `int` (`1` or `2`) | Current turn & rack breaker |
 | `currentRackNumber` | `int` | Starts at `1` |
 | `inningCount` | `int` | Total match innings (or innings per rack summed) |
@@ -111,10 +111,10 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | `playerOneBreakAndRuns` / `playerTwoBreakAndRuns` | `int` | B&R achievements |
 | `playerOneSnapWins` / `playerTwoSnapWins` | `int` | 8-on-the-Break (8-Ball) or 9-on-the-Snap (9-Ball) |
 | `timeoutsUsedThisRackP1` / `P2` | `int` | Resets at the start of each new rack |
-| `nineBallRackState` | `NineBallRackState` | Nullable; tracks status (`UNPOCKETED`, `PLAYER_ONE`, `PLAYER_TWO`, `DEAD`) for balls `1..9` so current rack points always satisfy `p1 + p2 + dead == pocketedValue` (`10` max/rack) |
+| `nineBallRackState` | `NineBallRackState` | Nullable; tracks status (`UNPOCKETED`, `PLAYER_ONE`, `PLAYER_TWO`, `DEAD` for `1..8` only — `9` spots back to `UNPOCKETED` on fouls) so rack points always satisfy `p1 + p2 + dead == pocketedValue` (`10` max/rack) |
 | `rackHistory` | `List<RackRecord>` | Ordered per-rack log (`rackNumber`, `winnerPlayer`, `p1RackPts`, `p2RackPts`, `deadPts`, `runningP1Score`, `runningP2Score`, `outcomeTag`) powering rack-by-rack summaries |
 | `stepUpMilestones` | `List<StepUpMilestone>` | Ordered checkpoints recording who hit target / won each time SL step-up & continue was chosen (`winnerPlayer`, `fromSl`, `toSl`, `p1Score`, `p2Score`, `inningCount`, `timestamp`) |
-| `tpaEnabled` / `tpaInnings` | `boolean` / `List<TpaInningEntry>` | Optional Accu-Stats TPA turn log combined directly into an APA 8-Ball or APA 9-Ball match (drives both APA stats and live TPA via `TpaCalculatorEngine`) |
+| `tpaEnabled` / `tpaInnings` | `boolean` / `List<TpaInningEntry>` | Optional Accu-Stats TPA turn log combined directly into an APA 8-Ball (counts shooter's group + 8-ball) or APA 9-Ball (auto-fills turn balls directly from `1..9` rack taps) match |
 | `elapsedMillis` | `long` | Match elapsed time |
 | `completed` / `endedEarly` | `boolean` | Winner reached target vs manually saved early |
 | `winnerPlayer` | `int` | `1` or `2` (`0` while active or ended early) |
