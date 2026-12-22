@@ -115,6 +115,24 @@ public final class MatchSetupAndHistoryDialogs {
     form.addView(p1ProfileSpinner);
     form.addView(p1NameInput);
     form.addView(sl1Input);
+    form.addView(
+        UiSupport.makeSmallButton(
+            context,
+            "Swap Player 1 <-> Player 2",
+            v -> {
+              int idx1 = p1ProfileSpinner.getSelectedItemPosition();
+              int idx2 = p2ProfileSpinner.getSelectedItemPosition();
+              String n1 = p1NameInput.getText().toString();
+              String n2 = p2NameInput.getText().toString();
+              String s1 = sl1Input.getText().toString();
+              String s2 = sl2Input.getText().toString();
+              p1ProfileSpinner.setSelection(idx2);
+              p2ProfileSpinner.setSelection(idx1);
+              p1NameInput.setText(n2);
+              p2NameInput.setText(n1);
+              sl1Input.setText(s2);
+              sl2Input.setText(s1);
+            }));
     form.addView(UiSupport.makeMutedText(context, "Player 2 Profile (Optional)"));
     form.addView(p2ProfileSpinner);
     form.addView(p2NameInput);
@@ -250,7 +268,8 @@ public final class MatchSetupAndHistoryDialogs {
     LocalDate[] dateRange = {null, null};
 
     LinearLayout listContainer = UiSupport.makeColumn(context);
-    Runnable refreshList =
+    Runnable[] refreshRef = new Runnable[1];
+    refreshRef[0] =
         () -> {
           listContainer.removeAllViews();
           Discipline dFilter =
@@ -327,6 +346,7 @@ public final class MatchSetupAndHistoryDialogs {
                               app,
                               m,
                               () -> {
+                                refreshRef[0].run();
                                 onUpdated.run();
                               })),
                   UiSupport.weightedParams(context, 4));
@@ -337,6 +357,7 @@ public final class MatchSetupAndHistoryDialogs {
                       v -> {
                         try {
                           app.matchService().deleteMatch(m.id());
+                          refreshRef[0].run();
                           onUpdated.run();
                           UiSupport.showToast(context, "Deleted match");
                         } catch (Exception ex) {
@@ -357,7 +378,7 @@ public final class MatchSetupAndHistoryDialogs {
     root.addView(playerSearch);
     LinearLayout filterBtnRow = UiSupport.makeRow(context);
     filterBtnRow.addView(
-        UiSupport.makeSmallButton(context, "Apply Filter", v -> refreshList.run()),
+        UiSupport.makeSmallButton(context, "Apply Filter", v -> refreshRef[0].run()),
         UiSupport.weightedParams(context, 4));
     filterBtnRow.addView(
         UiSupport.makeSmallButton(
@@ -389,7 +410,7 @@ public final class MatchSetupAndHistoryDialogs {
     root.addView(filterBtnRow);
     root.addView(UiSupport.verticalSpacer(context, 8));
     root.addView(listContainer);
-    refreshList.run();
+    refreshRef[0].run();
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Match History")

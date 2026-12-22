@@ -138,6 +138,9 @@ public final class DrillsTabView {
             UiSupport.weightedParams(context, 6));
         if (!drill.builtIn()) {
           actions.addView(
+              UiSupport.makeSecondaryButton(context, "Edit", v -> showDrillTemplateDialog(drill)),
+              UiSupport.weightedParams(context, 4));
+          actions.addView(
               UiSupport.makeSecondaryButton(
                   context,
                   "Delete",
@@ -305,32 +308,57 @@ public final class DrillsTabView {
   }
 
   private void showCreateCustomDrillDialog() {
+    showDrillTemplateDialog(null);
+  }
+
+  private void showDrillTemplateDialog(Drill existing) {
     LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, 14);
     col.setPadding(pad, UiSupport.dp(context, 8), pad, 0);
-    EditText name = UiSupport.makeInput(context, "Drill name", "");
-    EditText area = UiSupport.makeInput(context, "Skill area (e.g., Cut Shots)", "Shotmaking");
-    EditText desc = UiSupport.makeInput(context, "Setup / instructions", "");
-    EditText target = UiSupport.makeNumberInput(context, "Target attempts", "15");
+    EditText name =
+        UiSupport.makeInput(context, "Drill name", existing == null ? "" : existing.name());
+    EditText area =
+        UiSupport.makeInput(
+            context,
+            "Skill area (e.g., Cut Shots)",
+            existing == null ? "Shotmaking" : existing.skillArea());
+    EditText desc =
+        UiSupport.makeInput(
+            context, "Setup / instructions", existing == null ? "" : existing.instructions());
+    EditText target =
+        UiSupport.makeNumberInput(
+            context,
+            "Target attempts",
+            existing == null ? "15" : String.valueOf(existing.targetAttempts()));
     col.addView(name);
     col.addView(area);
     col.addView(desc);
     col.addView(target);
 
     new MaterialAlertDialogBuilder(context)
-        .setTitle("Create Custom Drill")
+        .setTitle(existing == null ? "Create Custom Drill" : "Edit Custom Drill")
         .setView(col)
         .setPositiveButton(
-            "Create",
+            existing == null ? "Create" : "Save",
             (d, w) -> {
               try {
                 int tgt = Integer.parseInt(target.getText().toString().trim());
-                app.drillService()
-                    .createCustomDrill(
-                        name.getText().toString(),
-                        area.getText().toString(),
-                        desc.getText().toString(),
-                        tgt);
+                if (existing == null) {
+                  app.drillService()
+                      .createCustomDrill(
+                          name.getText().toString(),
+                          area.getText().toString(),
+                          desc.getText().toString(),
+                          tgt);
+                } else {
+                  app.drillService()
+                      .updateCustomDrill(
+                          existing.id(),
+                          name.getText().toString(),
+                          area.getText().toString(),
+                          desc.getText().toString(),
+                          tgt);
+                }
                 render();
               } catch (Exception ex) {
                 UiSupport.showError(context, "Invalid Drill", ex);

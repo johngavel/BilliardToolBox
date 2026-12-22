@@ -2,7 +2,7 @@
 
 # BilliardToolBox — Architecture & Design
 
-> Status: **Draft (Pre-Phase 1)** — Architecture and APA 8-Ball/9-Ball domain model defined; ready for Phase 1 Gradle skeleton.
+> Status: **Implemented (Phases 1–3 Complete; Ready for Phase 4 Device Verification)** — Architecture, APA 8-Ball/9-Ball core engines, and Android Views UI verified.
 
 ---
 
@@ -11,7 +11,7 @@
 ### 1.1 Architecture Overview
 Billiard ToolBox follows an **offline-first, layered two-module Java 17 Android architecture** with zero network permissions, zero accounts, and strict separation between domain rules and Android UI code:
 
-- **Android Presentation & Platform Layer (`android-app`):** Renders the Portrait/Landscape Material 3 DayNight UI (`@color/accent` `SteelBlue` `#4682B4`, adaptive **8-Ball + 9-Ball pair** launcher icon, color-coded `1–9` rack balls) across 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA & Analytics**, **Drills & Lab**, **Rules**) plus **Settings** and **Help / About**. Manages `TimerController` countdown audio/haptic cues, `FLAG_KEEP_SCREEN_ON`, `AndroidPreferences`, rotating diagnostic logs, and Storage Access Framework (SAF) CSV/JSON exports and full backup/restore.
+- **Android Presentation & Platform Layer (`android-app`):** Renders the Portrait/Landscape Material 3 DayNight UI (`@color/accent` `SteelBlue` `#4682B4`, adaptive **8-Ball + 9-Ball pair** launcher icon, color-coded `1–9` rack balls) across 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA & Analytics**, **Drills & Lab**, **Rules**) plus **Settings** and **Help / About**. Manages `TimerController` countdown audio/haptic cues, `FLAG_KEEP_SCREEN_ON`, `BilliardToolBoxApp` settings orchestration, rotating diagnostic logs, and Storage Access Framework (SAF) CSV/JSON exports and full backup/restore.
 - **Shared Pure-Java Domain & Storage Core (`toolbox-core`):** Pure Java 17 library with zero `android.*`, `androidx.*`, Swing, or UI dependencies (enforced by ArchUnit). Owns all APA 8-Ball/9-Ball and Play-the-Ghost state machines (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine`), Accu-Stats 5-error TPA math (`TpaCalculatorEngine`), analytics aggregation (`PracticeAnalyticsService`), `ShotClockStateMachine`, `BreakLogService`, `DrillStatsService`, `GeometryCalculatorService`, `RulesCatalog`, `StatsExporter`, `MatchSummaryFormatter`, `BackupRestoreService`, and atomic JSON persistence (`LocalRepository`, `JsonStore`, `SeedData`).
 - **100% Local Persistence & User Exports:** All state (`active-match`, `match-history`, `tpa-active`, `tpa-history`, `break-logs`, `drills`, `drill-sessions`, `players`, `app-settings`) writes atomically (`*.tmp` + `.bak`) to `Context.getFilesDir()/billiardtoolbox/` with `SchemaEnvelope` (`schemaVersion = 1`) and unlimited full-history retention.
 
@@ -22,7 +22,7 @@ flowchart TB
     subgraph AndroidUI["Android Application (android-app — Java 17 + Views + Material 3)"]
         Nav["MainActivity (5 Tabs: Scorekeeper, Clock, TPA & Analytics, Drills & Lab, Rules)"]
         Timer["TimerController (Countdown Handler, Audio Mix, Haptics, Wake Lock)"]
-        Prefs["AndroidPreferences & AndroidPaths"]
+        Prefs["BilliardToolBoxApp & AndroidPaths"]
         SAF["Android SAF File Picker & Text Share"]
     end
 
@@ -54,7 +54,7 @@ flowchart TB
     Repo <--> Disk
 ```
 
-### 1.3 Repository Layout *(Planned)*
+### 1.3 Repository Layout
 ```text
 BilliardToolBox/
 ├── .github/workflows/
@@ -91,7 +91,7 @@ BilliardToolBox/
 │       ├── main/AndroidManifest.xml
 │       ├── main/java/com/gavel/billiardtoolbox/android/
 │       │   ├── MainActivity.java       # Bottom-nav shell across Scorekeeper, Shot Clock, TPA & Analytics, Drills & Lab, Rules
-│       │   ├── app/            # BilliardToolBoxApp, AndroidPaths, AndroidPreferences, DiagnosticLogManager
+│       │   ├── app/            # BilliardToolBoxApp, AndroidPaths, DiagnosticLogManager
 │       │   ├── service/        # TimerController (main-thread / Handler countdown + Sound/Vibration cues)
 │       │   └── ui/             # Fragments/Views + RecyclerView adapters + dialogs (Scorekeeper, ShotClock, TPA/Analytics, Drills/Lab, Rules, Settings, HelpAbout)
 │       ├── main/res/           # layouts, menus, vector drawables, values/ + values-night/ colors & DayNight theme, mipmap-*

@@ -18,21 +18,25 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.android.service.TimerController;
 import com.gavel.billiardtoolbox.core.model.ApaRaceCharts;
 import com.gavel.billiardtoolbox.core.model.BallStatus;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.NineBallRackState;
 import com.gavel.billiardtoolbox.core.model.PlayerSlot;
+import com.gavel.billiardtoolbox.core.model.ShotClockAlertLevel;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
 import com.gavel.billiardtoolbox.core.model.TpaFoulCategory;
 import com.gavel.billiardtoolbox.core.model.TpaPlayerSummary;
 import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
 import com.gavel.billiardtoolbox.core.service.MatchSummaryFormatter;
+import com.gavel.billiardtoolbox.core.service.ShotClockStateMachine;
 import com.gavel.billiardtoolbox.core.service.TpaCalculatorEngine;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.IOException;
@@ -41,7 +45,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 /** Scorekeeper tab hosting APA 8-Ball, APA 9-Ball, Play-the-Ghost, and linked Accu-Stats TPA. */
-public final class ScorekeeperTabView {
+public final class ScorekeeperTabView implements TimerController.Listener {
 
   private enum NineBallTapMode {
     SHOOTER("Credit Shooter"),
@@ -56,6 +60,20 @@ public final class ScorekeeperTabView {
     }
   }
 
+  private enum NineBallRackTag {
+    NONE("Standard Rack", ""),
+    BREAK_AND_RUN("Next 9 = B&R", "B&R"),
+    NINE_ON_SNAP("Next 9 = 9OS", "9OS");
+
+    final String label;
+    final String tag;
+
+    NineBallRackTag(String label, String tag) {
+      this.label = label;
+      this.tag = tag;
+    }
+  }
+
   private final Context context;
   private final BilliardToolBoxApp app;
   private final BiConsumer<String, String> exportHandler;
@@ -64,6 +82,8 @@ public final class ScorekeeperTabView {
   private final LinearLayout content;
 
   private NineBallTapMode nineBallTapMode = NineBallTapMode.SHOOTER;
+  private NineBallRackTag nineBallRackTag = NineBallRackTag.NONE;
+  private TextView compactClockLabel;
   private LocalDate pendingArchiveDate;
 
   public ScorekeeperTabView(
@@ -87,7 +107,38 @@ public final class ScorekeeperTabView {
     return root;
   }
 
+  public void onAttached() {
+    app.timerController().addListener(this);
+  }
+
+  public void onDetached() {
+    app.timerController().removeListener(this);
+  }
+
+  @Override
+  public void onTimerTick(ShotClockStateMachine.Snapshot snapshot) {
+    updateCompactClockText(snapshot);
+  }
+
+  private void updateCompactClockText(ShotClockStateMachine.Snapshot snap) {
+    if (compactClockLabel == null) {
+      return;
+    }
+    String mode = snap.timeoutMode() ? "TO" : "Shot";
+    String time = UiSupport.formatDurationMillis(snap.remainingMillis() + 999L);
+    compactClockLabel.setText(mode + ": " + time + (snap.running() ? " (Run)" : ""));
+    int fg = UiSupport.color(context, R.color.accent_pill_fg);
+    if (snap.alertLevel() == ShotClockAlertLevel.WARNING) {
+      fg = UiSupport.color(context, R.color.clock_warn_fg);
+    } else if (snap.alertLevel() == ShotClockAlertLevel.CRITICAL
+        || snap.alertLevel() == ShotClockAlertLevel.EXPIRED) {
+      fg = UiSupport.color(context, R.color.danger_fg);
+    }
+    compactClockLabel.setTextColor(fg);
+  }
+
   public void render() {
+    compactClockLabel = null;
     content.removeAllViews();
     MatchRecord active = app.matchService().getActiveMatch();
     if (active == null) {
@@ -263,6 +314,20 @@ public final class ScorekeeperTabView {
                       app.matchService().adjustInnings(1);
                     })));
     card.addView(metaRow);
+    card.addView(UiSupport.verticalSpacer(context, 8));
+
+    LinearLayout clockStrip = UiSupport.makeRow(context);
+    compactClockLabel = UiSupport.makePill(context, "Shot: 00:30", true);
+    updateCompactClockText(app.timerController().snapshot());
+    clockStrip.addView(compactClockLabel, UiSupport.weightedParams(context, 6));
+    clockStrip.addView(
+        UiSupport.makeSmallButton(
+            context, "Start/Pause", v -> app.timerController().toggleStartPause()),
+        UiSupport.weightedParams(context, 4));
+    clockStrip.addView(
+        UiSupport.makeSmallButton(context, "Reset", v -> app.timerController().resetShot()),
+        UiSupport.weightedParams(context, 0));
+    card.addView(clockStrip);
     content.addView(card);
   }
 
@@ -404,6 +469,22 @@ public final class ScorekeeperTabView {
       modeRow.addView(pill, UiSupport.weightedParams(context, 3));
     }
     card.addView(modeRow);
+    card.addView(UiSupport.verticalSpacer(context, 6));
+
+    LinearLayout tagRow = UiSupport.makeRow(context);
+    for (int i = 0; i < NineBallRackTag.values().length; i++) {
+      NineBallRackTag tag = NineBallRackTag.values()[i];
+      tagRow.addView(
+          UiSupport.makeSmallButton(
+              context,
+              (tag == nineBallRackTag ? "* " : "") + tag.label,
+              v -> {
+                nineBallRackTag = tag;
+                render();
+              }),
+          UiSupport.weightedParams(context, i < NineBallRackTag.values().length - 1 ? 4 : 0));
+    }
+    card.addView(tagRow);
     card.addView(UiSupport.verticalSpacer(context, 10));
 
     LinearLayout grid = UiSupport.makeColumn(context);
@@ -468,8 +549,10 @@ public final class ScorekeeperTabView {
     mutate(
         () -> {
           int prevRack = match.currentRackNumber();
-          MatchRecord updated = app.matchService().setNineBallStatus(ballNum, target, "");
-          if (updated.currentRackNumber() != prevRack) {
+          String tag = nineBallRackTag.tag;
+          MatchRecord updated = app.matchService().setNineBallStatus(ballNum, target, tag);
+          if (updated.currentRackNumber() != prevRack || updated.completed()) {
+            nineBallRackTag = NineBallRackTag.NONE;
             app.timerController().onNewRack();
           }
         });
@@ -550,6 +633,32 @@ public final class ScorekeeperTabView {
                       })),
           UiSupport.weightedParams(context, 0));
       card.addView(r2);
+      card.addView(UiSupport.verticalSpacer(context, 6));
+
+      LinearLayout r3 = UiSupport.makeRow(context);
+      r3.addView(
+          UiSupport.makeSmallButton(
+              context,
+              "8-on-Break (8OB)",
+              v -> promptEightBallSpecialOutcome(match, "8OB", "Who made the 8-on-Break?")),
+          UiSupport.weightedParams(context, 4));
+      r3.addView(
+          UiSupport.makeSmallButton(
+              context,
+              "Early 8",
+              v ->
+                  promptEightBallSpecialOutcome(
+                      match, "Early 8", "Award rack win (opponent made Early 8):")),
+          UiSupport.weightedParams(context, 4));
+      r3.addView(
+          UiSupport.makeSmallButton(
+              context,
+              "Scratch on 8",
+              v ->
+                  promptEightBallSpecialOutcome(
+                      match, "Scratch on 8", "Award rack win (opponent scratched on 8):")),
+          UiSupport.weightedParams(context, 0));
+      card.addView(r3);
     } else {
       card.addView(
           UiSupport.makeMutedText(
@@ -640,6 +749,9 @@ public final class ScorekeeperTabView {
 
     CheckBox brCheck = new CheckBox(context);
     brCheck.setText("Break & Run");
+    Spinner eightBallTagSpinner =
+        UiSupport.makeSpinner(
+            context, List.of("Standard Rack Win", "8OB", "Early 8", "Scratch on 8"));
     CheckBox preSafetyCheck = new CheckBox(context);
     preSafetyCheck.setText("Pre-planned Safety");
     CheckBox easierSpotCheck = new CheckBox(context);
@@ -648,6 +760,8 @@ public final class ScorekeeperTabView {
     miscueCheck.setText("Miscue (e)");
     if (match.discipline() == Discipline.APA_EIGHT_BALL) {
       card.addView(brCheck);
+      card.addView(UiSupport.makeMutedText(context, "8-Ball Rack Outcome Tag (when Rack Won)"));
+      card.addView(eightBallTagSpinner);
     }
     card.addView(preSafetyCheck);
     card.addView(easierSpotCheck);
@@ -667,6 +781,7 @@ public final class ScorekeeperTabView {
                     TpaFoulCategory.NONE,
                     false,
                     brCheck,
+                    eightBallTagSpinner,
                     preSafetyCheck,
                     easierSpotCheck,
                     miscueCheck)),
@@ -684,6 +799,7 @@ public final class ScorekeeperTabView {
                     TpaFoulCategory.NONE,
                     false,
                     brCheck,
+                    eightBallTagSpinner,
                     preSafetyCheck,
                     easierSpotCheck,
                     miscueCheck)),
@@ -701,6 +817,7 @@ public final class ScorekeeperTabView {
                     TpaFoulCategory.NONE,
                     false,
                     brCheck,
+                    eightBallTagSpinner,
                     preSafetyCheck,
                     easierSpotCheck,
                     miscueCheck)),
@@ -722,6 +839,7 @@ public final class ScorekeeperTabView {
                     TpaFoulCategory.POCKET_FOUL,
                     false,
                     brCheck,
+                    eightBallTagSpinner,
                     preSafetyCheck,
                     easierSpotCheck,
                     miscueCheck)),
@@ -739,6 +857,7 @@ public final class ScorekeeperTabView {
                     TpaFoulCategory.NO_HIT_FOUL,
                     false,
                     brCheck,
+                    eightBallTagSpinner,
                     preSafetyCheck,
                     easierSpotCheck,
                     miscueCheck)),
@@ -757,6 +876,7 @@ public final class ScorekeeperTabView {
                       TpaFoulCategory.NONE,
                       true,
                       brCheck,
+                      eightBallTagSpinner,
                       preSafetyCheck,
                       easierSpotCheck,
                       miscueCheck)),
@@ -774,6 +894,7 @@ public final class ScorekeeperTabView {
       TpaFoulCategory foulCat,
       boolean rackWon,
       CheckBox brCheck,
+      Spinner eightBallTagSpinner,
       CheckBox preSafety,
       CheckBox easierSpot,
       CheckBox miscue) {
@@ -783,7 +904,11 @@ public final class ScorekeeperTabView {
             ? app.matchService().previewCurrentNineBallTurnBalls()
             : parseNonNeg(runInput.getText().toString());
     boolean bnr = brCheck.isChecked();
-    String tag = bnr ? "B&R" : "";
+    String selectedTag =
+        eightBallTagSpinner.getSelectedItemPosition() > 0
+            ? (String) eightBallTagSpinner.getSelectedItem()
+            : "";
+    String tag = rackWon && !selectedTag.isEmpty() ? selectedTag : (bnr ? "B&R" : "");
     TpaTurnRequest req =
         new TpaTurnRequest(
             match.activePlayer(),
@@ -809,6 +934,29 @@ public final class ScorekeeperTabView {
             app.timerController().onTurnAdvanced();
           }
         });
+  }
+
+  private void promptEightBallSpecialOutcome(MatchRecord match, String tag, String promptTitle) {
+    new MaterialAlertDialogBuilder(context)
+        .setTitle(promptTitle)
+        .setPositiveButton(
+            match.playerOneName(),
+            (d, w) ->
+                mutate(
+                    () -> {
+                      app.matchService().recordRackOutcome(1, false, tag);
+                      app.timerController().onNewRack();
+                    }))
+        .setNegativeButton(
+            match.playerTwoName(),
+            (d, w) ->
+                mutate(
+                    () -> {
+                      app.matchService().recordRackOutcome(2, false, tag);
+                      app.timerController().onNewRack();
+                    }))
+        .setNeutralButton("Cancel", null)
+        .show();
   }
 
   private void renderMatchActionCard(MatchRecord match) {

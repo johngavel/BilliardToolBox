@@ -154,7 +154,8 @@ public final class GeometryAndBreakDialogs {
     scroll.addView(root);
 
     LinearLayout list = UiSupport.makeColumn(context);
-    Runnable reload =
+    Runnable[] reloadRef = new Runnable[1];
+    reloadRef[0] =
         () -> {
           list.removeAllViews();
           try {
@@ -201,6 +202,7 @@ public final class GeometryAndBreakDialogs {
                       v -> {
                         try {
                           app.breakLogService().deleteLog(e.id());
+                          reloadRef[0].run();
                           onUpdated.run();
                           UiSupport.showToast(context, "Deleted break log");
                         } catch (Exception ex) {
@@ -227,7 +229,7 @@ public final class GeometryAndBreakDialogs {
                     app.settings().defaultTableSize(),
                     LocalDate.now(app.clock()),
                     () -> {
-                      reload.run();
+                      reloadRef[0].run();
                       onUpdated.run();
                     })),
         UiSupport.weightedParams(context, 6));
@@ -248,7 +250,7 @@ public final class GeometryAndBreakDialogs {
     root.addView(topRow);
     root.addView(UiSupport.verticalSpacer(context, 8));
     root.addView(list);
-    reload.run();
+    reloadRef[0].run();
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Break Performance Log")

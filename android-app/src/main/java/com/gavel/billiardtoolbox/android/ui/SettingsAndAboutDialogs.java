@@ -161,7 +161,8 @@ public final class SettingsAndAboutDialogs {
     scroll.addView(root);
 
     LinearLayout list = UiSupport.makeColumn(context);
-    Runnable reload =
+    Runnable[] reloadRef = new Runnable[1];
+    reloadRef[0] =
         () -> {
           list.removeAllViews();
           try {
@@ -184,7 +185,7 @@ public final class SettingsAndAboutDialogs {
               LinearLayout row = UiSupport.makeRow(context);
               row.addView(
                   UiSupport.makeSmallButton(
-                      context, "Edit", v -> showEditProfileDialog(context, app, p, null)),
+                      context, "Edit", v -> showEditProfileDialog(context, app, p, reloadRef[0])),
                   UiSupport.weightedParams(context, 4));
               row.addView(
                   UiSupport.makeSmallButton(
@@ -193,6 +194,7 @@ public final class SettingsAndAboutDialogs {
                       v -> {
                         try {
                           app.playerService().deleteProfile(p.id());
+                          reloadRef[0].run();
                           UiSupport.showToast(context, "Deleted profile");
                         } catch (Exception ex) {
                           UiSupport.showError(context, "Delete Failed", ex);
@@ -211,10 +213,10 @@ public final class SettingsAndAboutDialogs {
         UiSupport.makePrimaryButton(
             context,
             "+ Add Player Profile",
-            v -> showEditProfileDialog(context, app, null, reload)));
+            v -> showEditProfileDialog(context, app, null, reloadRef[0])));
     root.addView(UiSupport.verticalSpacer(context, 8));
     root.addView(list);
-    reload.run();
+    reloadRef[0].run();
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Saved Player Profiles")
@@ -304,8 +306,15 @@ public final class SettingsAndAboutDialogs {
         "Billiard ToolBox v"
             + BuildInfo.version()
             + "\n100% Offline Practice Match & Skills Utility"
-            + "\n\nCopyright (c) 2026 John J. Gavel\nSPDX-License-Identifier: MIT"
-            + "\n\nReference Notice: Unofficial independent practice companion modeled after APA Equalizer rules and Accu-Stats TPA formulas."
+            + "\n\nRepository: https://github.com/johngavel/BilliardToolBox"
+            + "\nCopyright (c) 2026 John J. Gavel (SPDX-License-Identifier: MIT)"
+            + "\n\nQuick Help:\n"
+            + "- Scorekeeper: APA 8-Ball/9-Ball races, 9-ball rack taps (9 always spots), Play-the-Ghost, Winner SL step-up, Undo & Share Summary.\n"
+            + "- Shot Clock: 20/30/45/60s timer, 60s timeout, +Extension.\n"
+            + "- TPA & Analytics: Solo/1v1 Accu-Stats scorer & Career TPA trends.\n"
+            + "- Drills & Lab: Drills counter, Break Log & Geometry diamond calculator.\n"
+            + "\nOpen-Source Notices: AndroidX AppCompat, Material Components, Gson, JUnit 5, ArchUnit, Robolectric."
+            + "\nReference Notice: Unofficial practice companion modeled after APA Equalizer rules and Accu-Stats TPA formulas."
             + "\n\nLocal Data Directory:\n"
             + app.repository().getDataDir();
 

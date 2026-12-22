@@ -106,7 +106,9 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onStart() {
     super.onStart();
-    if (currentTabIndex == 1 && shotClockTab != null) {
+    if (currentTabIndex == 0 && scorekeeperTab != null) {
+      scorekeeperTab.onAttached();
+    } else if (currentTabIndex == 1 && shotClockTab != null) {
       shotClockTab.onAttached();
     }
   }
@@ -114,6 +116,9 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onStop() {
     super.onStop();
+    if (scorekeeperTab != null) {
+      scorekeeperTab.onDetached();
+    }
     if (shotClockTab != null) {
       shotClockTab.onDetached();
     }
@@ -196,9 +201,14 @@ public class MainActivity extends AppCompatActivity {
     currentTabIndex = index;
     app.recordLastTabIndex(index);
 
-    if (index == 1) {
+    if (index == 0) {
+      scorekeeperTab.onAttached();
+      shotClockTab.onDetached();
+    } else if (index == 1) {
+      scorekeeperTab.onDetached();
       shotClockTab.onAttached();
     } else {
+      scorekeeperTab.onDetached();
       shotClockTab.onDetached();
     }
 

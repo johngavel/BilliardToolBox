@@ -10,7 +10,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.BuildInfo;
@@ -131,5 +135,82 @@ public class MainActivityTest {
 
     assertEquals(1, app.breakLogService().listLogs().size());
     assertFalse(app.drillService().listDrills().isEmpty());
+  }
+
+  @Test
+  public void scorekeeperUiControls_updateInningsClockAndUndoCleanly() throws Exception {
+    MainActivity activity =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
+    BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
+    app.matchService()
+        .startApaMatch(
+            new MatchSetupRequest(
+                Discipline.APA_EIGHT_BALL,
+                null,
+                TableSize.EIGHT_FOOT,
+                null,
+                null,
+                "Taylor",
+                "Sam",
+                4,
+                4,
+                null,
+                null,
+                1,
+                false,
+                LocalDate.of(2026, 12, 22),
+                ""));
+
+    BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
+    nav.setSelectedItemId(R.id.nav_scorekeeper);
+    FrameLayout container = activity.findViewById(R.id.tab_container);
+
+    Button plusInning = findButtonByText(container, "+1 Inn");
+    assertNotNull(plusInning);
+    plusInning.performClick();
+    assertEquals(1, app.matchService().getActiveMatch().inningCount());
+
+    Button undoBtn = findButtonByText(container, "Undo");
+    assertNotNull(undoBtn);
+    undoBtn.performClick();
+    assertEquals(0, app.matchService().getActiveMatch().inningCount());
+
+    assertNotNull(findTextContaining(container, "Shot: "));
+    Button startPause = findButtonByText(container, "Start/Pause");
+    assertNotNull(startPause);
+    startPause.performClick();
+    assertTrue(app.timerController().snapshot().running());
+    startPause.performClick();
+    assertFalse(app.timerController().snapshot().running());
+  }
+
+  private static Button findButtonByText(View view, String label) {
+    if (view instanceof Button btn && label.equals(btn.getText().toString())) {
+      return btn;
+    }
+    if (view instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        Button found = findButtonByText(group.getChildAt(i), label);
+        if (found != null) {
+          return found;
+        }
+      }
+    }
+    return null;
+  }
+
+  private static TextView findTextContaining(View view, String needle) {
+    if (view instanceof TextView tv && tv.getText().toString().contains(needle)) {
+      return tv;
+    }
+    if (view instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        TextView found = findTextContaining(group.getChildAt(i), needle);
+        if (found != null) {
+          return found;
+        }
+      }
+    }
+    return null;
   }
 }

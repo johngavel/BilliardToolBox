@@ -248,7 +248,8 @@ public final class TpaDialogsAndAnalytics {
     EditText playerFilter = UiSupport.makeInput(context, "Filter player", "");
     LinearLayout list = UiSupport.makeColumn(context);
 
-    Runnable reload =
+    Runnable[] reloadRef = new Runnable[1];
+    reloadRef[0] =
         () -> {
           list.removeAllViews();
           TpaSourceType st =
@@ -297,7 +298,17 @@ public final class TpaDialogsAndAnalytics {
                   UiSupport.weightedParams(context, 4));
               btns.addView(
                   UiSupport.makeSmallButton(
-                      context, "Edit Date", v -> editTpaDate(context, app, rec, onUpdated)),
+                      context,
+                      "Edit Date",
+                      v ->
+                          editTpaDate(
+                              context,
+                              app,
+                              rec,
+                              () -> {
+                                reloadRef[0].run();
+                                onUpdated.run();
+                              })),
                   UiSupport.weightedParams(context, 4));
               btns.addView(
                   UiSupport.makeSmallButton(
@@ -306,6 +317,7 @@ public final class TpaDialogsAndAnalytics {
                       v -> {
                         try {
                           app.tpaService().deleteSession(rec.id());
+                          reloadRef[0].run();
                           onUpdated.run();
                           UiSupport.showToast(context, "Deleted TPA session");
                         } catch (Exception ex) {
@@ -325,7 +337,7 @@ public final class TpaDialogsAndAnalytics {
     root.addView(playerFilter);
     LinearLayout topBtns = UiSupport.makeRow(context);
     topBtns.addView(
-        UiSupport.makeSmallButton(context, "Filter", v -> reload.run()),
+        UiSupport.makeSmallButton(context, "Filter", v -> reloadRef[0].run()),
         UiSupport.weightedParams(context, 4));
     topBtns.addView(
         UiSupport.makeSmallButton(
@@ -358,7 +370,7 @@ public final class TpaDialogsAndAnalytics {
     root.addView(topBtns);
     root.addView(UiSupport.verticalSpacer(context, 8));
     root.addView(list);
-    reload.run();
+    reloadRef[0].run();
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Unified TPA History")

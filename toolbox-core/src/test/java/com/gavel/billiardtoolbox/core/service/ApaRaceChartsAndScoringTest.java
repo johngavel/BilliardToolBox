@@ -8,6 +8,7 @@ package com.gavel.billiardtoolbox.core.service;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.gavel.billiardtoolbox.core.model.ApaRaceCharts;
@@ -124,6 +125,47 @@ class ApaRaceChartsAndScoringTest {
     assertEquals(1, summary.breakAndRuns());
     assertEquals(1, summary.breakScratches());
     assertTrue(summary.runOutPercent() > 66.0);
+  }
+
+  @Test
+  void eightBallSpecialTags_recordSnapAndFoulWinOutcomes() throws IOException {
+    MatchScoringService service =
+        new MatchScoringService(new LocalRepository(tempDir), FIXED_CLOCK);
+    service.startApaMatch(setup(Discipline.APA_EIGHT_BALL, 2, 2));
+    MatchRecord eightOb = service.recordRackOutcome(1, false, "8OB");
+    assertEquals(1, eightOb.playerOneSnapWins());
+    MatchRecord scratch8 = service.recordRackOutcome(2, false, "Scratch on 8");
+    assertEquals("Scratch on 8", scratch8.rackHistory().get(1).outcomeTag());
+  }
+
+  @Test
+  void nineBallSl9Cap_tracksSnapDeadPointsAndRejectsFurtherStepUp() throws IOException {
+    MatchScoringService nineSvc =
+        new MatchScoringService(new LocalRepository(tempDir.resolve("nb")), FIXED_CLOCK);
+    nineSvc.startApaMatch(setup(Discipline.APA_NINE_BALL, 9, 2));
+    MatchRecord snap = nineSvc.setNineBallStatus(9, BallStatus.PLAYER_ONE, "9OS");
+    assertEquals(1, snap.playerOneSnapWins());
+    assertEquals(8, snap.rackHistory().get(0).deadPoints());
+    assertThrows(IllegalStateException.class, () -> nineSvc.promoteNineBallWinnerAndContinue(1));
+  }
+
+  private static MatchSetupRequest setup(Discipline disc, int sl1, int sl2) {
+    return new MatchSetupRequest(
+        disc,
+        null,
+        TableSize.SEVEN_FOOT,
+        null,
+        null,
+        "Max",
+        "Opp",
+        sl1,
+        sl2,
+        null,
+        null,
+        1,
+        false,
+        TODAY,
+        "");
   }
 
   private static MatchRecord playNineBallTo14(MatchScoringService service) throws IOException {

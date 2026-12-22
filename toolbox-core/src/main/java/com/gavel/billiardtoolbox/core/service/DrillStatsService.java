@@ -92,6 +92,44 @@ public final class DrillStatsService {
   }
 
   /**
+   * Updates an existing custom drill template (refuses editing built-in drills).
+   *
+   * @param drillId target drill UUID
+   * @param name updated title
+   * @param skillArea updated skill area
+   * @param instructions updated setup instructions
+   * @param targetAttempts updated attempt target
+   * @return updated drill
+   * @throws IOException if storage fails
+   */
+  public Drill updateCustomDrill(
+      String drillId, String name, String skillArea, String instructions, int targetAttempts)
+      throws IOException {
+    List<Drill> drills = new ArrayList<>(listDrills());
+    for (int i = 0; i < drills.size(); i++) {
+      Drill existing = drills.get(i);
+      if (existing.id().equals(drillId)) {
+        if (existing.builtIn()) {
+          throw new IllegalArgumentException("Built-in drills cannot be modified");
+        }
+        Drill updated =
+            new Drill(
+                existing.id(),
+                name,
+                skillArea,
+                instructions,
+                targetAttempts,
+                false,
+                clock.instant());
+        drills.set(i, updated);
+        repository.saveDrills(drills);
+        return updated;
+      }
+    }
+    throw new IllegalArgumentException("Drill not found: " + drillId);
+  }
+
+  /**
    * Deletes a custom drill by ID (refuses removing built-in drills).
    *
    * @param drillId target drill UUID

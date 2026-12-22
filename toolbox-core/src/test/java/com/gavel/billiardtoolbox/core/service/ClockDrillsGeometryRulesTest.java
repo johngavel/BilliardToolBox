@@ -7,6 +7,7 @@ package com.gavel.billiardtoolbox.core.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.gavel.billiardtoolbox.core.model.BreakControl;
@@ -98,6 +99,23 @@ class ClockDrillsGeometryRulesTest {
     RulesCatalog rules = new RulesCatalog();
     List<RuleEntry> hit = rules.search(RuleTopic.APA_NINE_BALL, "spot");
     assertFalse(hit.isEmpty());
+    assertEquals(4.0, GeometryCalculatorService.calculatePlusTwoRailAim(4.0, 2.0));
+  }
+
+  @Test
+  void updateCustomDrill_updatesEditableTemplate_andRejectsBuiltIn() throws IOException {
+    Clock fixed = Clock.fixed(Instant.parse("2026-12-22T15:00:00Z"), ZoneOffset.UTC);
+    DrillStatsService drills = new DrillStatsService(new LocalRepository(tempDir), fixed);
+    Drill custom = drills.createCustomDrill("Old Name", "Banks", "Cross bank", 10);
+    Drill updated = drills.updateCustomDrill(custom.id(), "New Name", "Banks", "Cross side", 20);
+    assertEquals("New Name", updated.name());
+    assertEquals(20, updated.targetAttempts());
+
+    Drill builtIn = drills.listDrills().get(0);
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> drills.updateCustomDrill(builtIn.id(), "Hack", "Area", "Desc", 5));
+    assertFalse(new RulesCatalog().search(RuleTopic.TPA_REFERENCE, "Safety").isEmpty());
   }
 
   private static final class MutableClock extends Clock {

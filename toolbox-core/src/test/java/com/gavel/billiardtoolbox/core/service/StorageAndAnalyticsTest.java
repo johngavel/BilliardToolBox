@@ -11,13 +11,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.gavel.billiardtoolbox.core.model.BackupBundle;
 import com.gavel.billiardtoolbox.core.model.BackupRestoreMode;
+import com.gavel.billiardtoolbox.core.model.BallStatus;
 import com.gavel.billiardtoolbox.core.model.BreakControl;
 import com.gavel.billiardtoolbox.core.model.Discipline;
+import com.gavel.billiardtoolbox.core.model.Drill;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.MatchSetupRequest;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
+import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
 import com.gavel.billiardtoolbox.core.storage.JsonStore;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
@@ -144,5 +147,58 @@ class StorageAndAnalyticsTest {
     BackupBundle.BackupRestoreResult mergeRes =
         svc2.restoreBackupJson(json, BackupRestoreMode.MERGE_BY_ID);
     assertEquals(1, mergeRes.playersRestored());
+  }
+
+  @Test
+  void filteredNineBallMatchExport_returnsCsvAndJsonRows() throws IOException {
+    Clock c = Clock.fixed(T0, ZoneOffset.UTC);
+    MatchScoringService scoring = new MatchScoringService(new LocalRepository(tempDir), c);
+    scoring.startApaMatch(
+        new MatchSetupRequest(
+            Discipline.APA_NINE_BALL,
+            null,
+            TableSize.NINE_FOOT,
+            null,
+            null,
+            "Al",
+            "Bo",
+            1,
+            2,
+            null,
+            null,
+            1,
+            false,
+            D0,
+            ""));
+    scoring.setNineBallStatus(9, BallStatus.PLAYER_ONE, "9OS");
+    scoring.archiveActiveMatch(true, D0, "Early stop");
+
+    List<MatchRecord> filtered =
+        scoring.listMatches(
+            new MatchScoringService.MatchFilter(
+                Discipline.APA_NINE_BALL, TableSize.NINE_FOOT, "Al", D0, D0));
+    assertEquals(1, filtered.size());
+    assertTrue(StatsExporter.exportJson(filtered).contains("APA_NINE_BALL"));
+  }
+
+  @Test
+  void tpaDrillAndBreakExporters_formatCsvAndSummariesCleanly() throws IOException {
+    Clock c = Clock.fixed(T0, ZoneOffset.UTC);
+    LocalRepository repo = new LocalRepository(tempDir);
+    TpaSessionService tpa = new TpaSessionService(repo, c);
+    tpa.startSession(
+        new TpaSessionService.TpaSetupRequest(
+            true, "8-Ball", TableSize.NINE_FOOT, null, null, "Al", "", 1, D0, ""));
+    tpa.recordTurn(TpaTurnRequest.basic(1, 1, 4, true, TpaEndCategory.WON_RACK));
+    TpaMatchRecord savedTpa = tpa.saveAndArchive(false, D0, "");
+    assertTrue(MatchSummaryFormatter.formatTpaSummary(savedTpa).contains("Racks Won: 1"));
+    assertTrue(StatsExporter.exportTpaCsv(List.of(savedTpa)).contains("Standalone Solo"));
+
+    DrillStatsService ds = new DrillStatsService(repo, c);
+    Drill first = ds.listDrills().get(0);
+    ds.logSession(
+        new DrillStatsService.DrillSessionRequest(first.id(), first.name(), 9, 10, 5, "", D0));
+    assertTrue(StatsExporter.exportDrillSessionsCsv(ds.listSessions()).contains("90.0"));
+    assertTrue(StatsExporter.exportBreakLogsCsv(repo.loadBreakLogs()).contains("SessionDate"));
   }
 }
