@@ -13,6 +13,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.3] — 2026-12-22
+
+### Added
+- **Lag for First Break (APA 8-Ball & 9-Ball):** Added pre-match lag workflow across requirements, design, rules catalog, `:toolbox-core` (`MatchSetupRequest.toInitialRecord`, `MatchRecord.withLagWinner`, `MatchScoringService.resolveLagWinner`), and Android UI (`MatchSetupAndHistoryDialogs` and `ScorekeeperTabView.renderLagCard`). Closest to the head rail wins the lag and goes/breaks first in Rack 1 (reversible with Undo).
+- **Tests:** Added `ApaRaceChartsAndScoringTest#lagPending_resolvesOpeningBreakerAndFirstTurn_andSupportsUndo`, `ClockDrillsGeometryRulesTest` lag rule search assertion, and Robolectric `MainActivityTest#pendingLagMatch_showsLagWinnerPromptAndStartsFirstRackOnSelection` (`26` total tests passing).
+
+---
+
 ## [0.1.2] — 2026-12-22
 
 ### Changed
