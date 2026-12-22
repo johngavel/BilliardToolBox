@@ -9,7 +9,7 @@
 ---
 
 ## 1. Data Stored Locally
-All match scores, match history, shot clock preferences, custom drills, practice session logs, and diagnostic logs are stored strictly locally in app-private storage on your device (`Context.getFilesDir()/billiardtoolbox/`). No data ever leaves your device automatically.
+All match scores, match history, Accu-Stats TPA logs, break logs, saved player profiles, shot clock preferences, custom drills, practice session logs, and diagnostic logs are stored strictly locally in app-private storage on your device (`Context.getFilesDir()/billiardtoolbox/`). No data ever leaves your device automatically.
 
 ## 2. User-Initiated Exports
 If you explicitly choose to export practice session statistics (CSV/JSON) or share a diagnostic log, Android's system file picker / share sheet writes or sends only the file you chose to the destination you select.

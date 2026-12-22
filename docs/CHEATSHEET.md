@@ -41,6 +41,7 @@ Quick reference for building, testing, signing, and releasing **Billiard ToolBox
 | `docs/PRIVACY_POLICY.md` | Offline-first privacy policy |
 | `docs/TEST_PLAN.md` | Manual acceptance checklist for physical device testing |
 | `docs/TODO.md` | Local task list & backlog |
+| `docs/TRACEABILITY_MATRIX.md` | End-to-end Requirements → Design → Code → Test traceability matrix |
 
 ---
 
@@ -62,7 +63,7 @@ git push origin main
 
 ---
 
-## 4. Local Build, Format & Test Commands *(Once Phase 1 Skeleton Is Created)*
+## 4. Local Build, Format & Test Commands
 ```bash
 # Run full local CI/CD (checks + build dist/billiardtoolbox-android.apk)
 ./ci.sh
@@ -134,6 +135,5 @@ keyPassword=YOUR_KEY_PASSWORD
 ### GitHub Actions Secrets (For Signed APKs in GitHub Releases)
 In **GitHub Repo → Settings → Secrets and variables → Actions**, add:
 - `ANDROID_KEYSTORE_BASE64`: output of `base64 -w 0 ~/.config/billiardtoolbox-signing/release.jks`
-- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEYSTORE_PASSWORD` (used for both `storePassword` and `keyPassword`)
 - `ANDROID_KEY_ALIAS` (`billiardtoolbox`)
-- `ANDROID_KEY_PASSWORD`

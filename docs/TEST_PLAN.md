@@ -8,9 +8,9 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 ## 1. Prerequisites & Build Verification
 
-- [ ] **Persistent Android Keystore created:** `~/.config/billiardtoolbox-signing/release.jks` (`billiardtoolbox` alias) + gitignored `keystore.properties` (`chmod 600`) and `local.properties` (`sdk.dir=/home/user/Android/Sdk`).
-- [ ] **GitHub Actions Release Secrets configured:** Added `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` under **GitHub Repo → Settings → Secrets and variables → Actions**.
-- [ ] **Clean `./ci.sh` build:** Verified `./ci.sh` exits `0` with signed `dist/billiardtoolbox-android.apk` (`apksigner verify` passes).
+- [x] **Persistent Android Keystore created:** `~/.config/billiardtoolbox-signing/release.jks` (`billiardtoolbox` alias) + gitignored `keystore.properties` (`chmod 600`) and `local.properties` (`sdk.dir=/home/user/Android/Sdk`).
+- [x] **GitHub Actions Release Secrets configured:** Added `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS` under **GitHub Repo → Settings → Secrets and variables → Actions**.
+- [x] **Clean `./ci.sh` build:** Verified `./ci.sh` exits `0` with signed `dist/billiardtoolbox-android.apk` (`apksigner verify` passes).
 
 ---
 
@@ -51,7 +51,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 ### 3.5 Rules & Foul Quick Reference, Player Profiles & Share
 - [ ] **Filter, Search & Interactive APA Lookup:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`), test the **Interactive APA Race & `20-0` Lookup Card**, search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
-- [ ] **Player Profiles (Dynamic Rename), Table Size Filters & Text Summary Share:** Create/select **Saved Player Profiles** (`7ft/8ft/9ft` table tags), log matches/TPA sessions, **rename** a Saved Player Profile and confirm past Match History, TPA History, and Analytics dynamically reflect the new name, filter by Table Size and Player, and tap **Copy / Share Summary** both mid-match and on finished Match/Ghost/TPA cards to verify the formatted recap includes the accurate **rack-by-rack summary of the current score**.
+- [ ] **Player Profiles (Dynamic Rename), Persistent Form Labels, Table Size Filters & Text Summary Share:** Create/select **Saved Player Profiles** (verifying visible labels on `Player Name`, `APA 8-Ball SL (2-7)`, `APA 9-Ball SL (1-9)`), log matches/TPA sessions, **rename** a Saved Player Profile and confirm past Match History, TPA History, and Analytics dynamically reflect the new name, filter by Table Size (`7ft/8ft/9ft`) and Player, and tap **Copy / Share Summary** both mid-match and on finished Match/Ghost/TPA cards to verify the formatted recap includes the lag winner and accurate **rack-by-rack summary of the current score**.
 
 ---
 

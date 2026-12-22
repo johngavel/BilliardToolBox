@@ -6,15 +6,15 @@ Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtool
 
 ## Core Features (v1)
 
-- **APA-Based Match Scorekeeper & Play the Ghost:** Skill-level race and ball-point scoring (`SL 2–7` in 8-Ball; `SL 1–9` / `14–75` points in 9-Ball with winner SL step-up checkpoints), solo **Play-the-Ghost** (`6/8/9/10`-Ball), innings, defensive shots, dead balls, timeouts, Break & Run / 8OB / 9OS, undo, and full practice match history.
+- **APA-Based Match Scorekeeper & Play the Ghost:** Skill-level race and ball-point scoring (`SL 2–7` in 8-Ball; `SL 1–9` / `14–75` points in 9-Ball with winner SL step-up checkpoints), **Lag for First Break** (closest to rail wins first turn/break) + Winner Breaks, solo **Play-the-Ghost** (`6/8/9/10`-Ball), innings, defensive shots, dead balls, timeouts, Break & Run / 8OB / 9OS, undo, and full practice match history.
 - **Shot Clock & Timeout / Match Timer:** Configurable shot countdown (`20s` / `30s` / `45s` / `60s`), `60s` coaching timeout timer, low-time audio/haptic warnings, and elapsed match timing.
 - **Accu-Stats TPA & Practice Analytics (`docs/AS-inst.pdf`):** Standalone TPA calculator/tracker + optional integrated 8-Ball/9-Ball TPA mode (`Balls Pocketed / (Balls Pocketed + Errors)`), automated 5-error engine, lifetime **Career TPA & Equalizer Trends Dashboard**, and full TPA history.
 - **Practice Drills, Break Log & Geometry Lab:** Built-in & custom 8/9-Ball drills, **Break Performance Log**, **Diamond System & Cut-Angle / Bank Calculator**, session stats, and CSV/JSON export.
 - **APA-Based Rules Reference & Full Backup:** Offline searchable APA rules, fouls, TPA notation guide, custom session dates across all history tools, and **Full Local Backup & Restore** (`.json` via SAF).
 
-## Download & Install *(Planned)*
+## Download & Install
 
-Once v1 releases are published, pre-built signed APKs will be available on [**GitHub Releases (`latest`)**](https://github.com/johngavel/BilliardToolBox/releases/latest) (all [**Releases**](https://github.com/johngavel/BilliardToolBox/releases)):
+Pre-built signed test release APKs (`v0.1.0`–`v0.1.3`) are available on [**GitHub Releases**](https://github.com/johngavel/BilliardToolBox/releases) (**`v1.0.0`** follows Phase 4 physical device acceptance testing):
 
 | Platform | Asset | Install / Run |
 | :--- | :--- | :--- |
