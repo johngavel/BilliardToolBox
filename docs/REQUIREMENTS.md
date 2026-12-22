@@ -9,10 +9,10 @@
 - **Purpose:** **Billiard ToolBox** — a personal, **Android-only** (`com.gavel.billiardtoolbox`) cue-sports practice utility written in **Java 17** with **Android Views**, built for **practice sessions** (including **individual 1v1 matches** scored with **APA 8-Ball and 9-Ball rules**), with 100% local on-device storage. This app is **not** intended for official league play or team match management.
 - **Main Repository:** GitHub — [https://github.com/johngavel/BilliardToolBox](https://github.com/johngavel/BilliardToolBox) (`git@github.com:johngavel/BilliardToolBox.git`).
 - **Goals:**
-  - **Individual Practice Match Scorekeeping (APA 8-Ball & 9-Ball):** Score 1v1 head-to-head practice matches using **APA 8-Ball** (`SL 2–7` race matrix, racks, innings, defensive shots, timeouts, B&R / 8OB) and **APA 9-Ball** (`SL 1–9` point targets `14–75`, 1-pt balls `1–8` + 2-pt `9`-ball, dead-ball tracking with 10-point rack audit, innings, defensive shots, timeouts, B&R / 9OS, and `20-0` individual match point breakdown).
+  - **Individual Practice Match Scorekeeping & Play the Ghost:** Score 1v1 head-to-head practice matches using **APA 8-Ball** (`SL 2–7` race matrix, racks, innings, defensive shots, timeouts, B&R / 8OB) and **APA 9-Ball** (`SL 1–9` point targets `14–75`, 1-pt balls `1–8` + 2-pt `9`-ball, dead-ball tracking with 10-point rack audit, innings, defensive shots, timeouts, B&R / 9OS, `20-0` breakdown, and optional winner SL step-up), plus **Solo Play-the-Ghost** run-out scoring (`6/8/9/10`-Ball).
   - **Shot Clock & Coaching Timeout Timer:** Track shot pace (`20s` / `30s` / `45s` / `60s`), `60s` APA coaching timeouts, audio/haptic cues, and elapsed match time.
-  - **Structured Practice & Progress Tracking:** Offer built-in 8-Ball/9-Ball drills and custom drills, simple attempt/high-run logging, session history, trend stats, and local CSV/JSON export.
-  - **Accu-Stats TPA Match Tracking:** Track inning-by-inning balls pocketed and the five Accu-Stats error types per [AS-inst.pdf](AS-inst.pdf) to compute live and match-long **Total Performance Average (TPA)** and keep full TPA history over time.
+  - **Practice Drills, Break Log & Geometry Lab:** Offer built-in/custom 8-Ball & 9-Ball drills, a **Break Performance Log** (wet break %, ball count, cue-ball park vs scratch), and an interactive **Diamond System & Bank/Kick / Cut-Angle Calculator**.
+  - **Accu-Stats TPA & Practice Analytics Dashboard:** Track inning-by-inning balls pocketed and the five Accu-Stats error types per [AS-inst.pdf](AS-inst.pdf) to compute live and lifetime **TPA**, plus an **Equalizer Trends Dashboard** (Avg Innings/Rack, Points/Inning, Defenses/Match, Ghost Run-Out %, Break Wet %, and 5-Error Breakdown).
   - **Instant Offline Rulebook:** Deliver a searchable, concise APA-based Rules & Foul Quick Reference usable without internet access.
   - **Clean Pure-Java Core:** Keep all APA scoring state machines, race/point tables, timer rules, drill statistics, rules catalog, and JSON storage in `:toolbox-core` (pure Java 17) separated from `:android-app` UI code.
   - **100% Local & Private:** Store all data strictly on the device with zero accounts, zero backend servers, and zero network dependencies.
@@ -25,10 +25,10 @@
 ## 2. Functional Requirements
 
 ### 2.1 Individual Practice Match Scorekeeper (APA 8-Ball & 9-Ball)
-- **Scope:** Tracks **individual 1v1 practice matches** only (head-to-head two-player scoring; no team play or multi-match team sheets).
+- **Scope:** Tracks **individual 1v1 practice matches** (head-to-head two-player scoring; no team play or multi-match team sheets) plus a **Solo Play-the-Ghost** run-out mode.
 
 #### Match Setup
-- Select discipline: **APA 8-Ball** or **APA 9-Ball**.
+- Select discipline: **APA 8-Ball**, **APA 9-Ball**, or **Play the Ghost** (`6-Ball`, `8-Ball`, `9-Ball`, or `10-Ball` Ghost solo mode).
 - Enter **Player 1** and **Player 2** names (with quick swap / recent names, plus optional self-practice/ghost labels).
 - Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets.
 - Track opening / current rack breaker.
@@ -52,6 +52,11 @@
   - Each player turn logs both the rack ball states (`1–8` = `1 pt`, `9`-ball = `2 pts`, `Dead`) and the TPA frame (`Break Balls`, `Run Balls`, and end outcome `Won Rack` / `M` / `K` / `S` + fouls `P` / `N` + modifiers `n` / `x` / `q` / Kick-In), automatically updating **both** the APA 9-Ball scoreboard (`S` Safety increments Defensive Shots, completing both turns increments Innings, pocketed/9OS balls advance APA points and `SL` target checks with `10`-pt rack audit) **and** live 3-decimal **TPA** + 5-error totals side by side.
   - Saving/archiving the match attaches the TPA breakdown and inning scoresheet to **Practice Match History** and links the result into **TPA History & Career TPA Trends** (tagged as `APA 9-Ball + TPA` so Career TPA includes it without double-counting).
 - **Skill-Level Step-Up & Continue:** When a player reaches their current `SL` target in APA 9-Ball (and `SL < 9`), prompt whether to **Increase Winner's Skill Level (+1 SL)** to the next point target (e.g., `SL 4 (31)` → `SL 5 (38)`) and continue playing the current match with accumulated points, innings, and rack state intact (or **Finish & Save Match** to Match History). Each time **Continue** is chosen, record a checkpoint remembering **who won at that point**, the scores of both players at that milestone, the `SL` step (`SL X → SL X+1`), and innings so the milestone history is preserved in Match History and exports (and reverts cleanly on Undo). If a player reaches `SL 9` (`75` pts), offer finishing the match or optionally setting a custom extended point target.
+
+#### Play-the-Ghost Scoring (Solo Run-Out Mode)
+- Configure ghost game format (**6-Ball**, **8-Ball**, **9-Ball**, or **10-Ball Ghost**), race-to target (e.g., race to `5`, `7`, `9`), Player Name, and user-editable **Session Date**.
+- After each break (player gets ball-in-hand in standard Ghost rules), record either **Player Run-Out** (`+1 Player`, optional `Break & Run` flag) or **Ghost Win** (`+1 Ghost`, fail to run out), with **Undo** support.
+- Automatically tracks **Run-Out %**, **Break & Run count**, and saves completed or early-ended Ghost matches to **Practice Match History** (`PLAY_THE_GHOST`).
 
 #### Live Match Controls
 - Large touch targets for rack/ball taps, `+1 Inning`, `+Safety`, `Use Timeout` (optionally launching the `60s` timeout timer), and **Undo Last Action** (session undo stack up to 50 actions).
@@ -80,9 +85,10 @@
   - Create, edit, and delete custom drills (`Name`, `Skill Focus`, `Target Attempts` or `Target Score`, `Instructions`).
 - **Logging Practice Sessions:**
   - Interactive live hit/miss counter (`+ Hit`, `+ Miss`, `Reset`) plus `High Run`, user-editable **Session Date** (defaults to today; pick or enter a custom date when logging or editing a past session), and short `Notes` (`≤ 500` characters).
-- **Session Stats & Local Export:**
-  - Summary view showing total sessions, attempts, overall success percentage, best score / high run, and recent trend per drill.
-  - Export session history locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
+- **Session Stats, Break Performance Log & Geometry Calculator:**
+  - **Drill Session Analytics & Export:** Summary view showing total sessions, attempts, overall success percentage, best score / high run, and recent trend per drill, plus local **CSV** or **JSON** export via SAF.
+  - **Break Performance Log:** Log rack-by-rack break sessions (or attach break diagnostics during Scorekeeper / Ghost matches) recording **Discipline / Table Size**, **Outcome** (`Dry Break`, `Balls Made Count`, `8OB` / `9OS`), **Cue-Ball Control** (`Center Park`, `Drift`, `Scratch`), **Session Date**, and notes (`≤ 500` chars). Computes **Wet Break %**, **Average Balls Made**, **Center-Park %**, and **Break Scratch %** across full saved break history.
+  - **Diamond System & Cut-Angle / Bank Calculator:** Interactive calculator and visual table-diamond diagram for **Corner-5 Kick/Bank System** (`Cue-Ball Diamond − Object/Target Diamond = Rail Aim Diamond`), **Mirror / Plus-2 Bank Systems**, and **Cut-Angle / Ghost-Ball / Tangent-Line** guide (`90°` stun line vs `30°` natural roll angle reference).
 
 ### 2.4 Accu-Stats TPA Match Tracker & Calculator (`AS-inst.pdf`)
 - **Reference Specification:** Implements the Accu-Stats **Total Performance Average (TPA)** scoring and error methodology defined in [AS-inst.pdf](AS-inst.pdf):
@@ -111,6 +117,12 @@
 - **TPA Match History & Trends:**
   - **Automatic & Early Save:** Automatically archive completed TPA matches locally (`Context.getFilesDir()/billiardtoolbox/`), and allow saving unfinished sessions early (marked as ended early vs completed).
   - **History, Lifetime TPA & Trends:** Retain the full local history of all standalone TPA sessions alongside combined **APA 8-Ball + TPA** and **APA 9-Ball + TPA** matches newest-first by Session Date (tagged cleanly by source so cumulative TPA aggregates all matches once without duplicate entries). Edit Session Date or notes on saved entries (so transcribed paper scoresheets preserve their actual match date), filter by **Player Name**, **Source / Discipline** (`All`, `Standalone TPA`, `APA 8-Ball + TPA`, `APA 9-Ball + TPA`), and **Date Range** (`All Time`, `Last 30/90 Days`, `This Year`, or custom range), view **Career / Cumulative TPA Across Filtered History** (`sum(Balls Pocketed) / (sum(Balls Pocketed) + sum(Errors))`), cumulative 5-error totals, and match-by-match TPA progression over time, delete entries only on confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
+- **Practice Analytics & Equalizer Trends Dashboard:**
+  - Aggregates full **Match History**, **TPA History**, and **Break Performance Logs** (filterable by **Player Name**, **Discipline**, and **Date Range**) into personal benchmarks:
+    - **APA 8-Ball Metrics:** **Average Innings per Rack**, **Win %**, **Defensive Shots / Match**, **Break & Runs**, and **8OB** totals.
+    - **APA 9-Ball Metrics:** **Points per Inning (PPI)**, **Win %**, **Average Margin / Match Points**, **Defensive Shots / Match**, **Break & Runs**, and **9OS** totals.
+    - **Solo & Break Metrics:** **Ghost Run-Out %**, **Break Wet %**, **Center-Park %**, and **Break Scratch %**.
+    - **TPA & Error Focus:** Cumulative **Career TPA** progression over time plus percentage share across the **5 Error Categories** (`Miss`, `Break`, `Kick`, `Safety`, `Position`) to highlight what to drill next.
 
 ### 2.5 APA-Based Rules & Foul Quick Reference
 - **Offline Rulebook Content:**
@@ -124,7 +136,7 @@
 ### 2.6 General App Capabilities
 - **Custom Session Dates Across All History Tools:** Match History, Drill Session History, and TPA Match History all default **Session Date** to Today (`LocalDate`) while allowing users to input or pick a custom date (at creation, save, or later edit in history) and sorting history newest-first by Session Date.
 - **Help / About:** Displays app name (`Billiard ToolBox`), version + build number (`v<version>+<buildNumber>`), copyright & MIT license, GitHub repository link, open-source license notices, quick-help tips, and rotating diagnostic log viewer/share (`logs/billiardtoolbox.log`).
-- **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, and local JSON backup/export or clear-data controls.
+- **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, **Full Local Backup & Restore** (export a single timestamped `.json` archive bundle of all local stores — Match History, TPA History, Drills & Sessions, Break Logs, and Settings — via SAF, and restore with schema validation either replacing existing data or merging without duplicates by ID), and local clear-data controls.
 
 ## 3. Non-Functional Requirements & Platform Constraints
 - **Platform:** Android only (`minSdk 26` / Android 8.0+, `targetSdk 34` / Android 14).

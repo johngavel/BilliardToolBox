@@ -18,19 +18,19 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [ ] Create `./ci.sh`, `./update-deps.sh`, `.github/workflows/ci.yml`, and `.github/workflows/release.yml`.
 
 ## Phase 2 — `toolbox-core` (Pure Java 17)
-- [ ] Implement domain models (`Discipline`, `ApaRaceCharts`, `MatchRecord`, `NineBallRackState`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `Drill`, `DrillSession`, `RuleEntry`, `AppSettings`).
+- [ ] Implement domain models (`Discipline`, `ApaRaceCharts`, `MatchRecord`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `Drill`, `DrillSession`, `RuleEntry`, `AppSettings`).
 - [ ] Implement `JsonStore` (atomic `*.tmp` + `.bak`), `LocalRepository`, and `SeedData` (default drills + embedded offline APA/TPA rulebook).
-- [ ] Implement services (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `TpaCalculatorEngine`, `ShotClockStateMachine`, `DrillStatsService`, `StatsExporter`, `RulesCatalog`) with Javadoc and `Clock` injection.
-- [ ] Add full JUnit 5 unit test suite (including `AS-inst.pdf` sample TPA match verification `.776` / `.563`, `@TempDir`, fixed `Clock`) and ArchUnit verification.
+- [ ] Implement services (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine`, `TpaCalculatorEngine`, `PracticeAnalyticsService`, `GeometryCalculatorService`, `BreakLogService`, `BackupRestoreService`, `ShotClockStateMachine`, `DrillStatsService`, `StatsExporter`, `RulesCatalog`) with Javadoc and `Clock` injection.
+- [ ] Add full JUnit 5 unit test suite (including `AS-inst.pdf` sample TPA match `.776` / `.563`, Ghost, Break, Diamond math, Backup/Restore Replace & Merge, `@TempDir`, fixed `Clock`) and ArchUnit verification.
 
 ## Phase 3 — `android-app` (Java 17 + Android Views)
 - [ ] Configure Material 3 DayNight Light/Dark theme (`@color/accent`), adaptive billiard-ball launcher icons, and billiard-ball vector drawables (`8`-ball, `9`-ball, `1–9` rack balls, and tab icons).
-- [ ] Build **Scorekeeper** tab (APA 8-Ball `SL 2–7` & APA 9-Ball `SL 1–9` both with optional integrated TPA tracking, 9-Ball winner SL step-up milestones, dead balls, innings, defensive shots, timeouts, Undo stack, Match History).
+- [ ] Build **Scorekeeper** tab (APA 8-Ball `SL 2–7` & APA 9-Ball `SL 1–9` with optional integrated TPA tracking, 9-Ball winner SL step-up milestones, **Play-the-Ghost** solo mode, quick break tags, dead balls, innings, defensive shots, timeouts, Undo stack, full Match History).
 - [ ] Build **Shot Clock & Match Timer** tab (high-contrast countdown, `60s` timeout mode, `10s`/`5s` cues, Extension, haptic/audio alerts, wake lock).
-- [ ] Build **Standalone TPA Tracker** tab (separate inning-by-inning Accu-Stats 1P/2P scorer & 5-error calculator per `AS-inst.pdf`, Undo, unified TPA match history & Career TPA trends, SAF CSV/JSON export).
-- [ ] Build **Drills & Session Stats** tab (built-in 8/9-ball & custom drills, live hit/miss counter, trend stats, SAF CSV/JSON export).
+- [ ] Build **TPA & Analytics** tab (separate inning-by-inning Accu-Stats 1P/2P scorer & 5-error calculator per `AS-inst.pdf`, Undo, **Practice Analytics / Equalizer Trends Dashboard**, unified lifetime TPA match history, SAF CSV/JSON export).
+- [ ] Build **Drills & Lab** tab (built-in 8/9-ball & custom drills, live hit/miss counter, **Break Performance Log**, **Diamond System & Cut-Angle Calculator**, trend stats, SAF CSV/JSON export).
 - [ ] Build **Rules & Foul Quick Reference** tab (offline APA 8-Ball / 9-Ball filters & keyword search).
-- [ ] Build **Settings** and **Help / About** (MIT license, version+build, rotating `logs/billiardtoolbox.log` viewer) + Robolectric SDK 34 test suite.
+- [ ] Build **Settings** (incl. **Full Local Backup & Restore** via SAF) and **Help / About** (MIT license, version+build, rotating `logs/billiardtoolbox.log` viewer) + Robolectric SDK 34 test suite.
 
 ## Phase 4 — Release & Polish
 - [ ] Execute [TEST_PLAN.md](TEST_PLAN.md) on a physical Android device.
@@ -38,8 +38,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [ ] *(Optional Public Release)* Publish `.aab` to Google Play Store per [PLAY_STORE_RELEASE.md](PLAY_STORE_RELEASE.md).
 
 ## Ideas / Future
-- [ ] Aiming / cut-angle / throw geometry calculator tool.
-- [ ] Local JSON backup archive export/restore across app reinstalls (via Android Storage Access Framework).
+- *(None pending — all requested practice tools are included in v1.)*
 
 ## Done
 - [x] Create `/home/user/Android/BilliardToolBox` directory structure and initial documentation suite modeled on `Checklist`

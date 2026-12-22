@@ -17,7 +17,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 ## 2. Device Installation & UI Smoke Check (Physical Android Device)
 
 - [ ] Install signed APK via USB (`adb install -r dist/billiardtoolbox-android.apk`) or download `billiardtoolbox-android.apk` from GitHub Releases onto the device.
-- [ ] Launch **Billiard ToolBox** and verify launcher icon, Light/Dark/System themes, centralized accent styling, and readable touch targets across all 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA**, **Drills**, **Rules**).
+- [ ] Launch **Billiard ToolBox** and verify launcher icon, Light/Dark/System themes, centralized accent styling, billiard ball icons, and readable touch targets across all 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA & Stats**, **Drills & Lab**, **Rules**).
 - [ ] Open **Help / About** and verify `Billiard ToolBox v<appVersion>+<buildNumber>`, MIT License, Open Source Licenses, Quick Help, and Diagnostic Log viewer/copy/share (`logs/billiardtoolbox.log`).
 - [ ] Rotate the device across landscape/portrait and confirm active match and shot-clock state survive configuration changes without loss.
 
@@ -28,7 +28,8 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 ### 3.1 Match Scorekeeper
 - [ ] **APA 8-Ball Match (with Optional Combined TPA):** Start an APA 8-Ball match with Player 1 & 2 Skill Levels (`SL 2–7`) and **Track Accu-Stats TPA** enabled, confirm automatic APA race-to rack target lookup, log turns (`Break Balls`, `Run Balls`, `S`, `M`, `K`, `Won Rack`) and verify Defensive Shots, Innings, Rack Wins, and Live TPA update together (`B&R`/`8OB`, timeouts `2` for `SL <= 3`, `1` for `SL >= 4`), test **Undo**, finish race, and confirm match saves to both **Match History** and **TPA History** without duplicate Career TPA counts. Also verify starting a normal APA 8-Ball match with TPA disabled works cleanly.
 - [ ] **APA 9-Ball Match, Skill-Level Step-Up & Optional Combined TPA:** Start an APA 9-Ball match with Skill Levels (`SL 1–9`) and **Track Accu-Stats TPA** enabled (and verify standard APA 9-Ball without TPA separately), confirm target points (`14–75`), mark made & dead balls on the 1–9 rack bar (verifying `10` total points per rack audit) alongside TPA turn outcomes (`M`/`K`/`S`), verify Defensive Shots, Innings, and Live TPA update together, test **9-on-the-Snap**, reach target and choose **Increase Skill Level (+1 SL) & Continue** to verify target updates, play resumes seamlessly, and Match History records who won at the step-up milestone along with scores, then finish to the higher target and confirm `20-0` APA match-point calculation plus linked Career TPA deduplication.
-- [ ] **Process Death & Custom History Dates:** Force-background/reopen the app mid-match to confirm exact state restores from `active-match.json`, then verify entering/editing custom backdated **Session Dates** across **Match History**, **TPA History**, and **Drill Session History** (checking newest-first sorting by Session Date and CSV/JSON export output).
+- [ ] **Play-the-Ghost Mode:** Start a solo 9-Ball Ghost race to 5, log player run-outs (incl. Break & Run) and ghost wins, test **Undo**, finish race, confirm Run-Out % calculates accurately and archives in **Match History** (`PLAY_THE_GHOST`).
+- [ ] **Process Death & Custom History Dates:** Force-background/reopen the app mid-match to confirm exact state restores from `active-match.json`, then verify entering/editing custom backdated **Session Dates** across **Match History**, **TPA History**, **Break Logs**, and **Drill Session History** (checking newest-first sorting by Session Date and CSV/JSON export output).
 
 ### 3.2 Shot Clock & Match Timer
 - [ ] **Countdown & Alerts:** Start a 30s shot clock, confirm smooth countdown, amber transition at `10s`, red warning at `5s`, and audio/vibration alert at `0s`.
@@ -37,12 +38,14 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 ### 3.3 Accu-Stats TPA Match Tracker & History (`AS-inst.pdf`)
 - [ ] **Inning Entry & 5-Error Math:** Log a multi-inning match testing `M`, `M^n` (2 errors), `K`, `K+N` (Kick error), `Break+P` (Break error), `S` followed by opponent ball/easy-miss (Safety error) vs immediate kick-in (no Safety error), and `Position` errors (`5a` scratch & `5b` incomplete run with `n`/`x`/circled kick-in exemptions), verifying TPA updates live cleanly (`Balls / (Balls + Errors)`).
-- [ ] **Undo, Save & Lifetime TPA History:** Test Undo on an inning, save/archive to **TPA History**, start a second TPA session, filter **TPA History** by Player Name, Source (`All`, `Standalone`, `APA 8-Ball + TPA`, `APA 9-Ball + TPA`), and Date Range to verify **Lifetime / Filtered Career TPA** (`sum(Balls) / (sum(Balls) + sum(Errors))`), error breakdown, and match-by-match progression across all sessions, then export TPA history to CSV/JSON via SAF.
+- [ ] **Undo, Save, Analytics Dashboard & Lifetime TPA History:** Test Undo on an inning, save/archive to **TPA History**, start a second TPA session, filter **TPA History** by Player Name, Source (`All`, `Standalone`, `APA 8-Ball + TPA`, `APA 9-Ball + TPA`), and Date Range to verify **Lifetime / Filtered Career TPA**, **Practice Analytics / Equalizer Trends** (`Avg Innings/Rack`, `Points/Inning`, `Ghost Run-Out %`, `Break Wet/Scratch %`, 5-error category shares), and match-by-match progression across all sessions, then export TPA history to CSV/JSON via SAF.
 
-### 3.4 Practice Drills & Session Stats
+### 3.4 Practice Drills, Break Log & Geometry Calculator
 - [ ] **Drill Session Logging:** Select a seeded built-in drill, use the interactive `+ Hit` / `+ Miss` counter, record a high run + note (`≤ 500` chars), and save session.
+- [ ] **Break Performance Log:** Log break shots with balls made, cue-ball control (`Center Park`, `Drift`, `Scratch`), and `8OB`/`9OS`, confirming Wet Break %, Center-Park %, and Scratch % update accurately.
+- [ ] **Diamond & Cut-Angle Calculator:** Verify **Corner-5** / **Mirror** / **Plus-2** bank-kick inputs produce accurate aim diamonds and inspect **Cut-Angle / Tangent-Line (`90°`/`30°`)** visual guides.
 - [ ] **Custom Drill & Analytics:** Create a custom drill, log 2 sessions, confirm success % and personal best update accurately, then delete custom drill with confirmation.
-- [ ] **CSV / JSON Export:** Export drill sessions via Android Storage Access Framework (SAF) and inspect exported CSV & JSON files for completeness.
+- [ ] **CSV / JSON Export & Full Backup Restore:** Export drill sessions via SAF, then in **Settings** export a **Full Backup (`.json`)**, clear local storage (or delete test items), and **Restore Backup** (verifying both Replace and Merge-by-ID preserve full Match, TPA, Break, and Drill histories cleanly).
 
 ### 3.5 Rules & Foul Quick Reference
 - [ ] **Filter & Search:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`), search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.

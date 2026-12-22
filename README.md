@@ -6,11 +6,11 @@ Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtool
 
 ## Planned Core Features (v1)
 
-- **APA-Based Match Scorekeeper (8-Ball & 9-Ball):** Skill-level race and ball-point scoring (`SL 2–7` in 8-Ball; `SL 1–9` / `14–75` points in 9-Ball) for individual 1v1 practice matches, innings, defensive shots, dead balls, timeouts (`2` for `SL <= 3`, `1` for `SL >= 4`), Break & Run / 8-on-the-Break / 9-on-the-Snap markers, undo, and saved practice match history.
+- **APA-Based Match Scorekeeper & Play the Ghost:** Skill-level race and ball-point scoring (`SL 2–7` in 8-Ball; `SL 1–9` / `14–75` points in 9-Ball with winner SL step-up checkpoints), solo **Play-the-Ghost** (`6/8/9/10`-Ball), innings, defensive shots, dead balls, timeouts, Break & Run / 8OB / 9OS, undo, and full practice match history.
 - **Shot Clock & Timeout / Match Timer:** Configurable shot countdown (`20s` / `30s` / `45s` / `60s`), `60s` coaching timeout timer, low-time audio/haptic warnings, and elapsed match timing.
-- **Accu-Stats TPA Match Tracker (`docs/AS-inst.pdf`):** Standalone TPA calculator/tracker (`Balls Pocketed / (Balls Pocketed + Errors)`) with automated 5-error engine (`Miss`, `Break`, `Kick`, `Safety`, `Position`), notation support (`M`, `K`, `S`, `P`, `N`, `n`, `x`, `p`, `q`, Kick-In), and cumulative TPA match history (also optionally combined directly inside APA 8-Ball & 9-Ball matches).
-- **Practice Drills & Session Stats:** Structured 8-Ball and 9-Ball drill library + custom drills, attempt/high-run logging, trend statistics, and local CSV/JSON export.
-- **APA-Based Rules & Foul Quick Reference:** Offline searchable rule, foul, coaching, scoring, and TPA notation handbook.
+- **Accu-Stats TPA & Practice Analytics (`docs/AS-inst.pdf`):** Standalone TPA calculator/tracker + optional integrated 8-Ball/9-Ball TPA mode (`Balls Pocketed / (Balls Pocketed + Errors)`), automated 5-error engine, lifetime **Career TPA & Equalizer Trends Dashboard**, and full TPA history.
+- **Practice Drills, Break Log & Geometry Lab:** Built-in & custom 8/9-Ball drills, **Break Performance Log**, **Diamond System & Cut-Angle / Bank Calculator**, session stats, and CSV/JSON export.
+- **APA-Based Rules Reference & Full Backup:** Offline searchable APA rules, fouls, TPA notation guide, custom session dates across all history tools, and **Full Local Backup & Restore** (`.json` via SAF).
 
 ## Download & Install *(Planned)*
 
