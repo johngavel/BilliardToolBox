@@ -13,6 +13,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.4] — 2026-12-22
+
+### Changed
+- **Direct APA Race & `20-0` Charts:** Replaced the interactive dropdowns, inputs, and lookup buttons in `RulesTabView.showApaChartDialog` with direct scrollable **APA 8-Ball Race (`SL 2–7`)** and **APA 9-Ball Targets & `20-0` Split (`SL 1–9`)** tables (`APA Race & 20-0 Charts`).
+- **Tests & Documentation Sync:** Added Robolectric `MainActivityTest#apaRaceChartsDialog_showsDirectChartsWithoutSpinnersOrLookupButtons` (`27` tests passing), removed unused string resources, and synchronized all project docs (`README.md`, `REQUIREMENTS.md`, `DESIGN.md`, `IMPLEMENTATION_PLAN.md`, `TRACEABILITY_MATRIX.md`, `TEST_PLAN.md`, `TODO.md`, `CHEATSHEET.md`, `PRIVACY_POLICY.md`).
+
+---
+
 ## [0.1.3] — 2026-12-22
 
 ### Added
