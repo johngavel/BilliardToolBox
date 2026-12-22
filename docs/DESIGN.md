@@ -89,7 +89,7 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 - **`Discipline`:** `APA_EIGHT_BALL` ("APA 8-Ball"), `APA_NINE_BALL` ("APA 9-Ball")
 - **APA 8-Ball Skill Levels (`SL 2–7`):** `ApaRaceCharts.eightBallRace(sl1, sl2)` returns `[p1TargetRacks, p2TargetRacks]` from the official APA Equalizer race matrix (`SL 2..7 × SL 2..7`).
 - **APA 9-Ball Skill Levels (`SL 1–9`):** `ApaRaceCharts.nineBallTargetPoints(sl)` returns `[14, 19, 25, 31, 38, 46, 55, 65, 75]`.
-- **Skill-Level Step-Up & Continue (`ApaNineBallEngine`):** When a player reaches their current target (`playerScore >= target`) with `skillLevel < 9`, the UI prompts **Finish & Save Match** vs **Bump to SL+1 & Continue** (`promoteWinnerSkillLevel(player)` updates `skillLevel` by `+1`, updates target to `nineBallTargetPoints(sl + 1)`, preserves all match stats/current rack state, records an undoable action, and recalculates `20-0` match points using the final skill levels upon match completion).
+- **Skill-Level Step-Up & Continue (`ApaNineBallEngine`):** When a player reaches their current target (`playerScore >= target`) with `skillLevel < 9`, the UI prompts **Finish & Save Match** vs **Bump to SL+1 & Continue** (`promoteWinnerSkillLevel(player)` records a `StepUpMilestone` remembering who reached target and won at that point along with both players' scores, `fromSl -> toSl`, `fromTarget -> toTarget`, `inningCount`, and `timestamp`, increments `skillLevel` by `+1`, updates target to `nineBallTargetPoints(sl + 1)`, preserves all match stats/current rack state, records an undoable action, and recalculates `20-0` match points using the final skill levels upon match completion).
 - **APA 9-Ball Match Points (`20-0` Table):** `ApaRaceCharts.nineBallMatchPoints(winnerSl, winnerPts, loserSl, loserPts)` resolves the `20-0` .. `10-10` point split from the loser's accumulated points vs their SL threshold chart.
 - **Timeouts Per Rack:** `ApaRaceCharts.timeoutsForSkillLevel(sl)` returns `2` when `sl <= 3` and `1` when `sl >= 4`.
 
@@ -111,6 +111,7 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | `playerOneSnapWins` / `playerTwoSnapWins` | `int` | 8-on-the-Break (8-Ball) or 9-on-the-Snap (9-Ball) |
 | `timeoutsUsedThisRackP1` / `P2` | `int` | Resets at the start of each new rack |
 | `nineBallRackState` | `NineBallRackState` | Nullable; tracks status (`UNPOCKETED`, `PLAYER_ONE`, `PLAYER_TWO`, `DEAD`) for balls `1..9` so current rack points always satisfy `p1 + p2 + dead == pocketedValue` (`10` max/rack) |
+| `stepUpMilestones` | `List<StepUpMilestone>` | Ordered checkpoints recording who hit target / won each time SL step-up & continue was chosen (`winnerPlayer`, `fromSl`, `toSl`, `p1Score`, `p2Score`, `inningCount`, `timestamp`) |
 | `elapsedMillis` | `long` | Match elapsed time |
 | `completed` / `endedEarly` | `boolean` | Winner reached target vs manually saved early |
 | `winnerPlayer` | `int` | `1` or `2` (`0` while active or ended early) |
