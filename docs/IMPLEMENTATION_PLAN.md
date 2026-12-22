@@ -10,7 +10,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 **Goal:** Reuse the machine's pre-installed Android/Java toolchain and create project-specific signing credentials and GitHub remote.
 
 ### Step 0.1 — Verify Shared Toolchain on Ubuntu *(Already Installed)*
-- OpenJDK 17 (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
+- OpenJDK 21 (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
 - `codespell`, `gradle` (bootstraps Gradle `9.6.0` wrapper)
 - Android SDK (`~/Android/Sdk` with `platform-tools`, `platforms;android-34`, `platforms;android-36`, `build-tools;34.0.0`, `build-tools;36.0.0`)
 
@@ -52,7 +52,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
    - `settings.gradle` (`:toolbox-core`, `:android-app`), `./gradlew` (`9.6.0`), `gradle.properties` (`appVersion=0.1.0`, `versionCode=1`, AndroidX flags), `CHANGELOG.md`, `.codespellrc`.
    - Local auto-incrementing `build-number.properties` (gitignored) paired with `GITHUB_RUN_NUMBER` in GitHub Actions.
 2. **Static Analysis & Quality Gates:**
-   - Root `build.gradle`: Java 17 toolchain, **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`10.26.1`, `≤ 40` method LOC, `≤ 400` file LOC, `≤ 5` params, Javadoc on `toolbox-core`, no magic numbers), **PMD** (`7.8.0`, cyclomatic complexity `≤ 10`, nesting `≤ 3`), **SpotBugs** (`6.5.15`), **JUnit** (`6.1.3`), and **Gradle Versions Plugin** (`io.github.ben-manes.versions` `0.67.0`).
+   - Root `build.gradle`: Java 21 toolchain, **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`14.5.0`, `≤ 40` method LOC, `≤ 400` file LOC, `≤ 5` params, Javadoc on `toolbox-core`, no magic numbers), **PMD** (`7.8.0`, cyclomatic complexity `≤ 10`, nesting `≤ 3`), **SpotBugs** (`6.5.15`), **JUnit** (`6.1.3`), and **Gradle Versions Plugin** (`io.github.ben-manes.versions` `0.67.0`).
    - **Zero-Warning / Zero-Deprecation Gate:** `:android-app` enforces `lint { warningsAsErrors = true }` (explicitly disabling only `OldTargetApi` and `GradleDependency`), and both modules build cleanly with zero Gradle 10 deprecation warnings.
 3. **Compilable Skeleton Modules:**
    - **`:toolbox-core`:** `BuildInfo`, `BuildInfoTest`, and ArchUnit (`1.5.1`) `ModuleBoundaryTest` enforcing zero Android/UI imports.
@@ -67,7 +67,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 ---
 
 ## Phase 2 — `toolbox-core` (Domain Models, Rules, Timers, Storage & Core Tests) — **Completed**
-**Goal:** Implement 100% of business logic and local JSON persistence in pure Java 17 with full unit test coverage (`19` `:toolbox-core` JUnit 5 & ArchUnit tests passing).
+**Goal:** Implement 100% of business logic and local JSON persistence in pure Java 21 with full unit test coverage (`19` `:toolbox-core` JUnit 6 & ArchUnit tests passing).
 
 1. **Models & Validation (`com.gavel.billiardtoolbox.core.model`):**
    - `ToolboxConstants`, `ValidationUtils`, `Discipline` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `PLAY_THE_GHOST`), `TableSize` (`SEVEN_FOOT`, `EIGHT_FOOT`, `NINE_FOOT`), `PlayerProfile`, `ApaRaceCharts`, `MatchRecord`, `MatchAction`, `RackRecord`, `StepUpMilestone`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `ShotClockAlertLevel`, `Drill`, `DrillSession`, `RuleTopic`, `RuleEntry`, `AppSettings`.
@@ -86,7 +86,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 
 ---
 
-## Phase 3 — `android-app` (Java 17 + Android Views) — **Completed**
+## Phase 3 — `android-app` (Java 21 + Android Views) — **Completed**
 **Goal:** Build the touch-friendly Android interface sharing `:toolbox-core`, verified with Robolectric JVM UI tests and Android Lint.
 
 1. **App Shell, Theme & Utilities (`com.gavel.billiardtoolbox.android.app`):**

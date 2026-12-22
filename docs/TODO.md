@@ -5,7 +5,7 @@
 Local task list and backlog for the **Billiard ToolBox** Android project.
 
 ## Next Up — Setup & GitHub Initialization
-*(Already installed on Ubuntu: `git`, OpenJDK 17, `codespell`, `gradle`, and Android SDK `~/Android/Sdk` with `platforms;android-34` & `build-tools;34.0.0` / `36.0.0`)*
+*(Already installed on Ubuntu: `git`, OpenJDK 21, `codespell`, `gradle`, and Android SDK `~/Android/Sdk` with `platforms;android-34` / `android-36` & `build-tools;34.0.0` / `36.0.0`)*
 
 - [x] **Create GitHub Repository (`johngavel/BilliardToolBox`):** Created remote repository, connected `origin`, and pushed `main`.
 - [x] **Update `/home/user/local/bin/repository.sh`:** Added `BilliardToolBox` entry (`$HOME/Android/BilliardToolBox`).
@@ -17,13 +17,13 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [x] Configure Spotless + MIT `licenseHeader`, Checkstyle, PMD, SpotBugs, ArchUnit (`ModuleBoundaryTest`), Android Lint, and `codespell`.
 - [x] Create `./ci.sh`, `./update-deps.sh`, `.github/workflows/ci.yml`, and `.github/workflows/release.yml`.
 
-## Phase 2 — `toolbox-core` (Pure Java 17)
+## Phase 2 — `toolbox-core` (Pure Java 21)
 - [x] Implement domain models (`Discipline`, `TableSize`, `PlayerProfile`, `ApaRaceCharts`, `MatchRecord`, `RackRecord`, `StepUpMilestone`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `Drill`, `DrillSession`, `RuleEntry`, `AppSettings`).
 - [x] Implement `JsonStore` (atomic `*.tmp` + `.bak`), `LocalRepository`, and `SeedData` (default drills + embedded offline APA/TPA rulebook).
 - [x] Implement services (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine`, `TpaCalculatorEngine`, `PracticeAnalyticsService`, `GeometryCalculatorService`, `BreakLogService`, `BackupRestoreService`, `MatchSummaryFormatter`, `ShotClockStateMachine`, `DrillStatsService`, `StatsExporter`, `RulesCatalog`) with Javadoc and `Clock` injection.
 - [x] Add full JUnit 5 unit test suite (including `AS-inst.pdf` sample TPA match `.776` / `.563`, Ghost, Break, Diamond math, Backup/Restore Replace & Merge, `@TempDir`, fixed `Clock`) and ArchUnit verification.
 
-## Phase 3 — `android-app` (Java 17 + Android Views)
+## Phase 3 — `android-app` (Java 21 + Android Views)
 - [x] Configure Material 3 DayNight Light/Dark theme (`#4682B4` `SteelBlue` `@color/accent`), adaptive **8-Ball + 9-Ball pair** launcher icons, and billiard-ball vector drawables (`8`-ball, `9`-ball, `1–9` rack balls, and tab icons).
 - [x] Build **Scorekeeper** tab (Saved Player Profiles quick-pick, Table Size `7ft/8ft/9ft`, **Lag for First Break** table prompt + **Winner Breaks** tracking, auto-increment Inning on Player 2 turn end + `+1/-1` manual adjust, APA 8-Ball `SL 2–7` rack-only scoring & shooter's-own-group combined TPA, APA 9-Ball `SL 1–9` with rack-tap-linked TPA and `Push Out (p)` hidden in APA combined modes, 9-Ball winner SL step-up milestones, **Play-the-Ghost** solo mode, quick break tags, dead balls, defensive shots, timeouts, Undo stack, **Copy / Share Summary**, full Match History, and persistent field labels across dialogs).
 - [x] Build **Shot Clock & Match Timer** tab (high-contrast countdown, `60s` timeout mode, `10s`/`5s` cues, `1`-extension/rack default w/ unlimited practice toggle, `autoResetOnTurnChange` on turn advance, non-interrupting audio + haptic alerts, wake lock).

@@ -9,17 +9,17 @@
 ## 1. System Architecture
 
 ### 1.1 Architecture Overview
-Billiard ToolBox follows an **offline-first, layered two-module Java 17 Android architecture** with zero network permissions, zero accounts, and strict separation between domain rules and Android UI code:
+Billiard ToolBox follows an **offline-first, layered two-module Java 21 Android architecture** with zero network permissions, zero accounts, and strict separation between domain rules and Android UI code:
 
 - **Android Presentation & Platform Layer (`android-app`):** Renders the Portrait/Landscape Material 3 DayNight UI (`@color/accent` `SteelBlue` `#4682B4`, adaptive **8-Ball + 9-Ball pair** launcher icon, color-coded `1–9` rack balls) across 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA & Analytics**, **Drills & Lab**, **Rules**) plus **Settings** and **Help / About**. Manages `TimerController` countdown audio/haptic cues, `FLAG_KEEP_SCREEN_ON`, `BilliardToolBoxApp` settings orchestration, rotating diagnostic logs, and Storage Access Framework (SAF) CSV/JSON exports and full backup/restore.
-- **Shared Pure-Java Domain & Storage Core (`toolbox-core`):** Pure Java 17 library with zero `android.*`, `androidx.*`, Swing, or UI dependencies (enforced by ArchUnit). Owns all APA 8-Ball/9-Ball and Play-the-Ghost state machines (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine`), Accu-Stats 5-error TPA math (`TpaCalculatorEngine`), analytics aggregation (`PracticeAnalyticsService`), `ShotClockStateMachine`, `BreakLogService`, `DrillStatsService`, `GeometryCalculatorService`, `RulesCatalog`, `StatsExporter`, `MatchSummaryFormatter`, `BackupRestoreService`, and atomic JSON persistence (`LocalRepository`, `JsonStore`, `SeedData`).
+- **Shared Pure-Java Domain & Storage Core (`toolbox-core`):** Pure Java 21 library with zero `android.*`, `androidx.*`, Swing, or UI dependencies (enforced by ArchUnit). Owns all APA 8-Ball/9-Ball and Play-the-Ghost state machines (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine`), Accu-Stats 5-error TPA math (`TpaCalculatorEngine`), analytics aggregation (`PracticeAnalyticsService`), `ShotClockStateMachine`, `BreakLogService`, `DrillStatsService`, `GeometryCalculatorService`, `RulesCatalog`, `StatsExporter`, `MatchSummaryFormatter`, `BackupRestoreService`, and atomic JSON persistence (`LocalRepository`, `JsonStore`, `SeedData`).
 - **100% Local Persistence & User Exports:** All state (`active-match`, `match-history`, `tpa-active`, `tpa-history`, `break-logs`, `drills`, `drill-sessions`, `players`, `app-settings`) writes atomically (`*.tmp` + `.bak`) to `Context.getFilesDir()/billiardtoolbox/` with `SchemaEnvelope` (`schemaVersion = 1`) and unlimited full-history retention.
 
 ### 1.2 System Architecture Diagram
 
 ```mermaid
 flowchart TB
-    subgraph AndroidUI["Android Application (android-app — Java 17 + Views + Material 3)"]
+    subgraph AndroidUI["Android Application (android-app — Java 21 + Views + Material 3)"]
         Nav["MainActivity (5 Tabs: Scorekeeper, Clock, TPA & Analytics, Drills & Lab, Rules)"]
         Timer["TimerController (Countdown Handler, Audio Mix, Haptics, Wake Lock)"]
         Prefs["BilliardToolBoxApp & AndroidPaths"]
@@ -97,7 +97,7 @@ BilliardToolBox/
 │       │   └── ui/             # Fragments/Views + RecyclerView adapters + dialogs (Scorekeeper, ShotClock, TPA/Analytics, Drills/Lab, Rules, Settings, HelpAbout)
 │       ├── main/res/           # layouts, menus, vector drawables, values/ + values-night/ colors & DayNight theme, mipmap-*
 │       └── test/java/com/gavel/billiardtoolbox/android/  # Robolectric UI & storage tests
-├── build.gradle                # Root Gradle config (Spotless, Checkstyle, PMD, SpotBugs, Java 17 toolchain)
+├── build.gradle                # Root Gradle config (Spotless, Checkstyle, PMD, SpotBugs, Java 21 toolchain)
 ├── settings.gradle             # Includes :toolbox-core, :android-app
 ├── gradle.properties           # JVM args, AndroidX flags, single-source appVersion & versionCode
 ├── gradlew / gradlew.bat       # Gradle Wrapper scripts
@@ -117,7 +117,7 @@ BilliardToolBox/
 - `toolbox-core` → **zero** Android SDK (`android.*`, `androidx.*`), Swing, or JavaFX dependencies (100% JVM unit-testable, enforced by ArchUnit), with concise **Javadoc** on all public service/storage classes.
 
 ### 1.5 External Toolset & Local Environment Locations (Outside Repo)
-- **OpenJDK 17:** `/usr/lib/jvm/java-17-openjdk-amd64` (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
+- **OpenJDK 21:** `/usr/lib/jvm/java-21-openjdk-amd64` (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
 - **Gradle:** Pinned via `./gradlew` (`9.6.0`)
 - **Android SDK (`ANDROID_HOME`):** `~/Android/Sdk` (`platform-tools/adb`, `platforms/android-34` & `android-36`, `build-tools;34.0.0`, `build-tools;36.0.0`), referenced via gitignored `local.properties` (`sdk.dir=/home/user/Android/Sdk`)
 - **Spellcheck (`codespell`):** `/usr/bin/codespell`
@@ -221,7 +221,7 @@ Context.getFilesDir()/billiardtoolbox/
 
 ---
 
-## 4. Android UI Design (`android-app` — Java 17 + Android Views)
+## 4. Android UI Design (`android-app` — Java 21 + Android Views)
 
 - **Centralized Accent Color:** Default **Tournament Cloth Blue (`SteelBlue` `#4682B4`)** defined once as `<color name="accent">#4682B4</color>` in `res/values/colors.xml` with `Theme.Material3.DayNight.NoActionBar` (`Light`, `Dark`, and `System` modes).
 - **Billiard Ball Iconography (`res/drawable/` & `mipmap-*`):**
@@ -240,6 +240,6 @@ Context.getFilesDir()/billiardtoolbox/
 
 ## 5. Build, Tooling & CI/CD
 
-- **JDK & Build:** OpenJDK 17, Gradle Wrapper (`9.6.0`), **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`10.26.1`), **PMD** (`7.8.0`), **SpotBugs** (`6.5.15`), **Gradle Versions Plugin** (`0.67.0`), **JUnit** (`6.1.3`), **ArchUnit** (`1.5.1`), **Gson** (`2.15.0`), **AGP** (`9.5.3`, `compileSdk 36`, `minSdk 26`, `targetSdk 34`), **AppCompat** (`1.8.0`), **Material** (`1.14.0`), **Robolectric** (`4.18.1`).
+- **JDK & Build:** OpenJDK 21, Gradle Wrapper (`9.6.0`), **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`14.5.0`), **PMD** (`7.8.0`), **SpotBugs** (`6.5.15`), **Gradle Versions Plugin** (`0.67.0`), **JUnit** (`6.1.3`), **ArchUnit** (`1.5.1`), **Gson** (`2.15.0`), **AGP** (`9.5.3`, `compileSdk 36`, `minSdk 26`, `targetSdk 34`), **AppCompat** (`1.8.0`), **Material** (`1.14.0`), **Robolectric** (`4.18.1`).
 - **Local CI/CD (`./ci.sh`) & `./update-deps.sh`:** Runs `codespell`, MIT header checks, Spotless, Checkstyle, PMD, SpotBugs, `:android-app:lint`, JUnit 5 + Robolectric tests, and builds signed `dist/billiardtoolbox-android.apk`.
 - **GitHub Actions:** `.github/workflows/ci.yml` mirrors `./ci.sh` on every `push` to `main`; `.github/workflows/release.yml` builds and attaches signed `billiardtoolbox-android.apk` on `v*` tags.

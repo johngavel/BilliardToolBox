@@ -2,7 +2,7 @@
 
 # BilliardToolBox (`Billiard ToolBox`)
 
-Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtoolbox`) written in Java 17 with Android Views, **APA-based 8-Ball and 9-Ball** rules/scoring, and 100% local offline storage.
+Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtoolbox`) written in Java 21 with Android Views, **APA-based 8-Ball and 9-Ball** rules/scoring, and 100% local offline storage.
 
 ## Core Features (v1)
 
@@ -44,7 +44,7 @@ Outputs are written to `dist/billiardtoolbox-android.apk`.
   - `docs/CHEATSHEET.md` — Build, test, signing, Git, and GitHub Release command reference
   - `docs/TODO.md` — Local task list, planned changes, and backlog
 - `toolbox-core/` — Pure-Java library (APA 8-Ball/9-Ball scoring engine, timers, drill stats, rules catalog, atomic local JSON persistence)
-- `android-app/` — Android application (`com.gavel.billiardtoolbox`, Java 17 + Android Views / API 26–34)
+- `android-app/` — Android application (`com.gavel.billiardtoolbox`, Java 21 + Android Views / API 26–36)
 
 ## License
 Licensed under the [MIT License](LICENSE).
