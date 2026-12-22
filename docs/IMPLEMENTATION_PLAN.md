@@ -45,27 +45,29 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 
 ---
 
-## Phase 1 — Gradle Multi-Module Skeleton & CI/CD Pipeline
-**Goal:** Stand up the pinned Gradle 9.6.0 wrapper, formatting, coding-standard enforcement, static analysis, spellcheck, APK packaging, and GitHub Actions workflows *before* writing feature code.
+## Phase 1 — Gradle Multi-Module Skeleton & CI/CD Pipeline — **Completed**
+**Goal:** Stand up the pinned Gradle 9.6.0 wrapper, formatting, coding-standard enforcement, static analysis, spellcheck, APK packaging, and GitHub Actions workflows as the foundation for feature development.
 
 1. **Gradle Wrapper & Root Configs:**
    - `settings.gradle` (`:toolbox-core`, `:android-app`), `./gradlew` (`9.6.0`), `gradle.properties` (`appVersion=0.1.0`, `versionCode=1`, AndroidX flags), `CHANGELOG.md`, `.codespellrc`.
    - Local auto-incrementing `build-number.properties` (gitignored) paired with `GITHUB_RUN_NUMBER` in GitHub Actions.
 2. **Static Analysis & Quality Gates:**
    - Root `build.gradle`: Java 17 toolchain, **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`≤ 40` method LOC, `≤ 400` file LOC, `≤ 5` params, Javadoc on `toolbox-core`, no magic numbers), **PMD** (cyclomatic complexity `≤ 10`, nesting `≤ 3`), **SpotBugs** (`6.5.15`), **JUnit 5**, and **Gradle Versions Plugin** (`dependencyUpdates`).
+   - **Zero-Warning / Zero-Deprecation Gate:** `:android-app` enforces `lint { warningsAsErrors = true }` (explicitly disabling only `OldTargetApi` and `GradleDependency`), and both modules build cleanly with zero Gradle 10 deprecation warnings.
 3. **Compilable Skeleton Modules:**
    - **`:toolbox-core`:** `BuildInfo`, `BuildInfoTest`, and ArchUnit `ModuleBoundaryTest` enforcing zero Android/UI imports.
-   - **`:android-app`:** AGP `9.5.3` (`applicationId "com.gavel.billiardtoolbox"`, `minSdk 26`, `targetSdk 34`), release signing via `keystore.properties` or `ANDROID_KEYSTORE_*` env vars, `packageApk`, `colors.xml` (`#4682B4`), `themes.xml`, `MainActivity`, Android Lint, and **Robolectric** `MainActivityTest` (SDK 34).
+   - **`:android-app`:** AGP `9.5.3` (`applicationId "com.gavel.billiardtoolbox"`, `minSdk 26`, `targetSdk 34`), release signing via `keystore.properties` or `ANDROID_KEYSTORE_*` env vars, `packageApk`, `colors.xml` (`#4682B4`), `themes.xml`, `res/xml/data_extraction_rules.xml`, `res/xml/backup_rules.xml`, `MainActivity`, Android Lint (`warningsAsErrors = true`), and **Robolectric** `MainActivityTest` (SDK 34).
 4. **Local & GitHub CI/CD:**
    - **`ci.sh`:** Runs `codespell`, non-Java MIT header check, `./gradlew spotlessCheck checkstyleMain checkstyleTest pmdMain pmdTest spotbugsMain spotbugsTest :android-app:lint check`, and builds signed `dist/billiardtoolbox-android.apk`.
    - **`update-deps.sh`:** Runs `android update`, `android sdk update`, and `./gradlew dependencyUpdates`.
    - **`.github/workflows/ci.yml`:** Mirrors `./ci.sh` on every `push` to `main`.
    - **`.github/workflows/release.yml`:** Tag-triggered (`v*`) workflow building and publishing signed `billiardtoolbox-android.apk` to GitHub Releases.
+   - **`docs/TRACEABILITY_MATRIX.md`:** Maps every requirement in `REQUIREMENTS.md` to design components, source files, and automated test cases.
 
 ---
 
-## Phase 2 — `toolbox-core` (Domain Models, Rules, Timers, Storage & Core Tests)
-**Goal:** Implement 100% of business logic and local JSON persistence in pure Java 17 with full unit test coverage.
+## Phase 2 — `toolbox-core` (Domain Models, Rules, Timers, Storage & Core Tests) — **Completed**
+**Goal:** Implement 100% of business logic and local JSON persistence in pure Java 17 with full unit test coverage (`18` `:toolbox-core` JUnit 5 & ArchUnit tests passing).
 
 1. **Models & Validation (`com.gavel.billiardtoolbox.core.model`):**
    - `ToolboxConstants`, `ValidationUtils`, `Discipline` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `PLAY_THE_GHOST`), `TableSize` (`SEVEN_FOOT`, `EIGHT_FOOT`, `NINE_FOOT`), `PlayerProfile`, `ApaRaceCharts`, `MatchRecord`, `MatchAction`, `RackRecord`, `StepUpMilestone`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `ShotClockAlertLevel`, `Drill`, `DrillSession`, `RuleTopic`, `RuleEntry`, `AppSettings`.
@@ -84,31 +86,33 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 
 ---
 
-## Phase 3 — `android-app` (Java 17 + Android Views)
+## Phase 3 — `android-app` (Java 17 + Android Views) — **Completed**
 **Goal:** Build the touch-friendly Android interface sharing `:toolbox-core`, verified with Robolectric JVM UI tests and Android Lint.
 
 1. **App Shell, Theme & Utilities (`com.gavel.billiardtoolbox.android.app`):**
-   - `BilliardToolBoxApp`, `AndroidPaths`, `AndroidPreferences`, rotating `DiagnosticLogManager` (`logs/billiardtoolbox.log`).
-   - Light (`values/colors.xml`) + Dark (`values-night/colors.xml`) palettes with centralized `#4682B4` (`SteelBlue`) accent, `Theme.Material3.DayNight.NoActionBar`, adaptive **8-Ball + 9-Ball pair** launcher icons (`mipmap-*`), and crisp billiard-ball vector drawables (`8`-ball, `9`-ball, color-coded `1–9` rack balls, and UI icons).
+   - `BilliardToolBoxApp`, `AndroidPaths`, `AppSettings` (persisted via `LocalRepository`), and rotating `DiagnosticLogManager` (`logs/billiardtoolbox.log`).
+   - Light (`values/colors.xml`) + Dark (`values-night/colors.xml`) palettes with centralized `#4682B4` (`SteelBlue`) accent, `Theme.Material3.DayNight.NoActionBar`, adaptive **8-Ball + 9-Ball pair** launcher icons (`mipmap-anydpi/` with `<monochrome>` layer, `mipmap-*`), and crisp billiard-ball vector drawables (`8`-ball, `9`-ball, color-coded `1–9` rack balls, and UI icons).
 2. **Timer & Hardware Feedback (`com.gavel.billiardtoolbox.android.service`):**
    - `TimerController` driving live UI countdown ticks, ToneGenerator/sound cues, `Vibrator` pulse alerts, and optional `FLAG_KEEP_SCREEN_ON`.
 3. **Primary Views & Dialogs (`com.gavel.billiardtoolbox.android.ui`):**
-   - **Scorekeeper Screen:** Large player scorecards with **Saved Player Profile** quick-pick, **Table Size** (`7ft/8ft/9ft`) tag, Skill Level (`SL`) targets with **Interactive APA Race & `20-0` Lookup**, **Play-the-Ghost** solo mode (`6/8/9/10`-Ball), optional combined TPA turn bar & quick break tag, breaker/turn indicator, interactive 9-ball rack grid (Made P1 / Made P2 / Dead) or 8-ball rack controls (`Rack Won`, `B&R`, `8OB`), `+Inning`, `+Safety`, `Timeout`, `Undo`, compact Shot/Timeout clock strip, New Match setup, **Copy / Share Summary**, and full Match History.
+   - **Scorekeeper Screen (`ScorekeeperTabView`, `MatchSetupAndHistoryDialogs`):** Large player scorecards with **Saved Player Profile** quick-pick, **P1/P2 Swap**, **Table Size** (`7ft/8ft/9ft`) tag, Skill Level (`SL`) targets with **Interactive APA Race & `20-0` Lookup**, **Play-the-Ghost** solo mode (`6/8/9/10`-Ball), optional combined TPA turn bar & quick break tag, breaker/turn indicator, interactive 9-ball rack grid (Made P1 / Made P2 / Dead) with `9OS`/`B&R` tags or 8-ball rack controls (`Rack Won`, `B&R`, `8OB`, `Early 8`, `Scratch on 8`), `+Inning`, `+Safety`, `Timeout`, `Undo`, compact inline Shot/Timeout clock strip, New Match setup, **Copy / Share Summary**, and full Match History.
    - **Shot Clock Screen:** Full-screen high-contrast countdown (`NORMAL` / `10s Amber` / `5s Red` / `EXPIRED`), `Start/Pause`, `Reset`, `60s Timeout` mode, `+Extension`, and preset pills (`20s`, `30s`, `45s`, `60s`).
    - **TPA & Analytics Screen:** Inning-by-inning Accu-Stats entry (`Break Balls`, `Run Balls`, `M/K/S/Won`, `P/N`, `n/x/p/q`, Kick-In), live 5-error & 3-decimal TPA card, scoresheet table, Undo, **Practice Analytics / Equalizer Trends Dashboard** (filterable by Player, Discipline, Table Size `7ft/8ft/9ft`, Date Range), **Copy / Share Summary**, and full TPA History (filters + SAF export).
    - **Drills & Lab Screen:** Drill list + custom drill editor, interactive hit/miss/high-run session logger, **Break Performance Log** (standalone break stats), **Diamond System & Cut-Angle Calculator**, and SAF CSV/JSON export.
    - **Rules Quick Reference Screen:** Discipline filter chips, **Interactive APA Race & `20-0` Lookup Card**, live search bar, and expandable rule/foul cards.
    - **Settings & Help / About:** Theme selector (`Light/Dark/System`), **Saved Player Profiles** manager, default **Table Size**, Wake Lock, sound/haptics, shot-clock defaults, **Full Local Backup & Restore (SAF `.json`)**, `v<appVersion>+<buildNumber>`, MIT License, open-source notices, and Diagnostic Log viewer/share.
-4. **Testing Gate:** Robolectric SDK 34 UI/storage tests and `:android-app:lint` clean in `./ci.sh` and `.github/workflows/ci.yml`.
+4. **Testing Gate — *Completed*:**
+   - All **23 automated tests** (`18` `:toolbox-core` JUnit 5/ArchUnit tests + `5` `:android-app` Robolectric SDK 34 tests across `AndroidAppStorageTest` and `MainActivityTest`), `:android-app:lint` (`warningsAsErrors = true`), Spotless, Checkstyle, PMD, SpotBugs, `codespell`, and signed `dist/billiardtoolbox-android.apk` pass cleanly in `./ci.sh` and `.github/workflows/ci.yml`.
 
 ---
 
-## Phase 4 — Physical Device Acceptance & `v1.0.0` GitHub Release
-**Goal:** Verify all features on a physical Android device and publish the first signed release APK.
+## Phase 4 — Physical Device Acceptance & `v1.0.0` GitHub Release — **In Progress (`v0.1.0` Test Release Published)**
+**Goal:** Verify all features on a physical Android device and publish the first official release APK.
 
-1. Complete `docs/TEST_PLAN.md` on a physical Android device (`adb install -r dist/billiardtoolbox-android.apk`).
-2. Bump `appVersion` (`1.0.0`) & `versionCode` in `gradle.properties`, update `CHANGELOG.md`, commit & push (`ci.yml` green).
-3. Tag `v1.0.0` and push to trigger `.github/workflows/release.yml` publishing `billiardtoolbox-android.apk`.
+1. **Test Release Baseline (`v0.1.0`) — *Completed*:** Tagged and pushed `v0.1.0` (`appVersion=0.1.0`, `versionCode=1`, `CHANGELOG.md`) triggering `.github/workflows/release.yml` for GitHub Release testing.
+2. Complete `docs/TEST_PLAN.md` on a physical Android device (`adb install -r dist/billiardtoolbox-android.apk`).
+3. Bump `appVersion` (`1.0.0`) & `versionCode` in `gradle.properties`, update `CHANGELOG.md`, commit & push (`ci.yml` green).
+4. Tag `v1.0.0` and push to trigger `.github/workflows/release.yml` publishing `billiardtoolbox-android.apk`.
 
 ---
 
