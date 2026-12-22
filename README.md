@@ -4,7 +4,7 @@
 
 Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtoolbox`) written in Java 17 with Android Views, **APA-based 8-Ball and 9-Ball** rules/scoring, and 100% local offline storage.
 
-## Planned Core Features (v1)
+## Core Features (v1)
 
 - **APA-Based Match Scorekeeper & Play the Ghost:** Skill-level race and ball-point scoring (`SL 2–7` in 8-Ball; `SL 1–9` / `14–75` points in 9-Ball with winner SL step-up checkpoints), solo **Play-the-Ghost** (`6/8/9/10`-Ball), innings, defensive shots, dead balls, timeouts, Break & Run / 8OB / 9OS, undo, and full practice match history.
 - **Shot Clock & Timeout / Match Timer:** Configurable shot countdown (`20s` / `30s` / `45s` / `60s`), `60s` coaching timeout timer, low-time audio/haptic warnings, and elapsed match timing.
@@ -22,12 +22,12 @@ Once v1 releases are published, pre-built signed APKs will be available on [**Gi
 
 *(Official **Google Play Store** publication is planned after v1.0.0 stabilization — see `docs/PLAY_STORE_RELEASE.md` and `docs/IMPLEMENTATION_PLAN.md`.)*
 
-### Building From Source *(Planned)*
+### Building From Source
 Run the full local check and APK packaging suite on Linux:
 ```bash
 ./ci.sh
 ```
-Outputs will be written to `dist/billiardtoolbox-android.apk`.
+Outputs are written to `dist/billiardtoolbox-android.apk`.
 
 ## Project Structure
 
@@ -42,8 +42,8 @@ Outputs will be written to `dist/billiardtoolbox-android.apk`.
   - `docs/PRIVACY_POLICY.md` — Local-only app privacy policy
   - `docs/CHEATSHEET.md` — Build, test, signing, Git, and GitHub Release command reference
   - `docs/TODO.md` — Local task list, planned changes, and backlog
-- `toolbox-core/` — Pure-Java library (APA 8-Ball/9-Ball scoring engine, timers, drill stats, rules catalog, atomic local JSON persistence) *(planned Phase 2)*
-- `android-app/` — Android application (`com.gavel.billiardtoolbox`, Java 17 + Android Views / API 26–34) *(planned Phases 1 & 3)*
+- `toolbox-core/` — Pure-Java library (APA 8-Ball/9-Ball scoring engine, timers, drill stats, rules catalog, atomic local JSON persistence)
+- `android-app/` — Android application (`com.gavel.billiardtoolbox`, Java 17 + Android Views / API 26–34)
 
 ## License
 Licensed under the [MIT License](LICENSE).

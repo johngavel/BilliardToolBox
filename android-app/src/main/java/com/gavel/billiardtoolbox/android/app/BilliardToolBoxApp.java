@@ -1,0 +1,202 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.gavel.billiardtoolbox.android.app;
+
+import android.app.Application;
+import android.content.Context;
+import androidx.appcompat.app.AppCompatDelegate;
+import com.gavel.billiardtoolbox.android.service.TimerController;
+import com.gavel.billiardtoolbox.core.model.ActiveMatchState;
+import com.gavel.billiardtoolbox.core.model.AppSettings;
+import com.gavel.billiardtoolbox.core.model.ThemePreference;
+import com.gavel.billiardtoolbox.core.model.TpaAction;
+import com.gavel.billiardtoolbox.core.service.BackupRestoreService;
+import com.gavel.billiardtoolbox.core.service.BreakLogService;
+import com.gavel.billiardtoolbox.core.service.DrillStatsService;
+import com.gavel.billiardtoolbox.core.service.MatchScoringService;
+import com.gavel.billiardtoolbox.core.service.PlayerProfileService;
+import com.gavel.billiardtoolbox.core.service.PracticeAnalyticsService;
+import com.gavel.billiardtoolbox.core.service.RulesCatalog;
+import com.gavel.billiardtoolbox.core.service.TpaSessionService;
+import com.gavel.billiardtoolbox.core.storage.LocalRepository;
+import com.gavel.billiardtoolbox.core.storage.SeedData;
+import java.io.IOException;
+import java.time.Clock;
+import java.util.List;
+
+/** Application container wiring local storage, pure-Java services, settings, and timers. */
+public class BilliardToolBoxApp extends Application {
+
+  private final Clock clock = Clock.systemDefaultZone();
+  private AndroidPaths paths;
+  private DiagnosticLogManager logger;
+  private LocalRepository repository;
+  private PlayerProfileService playerService;
+  private MatchScoringService matchService;
+  private TpaSessionService tpaService;
+  private BreakLogService breakLogService;
+  private DrillStatsService drillService;
+  private PracticeAnalyticsService analyticsService;
+  private BackupRestoreService backupService;
+  private RulesCatalog rulesCatalog;
+  private TimerController timerController;
+  private AppSettings settings;
+
+  @Override
+  public void onCreate() {
+    super.onCreate();
+    paths = new AndroidPaths(this);
+    logger = new DiagnosticLogManager(paths.logFile());
+    repository = new LocalRepository(paths.dataDir());
+    initializeServices();
+    applyTheme(settings.themePreference());
+    logger.log("INFO", "BilliardToolBox initialized");
+  }
+
+  private void initializeServices() {
+    try {
+      settings = repository.loadSettings(clock.instant());
+    } catch (IOException ex) {
+      logger.log("ERROR", "Failed loading settings, falling back to defaults: " + ex.getMessage());
+      settings = AppSettings.defaults(clock.instant());
+    }
+    playerService = new PlayerProfileService(repository, clock);
+    breakLogService = new BreakLogService(repository, clock);
+    drillService = new DrillStatsService(repository, clock);
+    analyticsService = new PracticeAnalyticsService(repository, clock);
+    backupService = new BackupRestoreService(repository, clock);
+    rulesCatalog = new RulesCatalog();
+    try {
+      matchService = new MatchScoringService(repository, clock);
+      tpaService = new TpaSessionService(repository, clock);
+    } catch (IOException ex) {
+      logger.log("ERROR", "Failed initializing scoring services: " + ex.getMessage());
+      throw new IllegalStateException("Unable to initialize scoring storage", ex);
+    }
+    if (timerController == null) {
+      timerController = new TimerController(this, clock, settings.shotClockConfig(), logger);
+    } else {
+      timerController.updateConfig(settings.shotClockConfig());
+    }
+  }
+
+  public static BilliardToolBoxApp from(Context context) {
+    return (BilliardToolBoxApp) context.getApplicationContext();
+  }
+
+  public Clock clock() {
+    return clock;
+  }
+
+  public DiagnosticLogManager logger() {
+    return logger;
+  }
+
+  public LocalRepository repository() {
+    return repository;
+  }
+
+  public PlayerProfileService playerService() {
+    return playerService;
+  }
+
+  public MatchScoringService matchService() {
+    return matchService;
+  }
+
+  public TpaSessionService tpaService() {
+    return tpaService;
+  }
+
+  public BreakLogService breakLogService() {
+    return breakLogService;
+  }
+
+  public DrillStatsService drillService() {
+    return drillService;
+  }
+
+  public PracticeAnalyticsService analyticsService() {
+    return analyticsService;
+  }
+
+  public BackupRestoreService backupService() {
+    return backupService;
+  }
+
+  public RulesCatalog rulesCatalog() {
+    return rulesCatalog;
+  }
+
+  public TimerController timerController() {
+    return timerController;
+  }
+
+  public AppSettings settings() {
+    return settings;
+  }
+
+  public void updateSettings(AppSettings updated) throws IOException {
+    repository.saveSettings(updated);
+    this.settings = updated;
+    timerController.updateConfig(updated.shotClockConfig());
+    applyTheme(updated.themePreference());
+  }
+
+  public void recordLastTabIndex(int index) {
+    int clamped = Math.max(0, Math.min(4, index));
+    if (settings.lastActiveTabIndex() == clamped) {
+      return;
+    }
+    AppSettings updated =
+        new AppSettings(
+            settings.themePreference(),
+            settings.defaultStartupTab(),
+            clamped,
+            settings.defaultTableSize(),
+            settings.keepScreenOn(),
+            settings.shotClockConfig(),
+            clock.instant());
+    try {
+      repository.saveSettings(updated);
+      this.settings = updated;
+    } catch (IOException ex) {
+      logger.log("WARN", "Unable to persist last tab index: " + ex.getMessage());
+    }
+  }
+
+  public void reloadAfterRestore() {
+    initializeServices();
+    applyTheme(settings.themePreference());
+    logger.log("INFO", "Reloaded local repository after backup restore");
+  }
+
+  public void clearAllData() throws IOException {
+    repository.saveActiveMatch(ActiveMatchState.empty());
+    repository.saveMatchHistory(List.of());
+    repository.saveActiveTpa(TpaAction.ActiveTpaState.empty());
+    repository.saveTpaHistory(List.of());
+    repository.saveBreakLogs(List.of());
+    repository.saveDrillSessions(List.of());
+    repository.saveDrills(SeedData.builtInDrills(clock.instant()));
+    repository.savePlayers(List.of());
+    AppSettings defaults = AppSettings.defaults(clock.instant());
+    repository.saveSettings(defaults);
+    initializeServices();
+    applyTheme(settings.themePreference());
+    logger.log("INFO", "Cleared all local user data");
+  }
+
+  public static void applyTheme(ThemePreference preference) {
+    int mode =
+        switch (preference) {
+          case LIGHT -> AppCompatDelegate.MODE_NIGHT_NO;
+          case DARK -> AppCompatDelegate.MODE_NIGHT_YES;
+          case SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        };
+    AppCompatDelegate.setDefaultNightMode(mode);
+  }
+}

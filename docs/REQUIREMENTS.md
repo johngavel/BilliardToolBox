@@ -2,7 +2,7 @@
 
 # BilliardToolBox — Requirements
 
-> Status: **Draft (Pre-Phase 1)** — Documentation initialized; GitHub repository connected; ready for Phase 1 skeleton.
+> Status: **Implemented (Phases 1–3 Complete; Ready for Phase 4 Device Verification)** — Core engine, Android Views UI, and automated JVM/Robolectric tests passing.
 
 ## 1. Overview & Goals
 - **Problem Statement:** Players practicing solo or head-to-head need an easy, reliable way at the table to track individual practice matches under APA 8-Ball and 9-Ball rules and scoring (skill-level races, ball points, dead balls, innings, safeties, and timeouts), pace shots/timeouts, log practice drills, and verify rules/fouls without network access.

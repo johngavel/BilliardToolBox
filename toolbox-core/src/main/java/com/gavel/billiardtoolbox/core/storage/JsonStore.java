@@ -1,0 +1,203 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.gavel.billiardtoolbox.core.storage;
+
+import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializer;
+import com.google.gson.reflect.TypeToken;
+import java.io.IOException;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Atomic UTF-8 JSON file store preserving {@code *.bak} recovery files and strict schema versioning
+ * across all local Billiard ToolBox repositories.
+ */
+public final class JsonStore {
+
+  private final Gson gson;
+
+  /** Creates a JsonStore configured with UTC {@link Instant} and {@link LocalDate} adapters. */
+  public JsonStore() {
+    this.gson = buildGson();
+  }
+
+  /**
+   * Builds the shared Gson instance used by storage and export services.
+   *
+   * @return configured Gson
+   */
+  public static Gson buildGson() {
+    JsonSerializer<Instant> instantSer =
+        (src, type, ctx) -> src == null ? null : new JsonPrimitive(src.toString());
+    JsonDeserializer<Instant> instantDeser = (json, type, ctx) -> Instant.parse(json.getAsString());
+    JsonSerializer<LocalDate> dateSer =
+        (src, type, ctx) -> src == null ? null : new JsonPrimitive(src.toString());
+    JsonDeserializer<LocalDate> dateDeser =
+        (json, type, ctx) -> LocalDate.parse(json.getAsString());
+    return new GsonBuilder()
+        .setPrettyPrinting()
+        .registerTypeAdapter(Instant.class, instantSer)
+        .registerTypeAdapter(Instant.class, instantDeser)
+        .registerTypeAdapter(LocalDate.class, dateSer)
+        .registerTypeAdapter(LocalDate.class, dateDeser)
+        .create();
+  }
+
+  /**
+   * Reads a versioned list from {@code path}, falling back to {@code .bak} if needed.
+   *
+   * @param path target JSON file
+   * @param itemType element class
+   * @param <T> element type
+   * @return immutable list of stored items (empty when neither file exists)
+   * @throws IOException if reading fails cleanly across primary and backup files
+   */
+  public <T> List<T> readList(Path path, Class<T> itemType) throws IOException {
+    Objects.requireNonNull(path, "path");
+    Objects.requireNonNull(itemType, "itemType");
+    Type envelopeType = TypeToken.getParameterized(SchemaEnvelope.class, itemType).getType();
+    SchemaEnvelope<T> envelope = readWithBackup(path, envelopeType);
+    if (envelope == null) {
+      return List.of();
+    }
+    if (envelope.schemaVersion() > ToolboxConstants.SCHEMA_VERSION) {
+      throw new SchemaVersionException(envelope.schemaVersion(), ToolboxConstants.SCHEMA_VERSION);
+    }
+    return envelope.items();
+  }
+
+  /**
+   * Atomically writes {@code items} wrapped in a versioned {@link SchemaEnvelope}.
+   *
+   * @param path target JSON file
+   * @param items list to persist
+   * @param itemType element class
+   * @param <T> element type
+   * @throws IOException if writing fails
+   */
+  public <T> void writeList(Path path, List<T> items, Class<T> itemType) throws IOException {
+    Objects.requireNonNull(path, "path");
+    Objects.requireNonNull(itemType, "itemType");
+    SchemaEnvelope<T> envelope =
+        new SchemaEnvelope<>(ToolboxConstants.SCHEMA_VERSION, items == null ? List.of() : items);
+    Type envelopeType = TypeToken.getParameterized(SchemaEnvelope.class, itemType).getType();
+    writeAtomic(path, gson.toJson(envelope, envelopeType));
+  }
+
+  /**
+   * Reads a single typed object wrapped in {@link ObjectEnvelope}, returning {@code defaultValue}
+   * when absent.
+   *
+   * @param path target JSON file
+   * @param objectType object class
+   * @param defaultValue fallback when no file exists
+   * @param <T> object type
+   * @return decoded object or {@code defaultValue}
+   * @throws IOException if reading fails
+   */
+  public <T> T readObject(Path path, Class<T> objectType, T defaultValue) throws IOException {
+    Objects.requireNonNull(path, "path");
+    Objects.requireNonNull(objectType, "objectType");
+    Type envelopeType = TypeToken.getParameterized(ObjectEnvelope.class, objectType).getType();
+    ObjectEnvelope<T> envelope = readWithBackup(path, envelopeType);
+    if (envelope == null) {
+      return defaultValue;
+    }
+    if (envelope.schemaVersion > ToolboxConstants.SCHEMA_VERSION) {
+      throw new SchemaVersionException(envelope.schemaVersion, ToolboxConstants.SCHEMA_VERSION);
+    }
+    return envelope.value == null ? defaultValue : envelope.value;
+  }
+
+  /**
+   * Atomically writes a single typed object wrapped in {@link ObjectEnvelope}.
+   *
+   * @param path target JSON file
+   * @param value value to serialize
+   * @param objectType value class
+   * @param <T> object type
+   * @throws IOException if writing fails
+   */
+  public <T> void writeObject(Path path, T value, Class<T> objectType) throws IOException {
+    Objects.requireNonNull(path, "path");
+    Objects.requireNonNull(objectType, "objectType");
+    ObjectEnvelope<T> envelope = new ObjectEnvelope<>(ToolboxConstants.SCHEMA_VERSION, value);
+    Type envelopeType = TypeToken.getParameterized(ObjectEnvelope.class, objectType).getType();
+    writeAtomic(path, gson.toJson(envelope, envelopeType));
+  }
+
+  private <R> R readWithBackup(Path path, Type targetType) throws IOException {
+    if (Files.exists(path)) {
+      try {
+        return decodeFile(path, targetType);
+      } catch (IOException | JsonParseException primaryFailure) {
+        Path backup = backupPath(path);
+        if (Files.exists(backup)) {
+          return decodeFile(backup, targetType);
+        }
+        throw new IOException("Corrupt or unreadable JSON file: " + path, primaryFailure);
+      }
+    }
+    Path backup = backupPath(path);
+    if (Files.exists(backup)) {
+      return decodeFile(backup, targetType);
+    }
+    return null;
+  }
+
+  private <R> R decodeFile(Path file, Type targetType) throws IOException {
+    String raw = Files.readString(file, StandardCharsets.UTF_8);
+    if (raw.isBlank()) {
+      throw new IOException("Empty JSON file: " + file);
+    }
+    return gson.fromJson(raw, targetType);
+  }
+
+  private void writeAtomic(Path path, String json) throws IOException {
+    Path parent = path.getParent();
+    if (parent != null) {
+      Files.createDirectories(parent);
+    }
+    Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
+    Path backup = backupPath(path);
+    Files.writeString(tmp, json, StandardCharsets.UTF_8);
+    if (Files.exists(path)) {
+      Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+    }
+    try {
+      Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } catch (IOException atomicUnsupported) {
+      Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+    }
+  }
+
+  private Path backupPath(Path path) {
+    return path.resolveSibling(path.getFileName() + ".bak");
+  }
+
+  private static final class ObjectEnvelope<T> {
+    final int schemaVersion;
+    final T value;
+
+    ObjectEnvelope(int schemaVersion, T value) {
+      this.schemaVersion = schemaVersion;
+      this.value = value;
+    }
+  }
+}

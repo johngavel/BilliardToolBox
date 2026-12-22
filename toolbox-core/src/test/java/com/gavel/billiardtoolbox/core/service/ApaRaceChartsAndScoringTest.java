@@ -1,0 +1,162 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.gavel.billiardtoolbox.core.service;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.gavel.billiardtoolbox.core.model.ApaRaceCharts;
+import com.gavel.billiardtoolbox.core.model.BallStatus;
+import com.gavel.billiardtoolbox.core.model.Discipline;
+import com.gavel.billiardtoolbox.core.model.GhostMatchState;
+import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.MatchSetupRequest;
+import com.gavel.billiardtoolbox.core.model.NineBallRackState;
+import com.gavel.billiardtoolbox.core.model.TableSize;
+import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
+import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
+import com.gavel.billiardtoolbox.core.storage.LocalRepository;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class ApaRaceChartsAndScoringTest {
+
+  private static final Clock FIXED_CLOCK =
+      Clock.fixed(Instant.parse("2026-12-22T15:00:00Z"), ZoneOffset.UTC);
+  private static final LocalDate TODAY = LocalDate.of(2026, 12, 22);
+
+  @TempDir Path tempDir;
+
+  @Test
+  void apaCharts_officialEightBallAndNineBallTables_matchSpecification() {
+    assertArrayEquals(new int[] {5, 3}, ApaRaceCharts.eightBallRace(6, 4));
+    assertArrayEquals(new int[] {2, 7}, ApaRaceCharts.eightBallRace(2, 7));
+    assertArrayEquals(new int[] {4, 5}, ApaRaceCharts.eightBallRace(6, 7));
+    assertEquals(14, ApaRaceCharts.nineBallTargetPoints(1));
+    assertEquals(38, ApaRaceCharts.nineBallTargetPoints(5));
+    assertEquals(75, ApaRaceCharts.nineBallTargetPoints(9));
+    assertArrayEquals(new int[] {20, 0}, ApaRaceCharts.nineBallMatchPoints(4, 5));
+    assertArrayEquals(new int[] {12, 8}, ApaRaceCharts.nineBallMatchPoints(4, 30));
+    assertArrayEquals(new int[] {13, 7}, ApaRaceCharts.nineBallMatchPoints(3, 21));
+    assertArrayEquals(new int[] {12, 8}, ApaRaceCharts.nineBallMatchPoints(3, 23));
+    assertEquals(2, ApaRaceCharts.timeoutsForSkillLevel(3));
+    assertEquals(1, ApaRaceCharts.timeoutsForSkillLevel(4));
+  }
+
+  @Test
+  void nineBallRack_nineBallAlwaysSpotsOnFoul_andStepUpRecordsMilestone() throws IOException {
+    MatchScoringService service =
+        new MatchScoringService(new LocalRepository(tempDir), FIXED_CLOCK);
+    MatchRecord won = playNineBallTo14(service);
+    assertTrue(won.completed());
+    assertEquals(14, won.playerOneScore());
+
+    NineBallRackState deadNine = NineBallRackState.freshRack().withBallStatus(9, BallStatus.DEAD);
+    assertEquals(BallStatus.UNPOCKETED, deadNine.statusOf(9));
+
+    MatchRecord steppedUp = service.promoteNineBallWinnerAndContinue(1);
+    assertFalse(steppedUp.completed());
+    assertEquals(2, steppedUp.playerOneSkillLevel());
+    assertEquals(19, steppedUp.playerOneTarget());
+    assertEquals(1, steppedUp.stepUpMilestones().size());
+    assertEquals(1, steppedUp.stepUpMilestones().get(0).winnerPlayer());
+  }
+
+  @Test
+  void eightBall_winnerBreaksInningsAndUndo_behavePerApaRules() throws IOException {
+    MatchScoringService service =
+        new MatchScoringService(new LocalRepository(tempDir), FIXED_CLOCK);
+    MatchRecord eightBall =
+        service.startApaMatch(
+            new MatchSetupRequest(
+                Discipline.APA_EIGHT_BALL,
+                null,
+                TableSize.EIGHT_FOOT,
+                null,
+                null,
+                "Alice",
+                "Bob",
+                3,
+                4,
+                null,
+                null,
+                1,
+                false,
+                TODAY,
+                ""));
+    assertEquals(2, eightBall.playerOneTarget());
+    assertEquals(3, eightBall.playerTwoTarget());
+
+    service.advanceTurn();
+    assertEquals(0, service.getActiveMatch().inningCount());
+    service.advanceTurn();
+    assertEquals(1, service.getActiveMatch().inningCount());
+    service.recordRackOutcome(2, false, "");
+    assertEquals(2, service.getActiveMatch().breakerPlayer());
+    service.undoLastAction();
+    assertEquals(0, service.getActiveMatch().playerTwoScore());
+  }
+
+  @Test
+  void ghostMatch_breakScratchAndSnapWin_trackRunOutPercent() throws IOException {
+    MatchScoringService service =
+        new MatchScoringService(new LocalRepository(tempDir), FIXED_CLOCK);
+    service.startGhostMatch(
+        new GhostMatchEngine.GhostSetupRequest(
+            9, 3, TableSize.NINE_FOOT, null, "Alice", TODAY, ""));
+    service.recordRackOutcome(1, true, "B&R");
+    service.recordRackOutcome(2, false, "Break Scratch");
+    MatchRecord ghost = service.recordRackOutcome(1, false, "Snap");
+    GhostMatchState summary = GhostMatchEngine.summarize(ghost);
+    assertEquals(2, summary.playerRacksWon());
+    assertEquals(1, summary.ghostRacksWon());
+    assertEquals(1, summary.breakAndRuns());
+    assertEquals(1, summary.breakScratches());
+    assertTrue(summary.runOutPercent() > 66.0);
+  }
+
+  private static MatchRecord playNineBallTo14(MatchScoringService service) throws IOException {
+    service.startApaMatch(
+        new MatchSetupRequest(
+            Discipline.APA_NINE_BALL,
+            null,
+            TableSize.SEVEN_FOOT,
+            null,
+            null,
+            "Alice",
+            "Bob",
+            1,
+            2,
+            null,
+            null,
+            1,
+            true,
+            TODAY,
+            ""));
+    for (int b = 1; b <= 6; b++) {
+      service.setNineBallStatus(b, BallStatus.PLAYER_ONE, "");
+    }
+    assertEquals(6, service.previewCurrentNineBallTurnBalls());
+    service.recordCombinedTpaTurn(
+        TpaTurnRequest.basic(1, 1, 5, false, TpaEndCategory.SAFETY), false, "");
+    assertEquals(1, service.getActiveMatch().playerOneDefenses());
+    service.setNineBallStatus(7, BallStatus.PLAYER_ONE, "");
+    service.setNineBallStatus(8, BallStatus.DEAD, "");
+    service.setNineBallStatus(9, BallStatus.PLAYER_ONE, "B&R");
+    service.setNineBallStatus(1, BallStatus.PLAYER_ONE, "");
+    service.setNineBallStatus(2, BallStatus.PLAYER_ONE, "");
+    service.setNineBallStatus(3, BallStatus.PLAYER_ONE, "");
+    return service.setNineBallStatus(9, BallStatus.PLAYER_ONE, "");
+  }
+}
