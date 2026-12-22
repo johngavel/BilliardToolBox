@@ -5,7 +5,7 @@
 Local task list and backlog for the **Billiard ToolBox** Android project.
 
 ## Next Up — Setup & GitHub Initialization
-*(Already installed on Ubuntu: `git`, OpenJDK 17, `codespell`, `gradle`, and Android SDK `~/Android/Sdk` with `platforms;android-34` & `build-tools;34.0.0`)*
+*(Already installed on Ubuntu: `git`, OpenJDK 17, `codespell`, `gradle`, and Android SDK `~/Android/Sdk` with `platforms;android-34` & `build-tools;34.0.0` / `36.0.0`)*
 
 - [x] **Create GitHub Repository (`johngavel/BilliardToolBox`):** Created remote repository, connected `origin`, and pushed `main`.
 - [x] **Update `/home/user/local/bin/repository.sh`:** Added `BilliardToolBox` entry (`$HOME/Android/BilliardToolBox`).
@@ -13,7 +13,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [x] **Create gitignored local config files:** `/home/user/Android/BilliardToolBox/local.properties` and `keystore.properties` (`chmod 600`).
 
 ## Phase 1 — Gradle Skeleton & CI/CD
-- [ ] Initialize Gradle 8.10.2 multi-module build (`settings.gradle` with `:toolbox-core` & `:android-app`, `build.gradle`, `gradle.properties`, `CHANGELOG.md`).
+- [ ] Initialize Gradle 9.6.0 multi-module build (`settings.gradle` with `:toolbox-core` & `:android-app`, `build.gradle`, `gradle.properties`, `CHANGELOG.md`).
 - [ ] Configure Spotless + MIT `licenseHeader`, Checkstyle, PMD, SpotBugs, ArchUnit (`ModuleBoundaryTest`), Android Lint, and `codespell`.
 - [ ] Create `./ci.sh`, `./update-deps.sh`, `.github/workflows/ci.yml`, and `.github/workflows/release.yml`.
 

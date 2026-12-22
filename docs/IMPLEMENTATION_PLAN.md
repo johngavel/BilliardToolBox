@@ -11,8 +11,8 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 
 ### Step 0.1 — Verify Shared Toolchain on Ubuntu *(Already Installed)*
 - OpenJDK 17 (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
-- `codespell`, `gradle` (bootstraps Gradle `8.10.2` wrapper)
-- Android SDK (`~/Android/Sdk` with `platform-tools`, `platforms;android-34`, `build-tools;34.0.0`)
+- `codespell`, `gradle` (bootstraps Gradle `9.6.0` wrapper)
+- Android SDK (`~/Android/Sdk` with `platform-tools`, `platforms;android-34`, `build-tools;34.0.0`, `build-tools;36.0.0`)
 
 ### Step 0.2 — Create Persistent Android Signing Keystore & Local Config Files
 1. Generate a dedicated release keystore **outside** the repository:
@@ -46,16 +46,16 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 ---
 
 ## Phase 1 — Gradle Multi-Module Skeleton & CI/CD Pipeline
-**Goal:** Stand up the pinned Gradle 8.10.2 wrapper, formatting, coding-standard enforcement, static analysis, spellcheck, APK packaging, and GitHub Actions workflows *before* writing feature code.
+**Goal:** Stand up the pinned Gradle 9.6.0 wrapper, formatting, coding-standard enforcement, static analysis, spellcheck, APK packaging, and GitHub Actions workflows *before* writing feature code.
 
 1. **Gradle Wrapper & Root Configs:**
-   - `settings.gradle` (`:toolbox-core`, `:android-app`), `./gradlew` (`8.10.2`), `gradle.properties` (`appVersion=0.1.0`, `versionCode=1`, AndroidX flags), `CHANGELOG.md`, `.codespellrc`.
+   - `settings.gradle` (`:toolbox-core`, `:android-app`), `./gradlew` (`9.6.0`), `gradle.properties` (`appVersion=0.1.0`, `versionCode=1`, AndroidX flags), `CHANGELOG.md`, `.codespellrc`.
    - Local auto-incrementing `build-number.properties` (gitignored) paired with `GITHUB_RUN_NUMBER` in GitHub Actions.
 2. **Static Analysis & Quality Gates:**
-   - Root `build.gradle`: Java 17 toolchain, **Spotless** (Google Java Format + `licenseHeader`), **Checkstyle** (`≤ 40` method LOC, `≤ 400` file LOC, `≤ 5` params, Javadoc on `toolbox-core`, no magic numbers), **PMD** (cyclomatic complexity `≤ 10`, nesting `≤ 3`), **SpotBugs**, **JUnit 5**, and **Gradle Versions Plugin** (`dependencyUpdates`).
+   - Root `build.gradle`: Java 17 toolchain, **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`≤ 40` method LOC, `≤ 400` file LOC, `≤ 5` params, Javadoc on `toolbox-core`, no magic numbers), **PMD** (cyclomatic complexity `≤ 10`, nesting `≤ 3`), **SpotBugs** (`6.5.15`), **JUnit 5**, and **Gradle Versions Plugin** (`dependencyUpdates`).
 3. **Compilable Skeleton Modules:**
    - **`:toolbox-core`:** `BuildInfo`, `BuildInfoTest`, and ArchUnit `ModuleBoundaryTest` enforcing zero Android/UI imports.
-   - **`:android-app`:** AGP `8.7.3` (`applicationId "com.gavel.billiardtoolbox"`, `minSdk 26`, `targetSdk 34`), release signing via `keystore.properties` or `ANDROID_KEYSTORE_*` env vars, `packageApk`, `colors.xml` (`#4682B4`), `themes.xml`, `MainActivity`, Android Lint, and **Robolectric** `MainActivityTest` (SDK 34).
+   - **`:android-app`:** AGP `9.5.3` (`applicationId "com.gavel.billiardtoolbox"`, `minSdk 26`, `targetSdk 34`), release signing via `keystore.properties` or `ANDROID_KEYSTORE_*` env vars, `packageApk`, `colors.xml` (`#4682B4`), `themes.xml`, `MainActivity`, Android Lint, and **Robolectric** `MainActivityTest` (SDK 34).
 4. **Local & GitHub CI/CD:**
    - **`ci.sh`:** Runs `codespell`, non-Java MIT header check, `./gradlew spotlessCheck checkstyleMain checkstyleTest pmdMain pmdTest spotbugsMain spotbugsTest :android-app:lint check`, and builds signed `dist/billiardtoolbox-android.apk`.
    - **`update-deps.sh`:** Runs `android update`, `android sdk update`, and `./gradlew dependencyUpdates`.
