@@ -117,6 +117,7 @@
 - **Platform:** Android only (`minSdk 26` / Android 8.0+, `targetSdk 34` / Android 14).
 - **Language & UI Toolkit:** **Java 17** with **Android Views** + Material Components (`Theme.Material3.DayNight`).
 - **Theme & Visual Design:** Single centralized `@color/accent` entry in `res/values/colors.xml` (default **Tournament Felt Green `#1F6F54`**) supporting **Light**, **Dark**, and **System** modes.
+- **Billiard Ball Iconography:** Use crisp **billiard ball icons** (vector drawables & launcher icon) across the app UI — including the adaptive app launcher icon (cue/8-ball emblem), APA 8-Ball (`8` ball) & APA 9-Ball (`9` ball) discipline badges, color-coded numbered `1–9` billiard ball buttons in the 9-Ball rack tracker (`Unpocketed`, `Made P1`, `Made P2`, `Dead`), and billiard-ball tab/section icons across the navigation bar and tool views.
 - **Persistence & Reliability:** Atomic JSON file writes (`*.tmp` + `.bak` backup) stored in local app-private storage (`Context.getFilesDir()/billiardtoolbox/`). Active match and timer state survive rotation and process death.
 - **Privacy & Local-Only Guarantee:** Zero internet permission (`android.permission.INTERNET` omitted in v1), zero telemetry, zero ads, zero user accounts.
 - **Usability:** Large, high-contrast touch targets for table-side Match Scorekeeping and Shot/Timeout Clock viewing.

@@ -165,6 +165,9 @@ Context.getFilesDir()/billiardtoolbox/
 ## 4. Android UI Design (`android-app` — Java 17 + Android Views)
 
 - **Centralized Accent Color:** Default **Tournament Felt Green (`#1F6F54`)** defined once as `<color name="accent">#1F6F54</color>` in `res/values/colors.xml` with `Theme.Material3.DayNight.NoActionBar` (`Light`, `Dark`, and `System` modes).
+- **Billiard Ball Iconography (`res/drawable/` & `mipmap-*`):**
+  - Adaptive launcher icon & app bar emblem featuring a crisp billiard ball design over Tournament Felt Green (`#1F6F54`).
+  - Vector billiard ball icons for discipline badges (solid black `8`-ball for APA 8-Ball; yellow-striped `9`-ball for APA 9-Ball), bottom-navigation/header accents, and custom `BilliardBallDrawable` / color-coded vector assets for balls `1–9` in the interactive 9-Ball rack grid (`1` Yellow, `2` Blue, `3` Red, `4` Purple, `5` Orange, `6` Green, `7` Maroon, `8` Black, `9` Yellow Stripe) with distinct `Unpocketed`, `Made P1`, `Made P2`, and `Dead` visual states.
 - **Bottom Navigation (5 Primary Tabs):**
   1. **Scorekeeper:** Active APA 8-Ball or 9-Ball 1v1 practice match board (big scorecards, skill levels & race/point targets, interactive `1–9` ball rack bar in 9-Ball with `Made P1` / `Made P2` / `Dead` states, `+Inning`, `+Safety`, `Timeout (0/2 or 0/1)`, `Undo`, compact Shot/Timeout clock strip, New Match, Save Early, and Match History with discipline/player filters & CSV/JSON export).
   2. **Shot Clock:** Full-screen high-visibility countdown display (`NORMAL` / `10s Amber` / `5s Red` / `EXPIRED`), `Start/Pause`, `Reset`, `60s Timeout` mode, `+Extension`, and presets (`20s`, `30s`, `45s`, `60s`).

@@ -88,7 +88,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 
 1. **App Shell, Theme & Utilities (`com.gavel.billiardtoolbox.android.app`):**
    - `BilliardToolBoxApp`, `AndroidPaths`, `AndroidPreferences`, rotating `DiagnosticLogManager` (`logs/billiardtoolbox.log`).
-   - Light (`values/colors.xml`) + Dark (`values-night/colors.xml`) palettes with centralized `#1F6F54` accent, `Theme.Material3.DayNight.NoActionBar`, adaptive launcher icons (`mipmap-*`), and crisp vector drawables.
+   - Light (`values/colors.xml`) + Dark (`values-night/colors.xml`) palettes with centralized `#1F6F54` accent, `Theme.Material3.DayNight.NoActionBar`, adaptive billiard-ball launcher icons (`mipmap-*`), and crisp billiard-ball vector drawables (`8`-ball, `9`-ball, color-coded `1–9` rack balls, and UI icons).
 2. **Timer & Hardware Feedback (`com.gavel.billiardtoolbox.android.service`):**
    - `TimerController` driving live UI countdown ticks, ToneGenerator/sound cues, `Vibrator` pulse alerts, and optional `FLAG_KEEP_SCREEN_ON`.
 3. **Primary Views & Dialogs (`com.gavel.billiardtoolbox.android.ui`):**

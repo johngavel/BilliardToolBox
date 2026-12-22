@@ -24,7 +24,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [ ] Add full JUnit 5 unit test suite (including `AS-inst.pdf` sample TPA match verification `.776` / `.563`, `@TempDir`, fixed `Clock`) and ArchUnit verification.
 
 ## Phase 3 — `android-app` (Java 17 + Android Views)
-- [ ] Configure Material 3 DayNight Light/Dark theme (`@color/accent`), adaptive launcher icons, and vector drawables.
+- [ ] Configure Material 3 DayNight Light/Dark theme (`@color/accent`), adaptive billiard-ball launcher icons, and billiard-ball vector drawables (`8`-ball, `9`-ball, `1–9` rack balls, and tab icons).
 - [ ] Build **Scorekeeper** tab (APA 8-Ball `SL 2–7` & 9-Ball `SL 1–9`, dead balls, innings, defensive shots, timeouts, Undo stack, Match History).
 - [ ] Build **Shot Clock & Match Timer** tab (high-contrast countdown, `60s` timeout mode, `10s`/`5s` cues, Extension, haptic/audio alerts, wake lock).
 - [ ] Build **TPA Tracker** tab (inning-by-inning Accu-Stats notation & 5-error calculator per `AS-inst.pdf`, Undo, TPA match history & trends, SAF CSV/JSON export).
