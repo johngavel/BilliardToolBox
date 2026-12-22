@@ -5,28 +5,30 @@
 > Status: **Draft (Pre-Phase 1)** — Documentation initialized; GitHub repository connected; ready for Phase 1 skeleton.
 
 ## 1. Overview & Goals
-- **Problem Statement:** Players and leagues need an easy, reliable way at the table to track APA-style 8-Ball and 9-Ball matches (skill-level races, ball points, dead balls, innings, safeties, and timeouts), pace shots/timeouts, log practice drills, and verify rules/fouls without network access.
-- **Purpose:** **Billiard ToolBox** — a personal, **Android-only** (`com.gavel.billiardtoolbox`) cue-sports utility written in **Java 17** with **Android Views**, built around **APA rules and scoring for 8-Ball and 9-Ball**, with 100% local on-device storage.
+- **Problem Statement:** Players practicing solo or head-to-head need an easy, reliable way at the table to track individual practice matches under APA 8-Ball and 9-Ball rules and scoring (skill-level races, ball points, dead balls, innings, safeties, and timeouts), pace shots/timeouts, log practice drills, and verify rules/fouls without network access.
+- **Purpose:** **Billiard ToolBox** — a personal, **Android-only** (`com.gavel.billiardtoolbox`) cue-sports practice utility written in **Java 17** with **Android Views**, built for **practice sessions** (including **individual 1v1 matches** scored with **APA 8-Ball and 9-Ball rules**), with 100% local on-device storage. This app is **not** intended for official league play or team match management.
 - **Main Repository:** GitHub — [https://github.com/johngavel/BilliardToolBox](https://github.com/johngavel/BilliardToolBox) (`git@github.com:johngavel/BilliardToolBox.git`).
 - **Goals:**
-  - **Authentic APA-Style Scorekeeping:** Model **APA 8-Ball** (`SL 2–7` race matrix, racks, innings, defensive shots, timeouts, B&R / 8OB) and **APA 9-Ball** (`SL 1–9` point targets `14–75`, 1-pt balls `1–8` + 2-pt `9`-ball, dead-ball tracking with 10-point rack audit, innings, defensive shots, timeouts, B&R / 9OS, and `20-0` match point conversion).
+  - **Individual Practice Match Scorekeeping (APA 8-Ball & 9-Ball):** Score 1v1 head-to-head practice matches using **APA 8-Ball** (`SL 2–7` race matrix, racks, innings, defensive shots, timeouts, B&R / 8OB) and **APA 9-Ball** (`SL 1–9` point targets `14–75`, 1-pt balls `1–8` + 2-pt `9`-ball, dead-ball tracking with 10-point rack audit, innings, defensive shots, timeouts, B&R / 9OS, and `20-0` individual match point breakdown).
   - **Shot Clock & Coaching Timeout Timer:** Track shot pace (`20s` / `30s` / `45s` / `60s`), `60s` APA coaching timeouts, audio/haptic cues, and elapsed match time.
   - **Structured Practice & Progress Tracking:** Offer built-in 8-Ball/9-Ball drills and custom drills, simple attempt/high-run logging, session history, trend stats, and local CSV/JSON export.
   - **Instant Offline Rulebook:** Deliver a searchable, concise APA-based Rules & Foul Quick Reference usable without internet access.
   - **Clean Pure-Java Core:** Keep all APA scoring state machines, race/point tables, timer rules, drill statistics, rules catalog, and JSON storage in `:toolbox-core` (pure Java 17) separated from `:android-app` UI code.
   - **100% Local & Private:** Store all data strictly on the device with zero accounts, zero backend servers, and zero network dependencies.
 - **Non-Goals (v1):**
+  - League play, official league scorekeeping/submission, and full team match play (no team rosters, 5-match team lineups, team bonus/forfeit points, or team scorecards—individual 1v1 practice matches only).
   - Desktop (Linux/Windows), Web, or iOS clients (Android-only project).
-  - Cloud sync, online league submission, or multi-device networking (all data stays 100% local).
+  - Cloud sync or multi-device networking (all data stays 100% local).
   - Camera-based computer vision ball tracking or external hardware integrations.
 
 ## 2. Functional Requirements
 
-### 2.1 APA-Based Match Scorekeeper (8-Ball & 9-Ball)
+### 2.1 Individual Practice Match Scorekeeper (APA 8-Ball & 9-Ball)
+- **Scope:** Tracks **individual 1v1 practice matches** only (head-to-head two-player scoring; no team play or multi-match team sheets).
 - **Match Setup:**
   - Select discipline: **APA 8-Ball** or **APA 9-Ball**.
-  - Enter **Player 1** and **Player 2** names (with quick swap / recent names).
-  - Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing official APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for casual/practice matches.
+  - Enter **Player 1** and **Player 2** names (with quick swap / recent names, plus optional self-practice/ghost labels).
+  - Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets.
   - Track opening / current rack breaker.
 - **APA 8-Ball Scoring:**
   - Rack-by-rack scoreboard tracking games won vs each player's race target.
@@ -38,15 +40,20 @@
   - Mark any ball `1–8` as **Dead Ball** (awards `0` points) and `9`-ball dead/spotted cleanly; enforce/audit that `Player 1 rack points + Player 2 rack points + dead ball points == 10` on rack completion.
   - Auto-detect or manually mark **9-on-the-Snap (9OS)** (dead balls credited / remaining rack resolved per APA scoring) and **Break & Run (B&R)**.
   - Track **Innings**, **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` for `SL <= 3`; `1` for `SL >= 4`).
-  - Automatically detect match victory when a player hits their `SL` target (`14, 19, 25, 31, 38, 46, 55, 65, 75`) and display the official **20-0 APA 9-Ball match point split** (e.g., `20-0`, `15-5`, `12-8`, etc.).
-- **Live Match Controls & History:**
+  - Automatically detect match victory when a player hits their `SL` target (`14, 19, 25, 31, 38, 46, 55, 65, 75`) and display the individual **20-0 APA 9-Ball match point split** (e.g., `20-0`, `15-5`, `12-8`) for practice feedback.
+- **Live Match Controls:**
   - Large touch targets for rack/ball taps, `+1 Inning`, `+Safety`, `Use Timeout` (optionally launching the `60s` timeout timer), and **Undo Last Action** (session undo stack up to 50 actions).
   - **Screen Wake Lock option:** Keep display awake while a live match or timer is active.
-  - Save active and completed matches locally (`Context.getFilesDir()/billiardtoolbox/`) so state survives app switching and screen rotation; view/filter/delete past matches in **Match History**.
+  - **Crash & Rotation Safety:** Persist the active in-progress match atomically after every scoring action so switching apps or rotating the screen never loses state.
+- **Practice Match History:**
+  - **Automatic Archival:** Automatically save completed practice matches to local **Match History** (`Context.getFilesDir()/billiardtoolbox/`), and allow ending/saving an unfinished practice session early (clearly marked as ended early vs completed).
+  - **Recorded Details:** Store date/time, discipline (`APA 8-Ball` or `APA 9-Ball`), Player 1 & 2 names and Skill Levels (`SL`), final score vs target, APA 9-Ball `20-0` point split, total innings, defensive shots, Break & Runs, `8OB`/`9OS` counts, elapsed match duration, and optional short session notes (`≤ 500` characters).
+  - **Browse, Filter & Review:** View saved practice matches newest-first, filter by **Discipline** (`All`, `APA 8-Ball`, `APA 9-Ball`) or **Player Name**, open a match detail summary (including summary stats across filtered matches such as win/loss record and average innings/points), and delete entries with confirmation.
+  - **Local Export:** Export Match History to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 
 ### 2.2 Shot Clock, Timeout & Match Timer
 - **Per-Shot & Timeout Countdowns:**
-  - Shot clock presets aligned with league pacing (**20s**, **30s**, **45s**, **60s**) plus custom duration (`10–180s`).
+  - Shot clock presets aligned with practice and tournament pacing (**20s**, **30s**, **45s**, **60s**) plus custom duration (`10–180s`).
   - Dedicated **`60s` Coaching Timeout** mode/button (since APA allows one 1-minute timeout per rack for `SL 4+`, two for `SL <= 3`).
   - Large high-contrast countdown readout visible at arm's length on a table rail.
 - **Warnings & Controls:**

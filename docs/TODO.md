@@ -7,7 +7,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 ## Next Up — Setup & GitHub Initialization
 *(Already installed on Ubuntu: `git`, OpenJDK 17, `codespell`, `gradle`, and Android SDK `~/Android/Sdk` with `platforms;android-34` & `build-tools;34.0.0`)*
 
-- [x] **Create GitHub Repository (`johngavel/BilliardToolBox`):** Created remote repository; connecting `origin` and updating `/home/user/local/bin/repository.sh`.
+- [x] **Create GitHub Repository (`johngavel/BilliardToolBox`):** Created remote repository, connected `origin`, and pushed `main`.
 - [x] **Update `/home/user/local/bin/repository.sh`:** Added `BilliardToolBox` entry (`$HOME/Android/BilliardToolBox`).
 - [ ] **Create persistent Android signing keystore:** Generate `~/.config/billiardtoolbox-signing/release.jks` (`alias: billiardtoolbox`).
 - [ ] **Create gitignored local config files:** `/home/user/Android/BilliardToolBox/local.properties` (`sdk.dir=/home/user/Android/Sdk`) and `keystore.properties` (`chmod 600`).
@@ -37,7 +37,6 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [ ] *(Optional Public Release)* Publish `.aab` to Google Play Store per [PLAY_STORE_RELEASE.md](PLAY_STORE_RELEASE.md).
 
 ## Ideas / Future
-- [ ] 5-match APA team match lineup / total team point sheet tracker (local-only).
 - [ ] Aiming / cut-angle / throw geometry calculator tool.
 - [ ] Local JSON backup archive export/restore across app reinstalls (via Android Storage Access Framework).
 

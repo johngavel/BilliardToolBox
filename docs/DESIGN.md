@@ -110,7 +110,9 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | `timeoutsUsedThisRackP1` / `P2` | `int` | Resets at the start of each new rack |
 | `nineBallRackState` | `NineBallRackState` | Nullable; tracks status (`UNPOCKETED`, `PLAYER_ONE`, `PLAYER_TWO`, `DEAD`) for balls `1..9` so current rack points always satisfy `p1 + p2 + dead == pocketedValue` (`10` max/rack) |
 | `elapsedMillis` | `long` | Match elapsed time |
-| `completed` / `winnerPlayer` | `boolean` / `int` | Winner `1` or `2` (`0` while active) |
+| `completed` / `endedEarly` | `boolean` | Winner reached target vs manually saved early |
+| `winnerPlayer` | `int` | `1` or `2` (`0` while active or ended early) |
+| `notes` | `String` | Optional short practice session notes (≤ 500 chars) |
 | `startedAt` / `updatedAt` | `Instant` | UTC timestamps |
 
 ### 2.3 `ShotClockConfig` & `ShotClockStateMachine`
@@ -140,7 +142,7 @@ All state lives strictly on device inside `Context.getFilesDir()/billiardtoolbox
 ```text
 Context.getFilesDir()/billiardtoolbox/
 ├── active-match.json       # Current in-progress match state & undo stack
-├── match-history.json      # Completed match summaries
+├── match-history.json      # Completed and early-saved practice match summaries (CSV/JSON exportable via SAF)
 ├── drills.json             # Built-in + custom drills
 ├── drill-sessions.json     # Logged practice sessions
 ├── app-settings.json       # Theme, wake lock, default shot/timeout clock config
@@ -154,7 +156,7 @@ Context.getFilesDir()/billiardtoolbox/
 
 - **Centralized Accent Color:** Default **Tournament Felt Green (`#1F6F54`)** defined once as `<color name="accent">#1F6F54</color>` in `res/values/colors.xml` with `Theme.Material3.DayNight.NoActionBar` (`Light`, `Dark`, and `System` modes).
 - **Bottom Navigation (4 Primary Tabs):**
-  1. **Scorekeeper:** Active APA 8-Ball or 9-Ball match board (big scorecards, skill levels & race/point targets, interactive `1–9` ball rack bar in 9-Ball with `Made P1` / `Made P2` / `Dead` states, `+Inning`, `+Safety`, `Timeout (0/2 or 0/1)`, `Undo`, compact Shot/Timeout clock strip, New Match & Match History).
+  1. **Scorekeeper:** Active APA 8-Ball or 9-Ball 1v1 practice match board (big scorecards, skill levels & race/point targets, interactive `1–9` ball rack bar in 9-Ball with `Made P1` / `Made P2` / `Dead` states, `+Inning`, `+Safety`, `Timeout (0/2 or 0/1)`, `Undo`, compact Shot/Timeout clock strip, New Match, Save Early, and Match History with discipline/player filters & CSV/JSON export).
   2. **Shot Clock:** Full-screen high-visibility countdown display (`NORMAL` / `10s Amber` / `5s Red` / `EXPIRED`), `Start/Pause`, `Reset`, `60s Timeout` mode, `+Extension`, and presets (`20s`, `30s`, `45s`, `60s`).
   3. **Drills:** Drill library + custom drill editor, live hit/miss counter, high-run entry, per-drill analytics, and SAF CSV/JSON export.
   4. **Rules:** Discipline/topic filter chips (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`), keyword search, and expandable rule cards.
