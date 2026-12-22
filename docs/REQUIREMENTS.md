@@ -31,7 +31,7 @@
 - Select discipline: **APA 8-Ball**, **APA 9-Ball**, or **Play the Ghost** (`6-Ball`, `8-Ball`, `9-Ball`, or `10-Ball` Ghost solo mode).
 - Select **Player 1** and **Player 2** from **Saved Player Profiles** (1-tap preset with default 8-Ball/9-Ball `SL` and primary "Me" profile so names stay consistent across history and Career TPA) or enter names manually (with quick swap).
 - Optionally tag **Table Size** (`7ft Bar Box`, `8ft`, `9ft Regulation`, default configurable in Settings) so Matches, TPA, and Break stats can be compared by table size.
-- Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an inline **APA Race & `20-0` Lookup** button.
+- Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an inline **APA Race & `20-0` Charts** button.
 - **Lag for Break & Winner Breaks:** For **APA 8-Ball** and **APA 9-Ball** practice matches, the match usually starts by **lagging the ball** (both players lag toward the head rail; whoever gets closest to the rail wins the lag and goes/breaks first in Rack 1). Support recording the lag winner either directly in Match Setup (`Player 1` / `Player 2`) or via an on-screen **Lag for First Break** prompt at the table before Rack 1 starts (undoable via Undo), then automatically track **Winner Breaks** across subsequent racks.
 
 #### APA 8-Ball Scoring
@@ -131,9 +131,9 @@
     - **APA 8-Ball:** Open vs Closed table after the break, 8-on-the-Break, Early 8 / Scratch on 8 losses, legal hit & rail requirement, ball-in-hand fouls, timeouts (`2` for `SL 2–3`, `1` for `SL 4–7`).
     - **APA 9-Ball:** Lowest-numbered ball first, push-out (if applicable / APA note: APA 9-Ball has *no* push-out rule — clarify APA vs BCA/WPA distinction cleanly!), 9-on-the-Snap wins, spotting the 9-ball on a foul, ball-in-hand fouls, dead balls vs made balls, point targets (`SL 1–9`), timeouts (`2` for `SL 1–3`, `1` for `SL 4–9`).
     - **General / Scoring, Fouls & TPA:** Rack setup, double-hit / frozen ball rules, jump/masse cue rules, safety/defensive shot logging, coaching etiquette, and Accu-Stats `M/K/S/P/N/n/x/p/q` + 5-error definitions.
-- **Navigation, Search & Interactive APA Race / `20-0` Charts:**
+- **Navigation, Search & APA Race / `20-0` Charts:**
   - Filter by category (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`) and instant keyword search offline.
-  - Open an **Interactive APA Race & `20-0` Lookup Card** showing the full APA 8-Ball `SL 2–7 × SL 2–7` race chart and APA 9-Ball `SL 1–9` `20-0` point split thresholds interactively.
+  - Open **APA Race & `20-0` Charts** displaying the full APA 8-Ball `SL 2–7 × SL 2–7` race matrix and APA 9-Ball `SL 1–9` targets & `20-0` loser ball-point split chart directly without dropdowns or extra lookup buttons.
 
 ### 2.6 General App Capabilities
 - **Saved Player Profiles:** Create, edit, and delete local player profiles (`Name`, default 8-Ball `SL`, default 9-Ball `SL`, `isPrimaryUser`) for 1-tap setup and consistent spelling across history and Career TPA. Matches, TPA sessions, and Break Logs selected from a Saved Player Profile store its `profileId` alongside a fallback name snapshot so **renaming a profile always updates dynamically across past history and Career TPA** (while falling back cleanly to the saved name snapshot if the profile is deleted).

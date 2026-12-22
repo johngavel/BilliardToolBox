@@ -13,12 +13,6 @@
   <string name="action_about">Help &amp; About</string>
   <string name="break_instant_win">8-on-Break / 9-on-Snap Win</string>
   <string name="setup_include_tpa">Include Accu-Stats TPA Tracking</string>
-  <string name="pair_separator">%1$s  |  %2$s</string>
-  <string name="rules_nine_ball_format">SL %1$s: Target %2$d | Loser: %3$d -&gt; %4$d-%5$d</string>
-  <plurals name="rules_sl_race">
-    <item quantity="one">SL %1$d needs %2$d rack</item>
-    <item quantity="other">SL %1$d needs %2$d racks</item>
-  </plurals>
   <string name="compact_shot_format">%1$s: %2$s%3$s</string>
   <string name="tpa_break_and_run">Break &amp; Run</string>
   <string name="tpa_preplanned_safety">Pre-planned Safety</string>

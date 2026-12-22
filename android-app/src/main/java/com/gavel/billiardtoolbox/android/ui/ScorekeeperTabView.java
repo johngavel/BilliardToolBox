@@ -244,7 +244,7 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     lookupCard.addView(UiSupport.verticalSpacer(context, 8));
     lookupCard.addView(
         UiSupport.makeSecondaryButton(
-            context, "APA Race & 20-0 Lookup", v -> RulesTabView.showApaChartDialog(context)));
+            context, "APA Race & 20-0 Charts", v -> RulesTabView.showApaChartDialog(context)));
     content.addView(lookupCard);
   }
 

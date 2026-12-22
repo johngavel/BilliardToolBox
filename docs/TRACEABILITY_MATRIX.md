@@ -10,7 +10,7 @@
 
 - **Module Boundary (ArchUnit):** `ModuleBoundaryTest.toolboxCore_mustRemainPureJava_withoutUiOrAndroidDependencies()` guarantees `:toolbox-core` contains zero imports from `android..`, `androidx..`, `javax.swing..`, `java.awt..`, or `javafx..`.
 - **Static Analysis & Lint:** `./ci.sh` enforces `codespell`, MIT copyright headers across all files, Spotless `8.12.0` (`Google Java Format`), Checkstyle `10.20.2`, PMD `7.8.0`, SpotBugs `6.5.15`, and `:android-app:lint` (`warningsAsErrors = true`).
-- **Automated Test Inventory (`26` total: `19` JUnit 5/ArchUnit core tests + `7` Robolectric SDK 34 Android tests):**
+- **Automated Test Inventory (`27` total: `19` JUnit 5/ArchUnit core tests + `8` Robolectric SDK 34 Android tests):**
   - `BuildInfoTest`: `1` test
   - `ModuleBoundaryTest`: `1` test
   - `ApaRaceChartsAndScoringTest`: `7` tests
@@ -18,7 +18,7 @@
   - `StorageAndAnalyticsTest`: `5` tests
   - `TpaCalculatorEngineTest`: `2` tests
   - `AndroidAppStorageTest`: `2` tests
-  - `MainActivityTest`: `5` tests
+  - `MainActivityTest`: `6` tests
 
 ---
 
@@ -63,7 +63,7 @@
 
 | Requirement ID / Feature | Design Reference ([DESIGN.md](DESIGN.md)) | Implementation (`toolbox-core` & `android-app`) | Automated Unit / Robolectric Tests | Device / Manual Check ([TEST_PLAN.md](TEST_PLAN.md)) |
 | :--- | :--- | :--- | :--- | :--- |
-| **REQ-2.5.1 Embedded Rulebook & Race Lookup:** Bundled APA 8-Ball / 9-Ball / Fouls & BIH / Scoring & Timeouts (incl. Lagging for Break) / TPA Reference rules, topic chips, live keyword search, interactive Race & `20-0` Lookup card | `§2.4 RuleEntry`, `§4 Rules` | `RuleTopic`, `RuleEntry`, `SeedData.rulesCatalog`, `RulesCatalog`, `RulesTabView` (`showApaChartDialog`) | `ClockDrillsGeometryRulesTest.geometryBreaksDrillsAndRules_returnAccurateCalculationsAndQueries`, `updateCustomDrill_updatesEditableTemplate_andRejectsBuiltIn`, `MainActivityTest.launchesAndCyclesAllFiveTabsCleanly` | `§3.5 Rules & Foul Quick Reference` |
+| **REQ-2.5.1 Embedded Rulebook & Race Charts:** Bundled APA 8-Ball / 9-Ball / Fouls & BIH / Scoring & Timeouts (incl. Lagging for Break) / TPA Reference rules, topic chips, live keyword search, direct APA 8-Ball Race & 9-Ball `20-0` Charts | `§2.4 RuleEntry`, `§4 Rules` | `RuleTopic`, `RuleEntry`, `SeedData.rulesCatalog`, `RulesCatalog`, `RulesTabView` (`showApaChartDialog`) | `ClockDrillsGeometryRulesTest.geometryBreaksDrillsAndRules_returnAccurateCalculationsAndQueries`, `updateCustomDrill_updatesEditableTemplate_andRejectsBuiltIn`, `MainActivityTest.launchesAndCyclesAllFiveTabsCleanly`, `MainActivityTest.apaRaceChartsDialog_showsDirectChartsWithoutSpinnersOrLookupButtons` | `§3.5 Rules & Foul Quick Reference` |
 
 ### 2.6 General App Capabilities & Non-Functional Requirements ([REQUIREMENTS §2.6–§3](REQUIREMENTS.md))
 
@@ -73,13 +73,13 @@
 | **REQ-2.6.2 Copy / Share Summary & Rack-by-Rack Breakdown:** Shareable live or archived recap for Match, Ghost, and TPA sessions | `§2.5 MatchSummaryFormatter`, `§4` | `MatchSummaryFormatter` (`formatMatchSummary`, `formatTpaSummary`), `UiSupport.showShareSummaryDialog` | `StorageAndAnalyticsTest.dynamicProfileRenameAndAnalytics_deduplicatesCombinedApaTpa`, `tpaDrillAndBreakExporters_formatCsvAndSummariesCleanly` | `§3.1 Scorekeeper`, `§3.3 TPA` |
 | **REQ-2.6.3 Settings, Full Local Backup & Restore, Help / About, Rotating Diagnostic Logs:** Light/Dark/System themes, Startup Tab (`Remember Last Used`), Wake Lock, Shot Clock config, SAF `.json` backup/restore (`Replace` vs `Merge by ID`), `Clear All Data`, About version+build + rotating log viewer/share | `§3 app-settings.json` & `logs/`, `§4 Top App Bar Actions` | `AppSettings`, `ThemePreference`, `StartupTab`, `BackupBundle`, `BackupRestoreMode`, `BackupRestoreService`, `DiagnosticLogManager`, `BilliardToolBoxApp`, `SettingsAndAboutDialogs`, `MainActivity` | `StorageAndAnalyticsTest.backupRestore_replaceAndMergeByNewerTimestamp_preservesAllData`, `AndroidAppStorageTest.pathsAndLoggerPersistEntriesCleanly`, `BuildInfoTest.version_embeddedResource_returnsNonEmptyVersion` | `§2` Smoke Check, `§3.4` Backup/Restore |
 | **REQ-3.1 Offline, Persistence, Platform, Theme & Billiard Iconography:** Java 17, `minSdk 26`/`targetSdk 34`, zero `INTERNET` permission, atomic `*.tmp` + `.bak` writes, `SchemaEnvelope` version check, centralized `#4682B4` `@color/accent`, DayNight theme, adaptive 8+9 launcher icon, Portrait/Landscape scrolling views, persistent form labels | `§1.1`, `§1.4`, `§3`, `§4`, `§5` | [AndroidManifest.xml](../android-app/src/main/AndroidManifest.xml), [android-app/build.gradle](../android-app/build.gradle), [colors.xml](../android-app/src/main/res/values/colors.xml), [values-night/colors.xml](../android-app/src/main/res/values-night/colors.xml), [themes.xml](../android-app/src/main/res/values/themes.xml), `ic_launcher_foreground.xml`, `ic_ball_8.xml`, `ic_ball_9.xml`, `JsonStore`, `UiSupport` | `ModuleBoundaryTest.toolboxCore_mustRemainPureJava_withoutUiOrAndroidDependencies`, `StorageAndAnalyticsTest.jsonStore_corruptPrimaryRecoversFromBak_andRejectsFutureSchema`, `MainActivityTest.launchesAndCyclesAllFiveTabsCleanly`, `MainActivityTest.addPlayerProfileDialog_displaysPersistentLabelsForAllFields` | `§2` Device Smoke Check, `§3.5` Offline Check |
-| **REQ-3.2 CI/CD & Zero-Warning / Zero-Deprecation Gate:** `./ci.sh` (`codespell`, headers, Spotless, Checkstyle `maxWarnings=0`, PMD, SpotBugs, ArchUnit, Android Lint, JUnit 5/Robolectric, APK packaging), `./update-deps.sh`, zero Gradle 10 / `-Xlint:deprecation` / static-analysis warnings | `§5 Build, Tooling & CI/CD` | Root [build.gradle](../build.gradle), [ci.sh](../ci.sh), `update-deps.sh`, [android-app/build.gradle](../android-app/build.gradle), `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `BuildInfo` | `BuildInfoTest.version_embeddedResource_returnsNonEmptyVersion`, `ModuleBoundaryTest.toolboxCore_mustRemainPureJava_withoutUiOrAndroidDependencies`, full `./ci.sh` suite (`26/26` tests) | Phase 4 signed APK install |
+| **REQ-3.2 CI/CD & Zero-Warning / Zero-Deprecation Gate:** `./ci.sh` (`codespell`, headers, Spotless, Checkstyle `maxWarnings=0`, PMD, SpotBugs, ArchUnit, Android Lint, JUnit 5/Robolectric, APK packaging), `./update-deps.sh`, zero Gradle 10 / `-Xlint:deprecation` / static-analysis warnings | `§5 Build, Tooling & CI/CD` | Root [build.gradle](../build.gradle), [ci.sh](../ci.sh), `update-deps.sh`, [android-app/build.gradle](../android-app/build.gradle), `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `BuildInfo` | `BuildInfoTest.version_embeddedResource_returnsNonEmptyVersion`, `ModuleBoundaryTest.toolboxCore_mustRemainPureJava_withoutUiOrAndroidDependencies`, full `./ci.sh` suite (`27/27` tests) | Phase 4 signed APK install |
 
 ---
 
 ## 3. Remaining Verification Boundary (Phase 4 Physical Device Scope)
 
-Automated JVM and Robolectric SDK 34 tests verify domain rules, storage atomicity/backup-restore, calculations, lifecycle wiring, tab navigation, persistent dialog labels, lag prompt flow, and programmatically triggered Scorekeeper controls (`26/26` tests passing). The following hardware/platform interactions remain covered by the physical device checklist in [TEST_PLAN.md](TEST_PLAN.md):
+Automated JVM and Robolectric SDK 34 tests verify domain rules, storage atomicity/backup-restore, calculations, lifecycle wiring, tab navigation, persistent dialog labels, lag prompt flow, APA race charts, and programmatically triggered Scorekeeper controls (`27/27` tests passing). The following hardware/platform interactions remain covered by the physical device checklist in [TEST_PLAN.md](TEST_PLAN.md):
 - Android Storage Access Framework (SAF) system document pickers for CSV/JSON exports and backup `.json` restore across storage providers.
 - Live hardware audio tone mixing (`ToneGenerator` over background music) and physical `Vibrator` pulses.
 - Multi-orientation tablet/phone visual layout verification (`Portrait` & `Landscape` Light/Dark mode) and physical APK installation (`adb install -r dist/billiardtoolbox-android.apk`).

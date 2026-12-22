@@ -6,14 +6,18 @@
 package com.gavel.billiardtoolbox.android.ui;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
+import android.widget.TableLayout;
+import android.widget.TableRow;
 import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
@@ -22,7 +26,6 @@ import com.gavel.billiardtoolbox.core.model.RuleEntry;
 import com.gavel.billiardtoolbox.core.model.RuleTopic;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -50,7 +53,7 @@ public final class RulesTabView {
     headerCard.addView(UiSupport.makeSectionTitle(context, "Offline APA & TPA Rules Reference"));
     headerCard.addView(
         UiSupport.makeSecondaryButton(
-            context, "Interactive APA Race & 20-0 Lookup", v -> showApaChartDialog(context)));
+            context, "APA Race & 20-0 Charts", v -> showApaChartDialog(context)));
     headerCard.addView(UiSupport.verticalSpacer(context, 8));
 
     EditText searchInput =
@@ -133,81 +136,107 @@ public final class RulesTabView {
     col.setPadding(pad, UiSupport.dp(context, 8), pad, 0);
     scroll.addView(col);
 
-    List<Integer> sl8 = new ArrayList<>();
-    for (int i = ToolboxConstants.EIGHT_BALL_MIN_SL; i <= ToolboxConstants.EIGHT_BALL_MAX_SL; i++) {
-      sl8.add(i);
-    }
-    Spinner p1Sl8 = UiSupport.makeSpinner(context, sl8);
-    Spinner p2Sl8 = UiSupport.makeSpinner(context, sl8);
-    p1Sl8.setSelection(2);
-    p2Sl8.setSelection(3);
-    TextView raceOut8 = UiSupport.makeBodyText(context, "Race: 3 vs 4");
-
-    col.addView(UiSupport.makeSectionTitle(context, "APA 8-Ball Race Calculator"));
-    col.addView(p1Sl8);
-    col.addView(p2Sl8);
-    col.addView(raceOut8);
+    col.addView(UiSupport.makeSectionTitle(context, "APA 8-Ball Race Chart (SL 2-7)"));
     col.addView(
-        UiSupport.makePrimaryButton(
-            context,
-            "Lookup 8-Ball Race",
-            v -> {
-              int s1 = (Integer) p1Sl8.getSelectedItem();
-              int s2 = (Integer) p2Sl8.getSelectedItem();
-              int[] race = ApaRaceCharts.eightBallRace(s1, s2);
-              String p1Text =
-                  context
-                      .getResources()
-                      .getQuantityString(R.plurals.rules_sl_race, race[0], s1, race[0]);
-              String p2Text =
-                  context
-                      .getResources()
-                      .getQuantityString(R.plurals.rules_sl_race, race[1], s2, race[1]);
-              raceOut8.setText(context.getString(R.string.pair_separator, p1Text, p2Text));
-            }));
-    col.addView(UiSupport.verticalSpacer(context, 12));
+        UiSupport.makeMutedText(
+            context, "Row = Player 1 SL | Column = Player 2 SL (shows P1-P2 racks to win)"));
+    col.addView(UiSupport.verticalSpacer(context, 6));
+    col.addView(buildEightBallChart(context));
+    col.addView(UiSupport.verticalSpacer(context, 14));
 
-    List<Integer> sl9 = new ArrayList<>();
-    for (int i = ToolboxConstants.NINE_BALL_MIN_SL; i <= ToolboxConstants.NINE_BALL_MAX_SL; i++) {
-      sl9.add(i);
-    }
-    Spinner loserSl9 = UiSupport.makeSpinner(context, sl9);
-    loserSl9.setSelection(3);
-    EditText loserPtsInput = UiSupport.makeNumberInput(context, "Loser ball points scored", "20");
-    TextView result9 =
-        UiSupport.makeBodyText(context, "SL 4 Target: 31 pts | 20 pts -> Split 14-6");
-
-    col.addView(UiSupport.makeSectionTitle(context, "APA 9-Ball Target & 20-0 Lookup"));
-    UiSupport.addLabeledField(col, context, "Loser Skill Level (1-9)", loserSl9);
-    UiSupport.addLabeledField(col, context, "Loser Ball Points Scored", loserPtsInput);
-    col.addView(result9);
+    col.addView(UiSupport.makeSectionTitle(context, "APA 9-Ball Targets & 20-0 Chart (SL 1-9)"));
     col.addView(
-        UiSupport.makeSecondaryButton(
-            context,
-            "Lookup 9-Ball Split",
-            v -> {
-              int sl = (Integer) loserSl9.getSelectedItem();
-              int target = ApaRaceCharts.nineBallTargetPoints(sl);
-              int pts = 0;
-              try {
-                pts = Math.max(0, Integer.parseInt(loserPtsInput.getText().toString().trim()));
-              } catch (Exception ignored) {
-              }
-              int[] split = ApaRaceCharts.nineBallMatchPoints(sl, pts);
-              result9.setText(
-                  context.getString(
-                      R.string.rules_nine_ball_format,
-                      String.valueOf(sl),
-                      target,
-                      pts,
-                      split[0],
-                      split[1]));
-            }));
+        UiSupport.makeMutedText(
+            context, "Loser's ball points determine the 20-0 match split (winner-loser)"));
+    col.addView(UiSupport.verticalSpacer(context, 6));
+    col.addView(buildNineBallChart(context));
 
     new MaterialAlertDialogBuilder(context)
-        .setTitle("APA Race & 20-0 Lookup")
+        .setTitle("APA Race & 20-0 Charts")
         .setView(scroll)
         .setPositiveButton("Close", null)
         .show();
+  }
+
+  private static View buildEightBallChart(Context context) {
+    HorizontalScrollView hScroll = new HorizontalScrollView(context);
+    TableLayout table = new TableLayout(context);
+    TableRow header = new TableRow(context);
+    header.addView(makeChartCell(context, "P1\\P2", true));
+    for (int s2 = ToolboxConstants.EIGHT_BALL_MIN_SL;
+        s2 <= ToolboxConstants.EIGHT_BALL_MAX_SL;
+        s2++) {
+      header.addView(makeChartCell(context, "SL " + s2, true));
+    }
+    table.addView(header);
+
+    for (int s1 = ToolboxConstants.EIGHT_BALL_MIN_SL;
+        s1 <= ToolboxConstants.EIGHT_BALL_MAX_SL;
+        s1++) {
+      TableRow row = new TableRow(context);
+      row.addView(makeChartCell(context, "SL " + s1, true));
+      for (int s2 = ToolboxConstants.EIGHT_BALL_MIN_SL;
+          s2 <= ToolboxConstants.EIGHT_BALL_MAX_SL;
+          s2++) {
+        int[] race = ApaRaceCharts.eightBallRace(s1, s2);
+        row.addView(makeChartCell(context, race[0] + "-" + race[1], false));
+      }
+      table.addView(row);
+    }
+    hScroll.addView(table);
+    return hScroll;
+  }
+
+  private static View buildNineBallChart(Context context) {
+    HorizontalScrollView hScroll = new HorizontalScrollView(context);
+    TableLayout table = new TableLayout(context);
+    String[] headers = {
+      "SL", "Win", "20-0", "19-1", "18-2", "17-3", "16-4", "15-5", "14-6", "13-7", "12-8"
+    };
+    TableRow header = new TableRow(context);
+    for (String h : headers) {
+      header.addView(makeChartCell(context, h, true));
+    }
+    table.addView(header);
+
+    for (int sl = ToolboxConstants.NINE_BALL_MIN_SL;
+        sl <= ToolboxConstants.NINE_BALL_MAX_SL;
+        sl++) {
+      int target = ApaRaceCharts.nineBallTargetPoints(sl);
+      int[] cutoffs = ApaRaceCharts.nineBallThresholdRow(sl);
+      TableRow row = new TableRow(context);
+      row.addView(makeChartCell(context, "SL " + sl, true));
+      row.addView(makeChartCell(context, String.valueOf(target), true));
+      row.addView(makeChartCell(context, formatRange(0, cutoffs[0] - 1), false));
+      for (int i = 0; i < cutoffs.length; i++) {
+        int hi = i + 1 < cutoffs.length ? cutoffs[i + 1] - 1 : target - 1;
+        row.addView(makeChartCell(context, formatRange(cutoffs[i], hi), false));
+      }
+      table.addView(row);
+    }
+    hScroll.addView(table);
+    return hScroll;
+  }
+
+  private static TextView makeChartCell(Context context, String text, boolean header) {
+    TextView tv = new TextView(context);
+    tv.setText(text);
+    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+    tv.setGravity(Gravity.CENTER);
+    int hPad = UiSupport.dp(context, 7);
+    int vPad = UiSupport.dp(context, 5);
+    tv.setPadding(hPad, vPad, hPad, vPad);
+    if (header) {
+      tv.setTypeface(Typeface.DEFAULT_BOLD);
+      tv.setTextColor(UiSupport.color(context, R.color.accent_pill_fg));
+      tv.setBackgroundColor(UiSupport.color(context, R.color.accent_pill_bg));
+    } else {
+      tv.setTextColor(UiSupport.color(context, R.color.text_primary));
+    }
+    return tv;
+  }
+
+  private static String formatRange(int lo, int hi) {
+    return lo >= hi ? String.valueOf(lo) : lo + "-" + hi;
   }
 }

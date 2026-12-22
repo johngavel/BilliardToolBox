@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
@@ -244,6 +245,42 @@ public class MainActivityTest {
     assertEquals(2, active.activePlayer());
     assertNotNull(findTextContaining(container, "Rack 1 Balls"));
     assertNotNull(findTextContaining(container, "Breaker: Sam"));
+  }
+
+  @Test
+  public void apaRaceChartsDialog_showsDirectChartsWithoutSpinnersOrLookupButtons() {
+    MainActivity activity =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
+    BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
+    nav.setSelectedItemId(R.id.nav_rules);
+    FrameLayout container = activity.findViewById(R.id.tab_container);
+
+    Button chartsBtn = findButtonByText(container, "APA Race & 20-0 Charts");
+    assertNotNull(chartsBtn);
+    chartsBtn.performClick();
+
+    View dialogDecor = ShadowDialog.getLatestDialog().getWindow().getDecorView();
+    assertNotNull(findTextContaining(dialogDecor, "APA 8-Ball Race Chart"));
+    assertNotNull(findTextContaining(dialogDecor, "7-2"));
+    assertNotNull(findTextContaining(dialogDecor, "APA 9-Ball Targets & 20-0 Chart"));
+    assertNotNull(findTextContaining(dialogDecor, "75"));
+    assertFalse(containsViewOfType(dialogDecor, Spinner.class));
+    assertEquals(null, findButtonByText(dialogDecor, "Lookup 8-Ball Race"));
+    assertEquals(null, findButtonByText(dialogDecor, "Lookup 9-Ball Split"));
+  }
+
+  private static boolean containsViewOfType(View view, Class<?> type) {
+    if (type.isInstance(view)) {
+      return true;
+    }
+    if (view instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        if (containsViewOfType(group.getChildAt(i), type)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   private static Button findButtonByText(View view, String label) {

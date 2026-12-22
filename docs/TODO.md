@@ -29,7 +29,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [x] Build **Shot Clock & Match Timer** tab (high-contrast countdown, `60s` timeout mode, `10s`/`5s` cues, `1`-extension/rack default w/ unlimited practice toggle, `autoResetOnTurnChange` on turn advance, non-interrupting audio + haptic alerts, wake lock).
 - [x] Build **TPA & Analytics** tab (separate inning-by-inning Accu-Stats 1P/2P scorer & 5-error calculator per `AS-inst.pdf`, Undo, **Practice Analytics / Equalizer Trends Dashboard** w/ Table Size filter, **Copy / Share Summary**, unified lifetime TPA match history, SAF CSV/JSON export).
 - [x] Build **Drills & Lab** tab (built-in 8/9-ball & custom drills, live hit/miss counter, **Break Performance Log**, **Diamond System & Cut-Angle Calculator**, trend stats, SAF CSV/JSON export).
-- [x] Build **Rules & Foul Quick Reference** tab (offline APA 8-Ball / 9-Ball filters, **Interactive APA Race & `20-0` Lookup Card**, & keyword search).
+- [x] Build **Rules & Foul Quick Reference** tab (offline APA 8-Ball / 9-Ball filters, direct **APA Race & `20-0` Charts**, & keyword search).
 - [x] Build **Settings** (incl. **Saved Player Profiles**, default Table Size, & **Full Local Backup & Restore** via SAF) and **Help / About** (MIT license, version+build, rotating `logs/billiardtoolbox.log` viewer) + Robolectric SDK 34 test suite.
 
 ## Phase 4 — Release & Polish
