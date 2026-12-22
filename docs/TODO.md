@@ -18,15 +18,16 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [ ] Create `./ci.sh`, `./update-deps.sh`, `.github/workflows/ci.yml`, and `.github/workflows/release.yml`.
 
 ## Phase 2 — `toolbox-core` (Pure Java 17)
-- [ ] Implement domain models (`Discipline`, `ApaRaceCharts`, `MatchRecord`, `NineBallRackState`, `ShotClockConfig`, `Drill`, `DrillSession`, `RuleEntry`, `AppSettings`).
-- [ ] Implement `JsonStore` (atomic `*.tmp` + `.bak`), `LocalRepository`, and `SeedData` (default drills + embedded offline APA rulebook).
-- [ ] Implement services (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `ShotClockStateMachine`, `DrillStatsService`, `StatsExporter`, `RulesCatalog`) with Javadoc and `Clock` injection.
-- [ ] Add full JUnit 5 unit test suite (`@TempDir`, fixed `Clock`) and ArchUnit verification.
+- [ ] Implement domain models (`Discipline`, `ApaRaceCharts`, `MatchRecord`, `NineBallRackState`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `Drill`, `DrillSession`, `RuleEntry`, `AppSettings`).
+- [ ] Implement `JsonStore` (atomic `*.tmp` + `.bak`), `LocalRepository`, and `SeedData` (default drills + embedded offline APA/TPA rulebook).
+- [ ] Implement services (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `TpaCalculatorEngine`, `ShotClockStateMachine`, `DrillStatsService`, `StatsExporter`, `RulesCatalog`) with Javadoc and `Clock` injection.
+- [ ] Add full JUnit 5 unit test suite (including `AS-inst.pdf` sample TPA match verification `.776` / `.563`, `@TempDir`, fixed `Clock`) and ArchUnit verification.
 
 ## Phase 3 — `android-app` (Java 17 + Android Views)
 - [ ] Configure Material 3 DayNight Light/Dark theme (`@color/accent`), adaptive launcher icons, and vector drawables.
 - [ ] Build **Scorekeeper** tab (APA 8-Ball `SL 2–7` & 9-Ball `SL 1–9`, dead balls, innings, defensive shots, timeouts, Undo stack, Match History).
 - [ ] Build **Shot Clock & Match Timer** tab (high-contrast countdown, `60s` timeout mode, `10s`/`5s` cues, Extension, haptic/audio alerts, wake lock).
+- [ ] Build **TPA Tracker** tab (inning-by-inning Accu-Stats notation & 5-error calculator per `AS-inst.pdf`, Undo, TPA match history & trends, SAF CSV/JSON export).
 - [ ] Build **Drills & Session Stats** tab (built-in 8/9-ball & custom drills, live hit/miss counter, trend stats, SAF CSV/JSON export).
 - [ ] Build **Rules & Foul Quick Reference** tab (offline APA 8-Ball / 9-Ball filters & keyword search).
 - [ ] Build **Settings** and **Help / About** (MIT license, version+build, rotating `logs/billiardtoolbox.log` viewer) + Robolectric SDK 34 test suite.

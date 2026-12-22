@@ -12,6 +12,7 @@
   - **Individual Practice Match Scorekeeping (APA 8-Ball & 9-Ball):** Score 1v1 head-to-head practice matches using **APA 8-Ball** (`SL 2–7` race matrix, racks, innings, defensive shots, timeouts, B&R / 8OB) and **APA 9-Ball** (`SL 1–9` point targets `14–75`, 1-pt balls `1–8` + 2-pt `9`-ball, dead-ball tracking with 10-point rack audit, innings, defensive shots, timeouts, B&R / 9OS, and `20-0` individual match point breakdown).
   - **Shot Clock & Coaching Timeout Timer:** Track shot pace (`20s` / `30s` / `45s` / `60s`), `60s` APA coaching timeouts, audio/haptic cues, and elapsed match time.
   - **Structured Practice & Progress Tracking:** Offer built-in 8-Ball/9-Ball drills and custom drills, simple attempt/high-run logging, session history, trend stats, and local CSV/JSON export.
+  - **Accu-Stats TPA Match Tracking:** Track inning-by-inning balls pocketed and the five Accu-Stats error types per [AS-inst.pdf](AS-inst.pdf) to compute live and match-long **Total Performance Average (TPA)** and keep full TPA history over time.
   - **Instant Offline Rulebook:** Deliver a searchable, concise APA-based Rules & Foul Quick Reference usable without internet access.
   - **Clean Pure-Java Core:** Keep all APA scoring state machines, race/point tables, timer rules, drill statistics, rules catalog, and JSON storage in `:toolbox-core` (pure Java 17) separated from `:android-app` UI code.
   - **100% Local & Private:** Store all data strictly on the device with zero accounts, zero backend servers, and zero network dependencies.
@@ -71,16 +72,43 @@
   - Summary view showing total sessions, attempts, overall success percentage, best score / high run, and recent trend per drill.
   - Export session history locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 
-### 2.4 APA-Based Rules & Foul Quick Reference
+### 2.4 Accu-Stats TPA Match Tracker & Calculator (`AS-inst.pdf`)
+- **Reference Specification:** Implements the Accu-Stats **Total Performance Average (TPA)** scoring and error methodology defined in [AS-inst.pdf](AS-inst.pdf):
+  $$\text{TPA} = \frac{\text{Balls Pocketed}}{\text{Balls Pocketed} + \text{Errors}}$$
+  formatted to three decimal places (e.g., `.776`), computed live across every inning over the life of a match.
+- **Session Setup & Modes:**
+  - Support **1-Player Solo Practice** and **2-Player Head-to-Head** TPA match tracking (optional discipline label `8-Ball` / `9-Ball` / `General`, Player 1 & 2 names, optional starting breaker, and match notes `≤ 500` characters).
+  - Track inning-by-inning frames with **Undo Last Turn** (up to 50 undo entries) and atomic active-session persistence so matches survive screen rotation and app switching.
+- **Inning / Turn Notation (`AS-inst.pdf`):**
+  - Record per-turn **Break Balls Pocketed** (`top-left` break count), **Legal Run Balls Credited**, and **Rack Won** marker (incrementing match rack score).
+  - Record end-of-turn outcome: **Won Rack**, **`M` (Miss)**, **`K` (Kick)** (rail-first, massé, or jump shot when unable to see the target ball), or **`S` (Safety)**.
+  - Record foul markers when applicable: **`P` (Pocket Foul / Cue Ball Off Table)** or **`N` (No Hit Foul)**.
+  - Support required modifiers from `AS-inst.pdf`: **`n` (No Reason)** — miss easier than a spot shot (`M^n`), **`x` (Preplanned Safety)** (`S^x`), **`p` (Push Out)** (`S^p`, noting declined push-out counts as a safety), **`q` (Miscue)** (`M^q`), and **Kick-In** tracking (**first-ball circled kick-in** vs mid-run kick-in).
+- **Automated 5-Error Calculation Engine:**
+  - **1. Miss Error:** `1` error for a standard miss (`M`); **`2` errors** when marked easier than a spot shot (`M^n`).
+  - **2. Break Error:** `1` error when breaking and scratching or jumping the cue ball off the table (`Break + P`).
+  - **3. Kick Error:** `1` error when forced to kick/massé/jump (`K`) and failing to make a legal hit (`N`).
+  - **4. Safety Error:** `1` error when a player plays a safety (`S`) and on the opponent's immediate next turn the opponent pockets a ball OR misses a shot easier than a spot shot (`M^n`) — **exempt** if the opponent immediately kicks the first ball in without scratching.
+  - **5. Position Error:**
+    - **5a:** `1` error when scratching (`P`), excluding kicks (`K`) and break shots.
+    - **5b:** `1` error when pocketing at least one non-break ball and failing to win the rack — **exempt** when `n` (easier than spot shot), `x` (preplanned safety), or first-shot circled `kick-in` applies.
+    - *(Note: `5a` and `5b` stack if a player pockets non-break balls, fails to win the rack without an exemption, and scratches in the same turn.)*
+- **Live Breakdown & Quick-Calculator Inspection:**
+  - Display live **Balls Pocketed**, each of the **5 Error Category Counts** (`Miss`, `Break`, `Kick`, `Safety`, `Position`), **Total Errors**, live **TPA**, rack-by-rack score, and scrollable inning-by-inning scoresheet log (`2 4 | P`, `7Mn`, `3Sx`, etc.).
+- **TPA Match History & Trends:**
+  - **Automatic & Early Save:** Automatically archive completed TPA matches locally (`Context.getFilesDir()/billiardtoolbox/`), and allow saving unfinished sessions early (marked as ended early vs completed).
+  - **History, Trends & Export:** Browse past TPA matches newest-first, filter by **Player Name** or **Discipline**, view per-player **Career / Cumulative TPA** (`sum(Balls) / (sum(Balls) + sum(Errors))`) and historical error breakdown trends across matches, delete entries with confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
+
+### 2.5 APA-Based Rules & Foul Quick Reference
 - **Offline Rulebook Content:**
-  - Bundled locally inside the app, modeled on **APA 8-Ball** and **APA 9-Ball** rules:
+  - Bundled locally inside the app, modeled on **APA 8-Ball** and **APA 9-Ball** rules (plus a quick **Accu-Stats TPA Notation & 5-Error Reference** per [AS-inst.pdf](AS-inst.pdf)):
     - **APA 8-Ball:** Open vs Closed table after the break, 8-on-the-Break, Early 8 / Scratch on 8 losses, legal hit & rail requirement, ball-in-hand fouls, timeouts (`2` for `SL 2–3`, `1` for `SL 4–7`).
     - **APA 9-Ball:** Lowest-numbered ball first, push-out (if applicable / APA note: APA 9-Ball has *no* push-out rule — clarify APA vs BCA/WPA distinction cleanly!), 9-on-the-Snap wins, spotting the 9-ball on a foul, ball-in-hand fouls, dead balls vs made balls, point targets (`SL 1–9`), timeouts (`2` for `SL 1–3`, `1` for `SL 4–9`).
-    - **General / Scoring & Fouls:** Rack setup, double-hit / frozen ball rules, jump/masse cue rules, safety/defensive shot logging, and coaching etiquette.
+    - **General / Scoring, Fouls & TPA:** Rack setup, double-hit / frozen ball rules, jump/masse cue rules, safety/defensive shot logging, coaching etiquette, and Accu-Stats `M/K/S/P/N/n/x/p/q` + 5-error definitions.
 - **Navigation & Search:**
-  - Filter by category (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`) and instant keyword search offline.
+  - Filter by category (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`) and instant keyword search offline.
 
-### 2.5 General App Capabilities
+### 2.6 General App Capabilities
 - **Help / About:** Displays app name (`Billiard ToolBox`), version + build number (`v<version>+<buildNumber>`), copyright & MIT license, GitHub repository link, open-source license notices, quick-help tips, and rotating diagnostic log viewer/share (`logs/billiardtoolbox.log`).
 - **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, and local JSON backup/export or clear-data controls.
 

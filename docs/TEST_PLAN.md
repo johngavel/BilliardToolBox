@@ -17,7 +17,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 ## 2. Device Installation & UI Smoke Check (Physical Android Device)
 
 - [ ] Install signed APK via USB (`adb install -r dist/billiardtoolbox-android.apk`) or download `billiardtoolbox-android.apk` from GitHub Releases onto the device.
-- [ ] Launch **Billiard ToolBox** and verify launcher icon, Light/Dark/System themes, centralized accent styling, and readable touch targets across all 4 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **Drills**, **Rules**).
+- [ ] Launch **Billiard ToolBox** and verify launcher icon, Light/Dark/System themes, centralized accent styling, and readable touch targets across all 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA**, **Drills**, **Rules**).
 - [ ] Open **Help / About** and verify `Billiard ToolBox v<appVersion>+<buildNumber>`, MIT License, Open Source Licenses, Quick Help, and Diagnostic Log viewer/copy/share (`logs/billiardtoolbox.log`).
 - [ ] Rotate the device across landscape/portrait and confirm active match and shot-clock state survive configuration changes without loss.
 
@@ -35,12 +35,16 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 - [ ] **Extension & Timeout Controls:** Tap **Extension** and **`60s` Coaching Timeout**, test **Pause/Resume**, **Reset**, and elapsed match timer accuracy.
 - [ ] **Wake Lock:** With *Keep screen on* enabled in Settings, confirm screen remains awake while a match or clock is actively running.
 
-### 3.3 Practice Drills & Session Stats
+### 3.3 Accu-Stats TPA Match Tracker & History (`AS-inst.pdf`)
+- [ ] **Inning Entry & 5-Error Math:** Log a multi-inning match testing `M`, `M^n` (2 errors), `K`, `K+N` (Kick error), `Break+P` (Break error), `S` followed by opponent ball/easy-miss (Safety error) vs immediate kick-in (no Safety error), and `Position` errors (`5a` scratch & `5b` incomplete run with `n`/`x`/circled kick-in exemptions), verifying TPA updates live cleanly (`Balls / (Balls + Errors)`).
+- [ ] **Undo, Save & Trends:** Test Undo on an inning, save/archive to **TPA History**, start a second TPA session, verify **Career TPA** & error breakdown across saved sessions, and export TPA history to CSV/JSON via SAF.
+
+### 3.4 Practice Drills & Session Stats
 - [ ] **Drill Session Logging:** Select a seeded built-in drill, use the interactive `+ Hit` / `+ Miss` counter, record a high run + note (`≤ 500` chars), and save session.
 - [ ] **Custom Drill & Analytics:** Create a custom drill, log 2 sessions, confirm success % and personal best update accurately, then delete custom drill with confirmation.
 - [ ] **CSV / JSON Export:** Export drill sessions via Android Storage Access Framework (SAF) and inspect exported CSV & JSON files for completeness.
 
-### 3.4 Rules & Foul Quick Reference
+### 3.5 Rules & Foul Quick Reference
 - [ ] **Filter & Search:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`), search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
 
 ---

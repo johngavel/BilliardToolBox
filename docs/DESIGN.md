@@ -17,6 +17,7 @@ BilliardToolBox/
 │   ├── ci.yml                  # Mirrors local ./ci.sh checks on every push to main
 │   └── release.yml             # Tag-triggered (v*) build for signed release APK
 ├── docs/
+│   ├── AS-inst.pdf             # Accu-Stats TPA scoring & 5-error reference instructions
 │   ├── CHEATSHEET.md
 │   ├── CODING_STANDARDS.md
 │   ├── DESIGN.md
@@ -36,8 +37,8 @@ BilliardToolBox/
 │   ├── build.gradle
 │   └── src/
 │       ├── main/java/com/gavel/billiardtoolbox/core/
-│       │   ├── model/          # Discipline, ApaRaceCharts, MatchRecord, RackRecord, NineBallRackState, ShotClockConfig, Drill, DrillSession, RuleEntry, AppSettings
-│       │   ├── service/        # MatchScoringService, ApaEightBallEngine, ApaNineBallEngine, ShotClockStateMachine, DrillStatsService, RulesCatalog, StatsExporter
+│       │   ├── model/          # Discipline, ApaRaceCharts, MatchRecord, RackRecord, NineBallRackState, TpaMatchRecord, TpaInningEntry, TpaErrorCounts, ShotClockConfig, Drill, DrillSession, RuleEntry, AppSettings
+│       │   ├── service/        # MatchScoringService, ApaEightBallEngine, ApaNineBallEngine, TpaCalculatorEngine, ShotClockStateMachine, DrillStatsService, RulesCatalog, StatsExporter
 │       │   └── storage/        # JsonStore (atomic writes + .bak), LocalRepository, SeedData, SchemaEnvelope
 │       └── test/java/com/gavel/billiardtoolbox/core/   # JUnit 5 unit + ArchUnit boundary tests
 ├── android-app/
@@ -132,7 +133,13 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | :--- | :--- | :--- |
 | `Drill` | `id`, `name`, `skillArea`, `instructions`, `targetAttempts`, `builtIn`, `updatedAt` | Seeded 8-Ball/9-Ball practice library (`SeedData`); custom drills editable/deletable |
 | `DrillSession` | `id`, `drillId`, `drillNameSnapshot`, `successCount`, `attemptCount`, `highRun`, `notes` (≤ 500 chars), `completedAt` | Tracks historical practice stats and exports to CSV/JSON |
-| `RuleEntry` | `id`, `topic` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `FOULS_AND_BIH`, `SCORING_AND_TIMEOUTS`), `title`, `summary`, `keywords` | Bundled offline APA-based rules and foul reference |
+| `RuleEntry` | `id`, `topic` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `FOULS_AND_BIH`, `SCORING_AND_TIMEOUTS`, `TPA_REFERENCE`), `title`, `summary`, `keywords` | Bundled offline APA-based rules, foul reference, and TPA notation guide |
+
+### 2.5 Accu-Stats TPA Model (`TpaMatchRecord`, `TpaInningEntry`, `TpaCalculatorEngine`)
+Implements the official Accu-Stats scoring rules from `docs/AS-inst.pdf`:
+- **Per-Turn Frame (`TpaInningEntry`):** `inningNumber`, `player` (`1` or `2`), `rackNumber`, `breakBallsMade`, `runBallsCredited`, `rackWon`, `endCategory` (`NONE`, `MISS`, `KICK`, `SAFETY`), `foulCategory` (`NONE`, `POCKET_FOUL`, `NO_HIT_FOUL`), flags (`easierThanSpotShot` `n`, `preplannedSafety` `x`, `pushOut` `p`, `miscue` `q`, `kickInFirstBall`, `kickInMidRun`).
+- **5-Error Engine (`TpaCalculatorEngine`):** Evaluates a `List<TpaInningEntry>` cleanly from scratch (so Undo and editing never drift) to produce per-player `TpaErrorCounts` (`missErrors` `[1 or 2]`, `breakErrors`, `kickErrors`, `safetyErrors` via next-turn opponent inspection, and stacked `positionErrors` `5a`/`5b` respecting `n`, `x`, and circled kick-in exemptions) and exact `TPA = ballsPocketed / (ballsPocketed + totalErrors)`.
+- **`TpaMatchRecord`:** `id`, `disciplineLabel`, `playerOneName`, optional `playerTwoName` (supports solo 1-player or 2-player), `playerOneScore` / `playerTwoScore`, ordered `innings`, `endedEarly`, `completed`, `notes` (`≤ 500` chars), `startedAt` / `updatedAt`.
 
 ---
 
@@ -143,6 +150,8 @@ All state lives strictly on device inside `Context.getFilesDir()/billiardtoolbox
 Context.getFilesDir()/billiardtoolbox/
 ├── active-match.json       # Current in-progress match state & undo stack
 ├── match-history.json      # Completed and early-saved practice match summaries (CSV/JSON exportable via SAF)
+├── tpa-active.json         # Current in-progress Accu-Stats TPA match & undo stack
+├── tpa-history.json        # Saved TPA match logs & inning histories (CSV/JSON exportable via SAF)
 ├── drills.json             # Built-in + custom drills
 ├── drill-sessions.json     # Logged practice sessions
 ├── app-settings.json       # Theme, wake lock, default shot/timeout clock config
@@ -155,11 +164,12 @@ Context.getFilesDir()/billiardtoolbox/
 ## 4. Android UI Design (`android-app` — Java 17 + Android Views)
 
 - **Centralized Accent Color:** Default **Tournament Felt Green (`#1F6F54`)** defined once as `<color name="accent">#1F6F54</color>` in `res/values/colors.xml` with `Theme.Material3.DayNight.NoActionBar` (`Light`, `Dark`, and `System` modes).
-- **Bottom Navigation (4 Primary Tabs):**
+- **Bottom Navigation (5 Primary Tabs):**
   1. **Scorekeeper:** Active APA 8-Ball or 9-Ball 1v1 practice match board (big scorecards, skill levels & race/point targets, interactive `1–9` ball rack bar in 9-Ball with `Made P1` / `Made P2` / `Dead` states, `+Inning`, `+Safety`, `Timeout (0/2 or 0/1)`, `Undo`, compact Shot/Timeout clock strip, New Match, Save Early, and Match History with discipline/player filters & CSV/JSON export).
   2. **Shot Clock:** Full-screen high-visibility countdown display (`NORMAL` / `10s Amber` / `5s Red` / `EXPIRED`), `Start/Pause`, `Reset`, `60s Timeout` mode, `+Extension`, and presets (`20s`, `30s`, `45s`, `60s`).
-  3. **Drills:** Drill library + custom drill editor, live hit/miss counter, high-run entry, per-drill analytics, and SAF CSV/JSON export.
-  4. **Rules:** Discipline/topic filter chips (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`), keyword search, and expandable rule cards.
+  3. **TPA:** Live Accu-Stats TPA match scorer (`Break Balls`, `Run Balls`, `M/K/S/Won`, `P/N`, `n/x/p/q`, Kick-In toggles), real-time 3-decimal TPA & 5-error breakdown, scrollable inning scoresheet, Undo, Career TPA trends, and TPA History (filters + SAF CSV/JSON export).
+  4. **Drills:** Drill library + custom drill editor, live hit/miss counter, high-run entry, per-drill analytics, and SAF CSV/JSON export.
+  5. **Rules:** Discipline/topic filter chips (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`), keyword search, and expandable rule cards.
 - **Top App Bar Actions:** Settings & Help / About (`Billiard ToolBox v<appVersion>+<buildNumber>`, MIT License, Open Source Licenses, Quick Help, Diagnostic Log viewer/share).
 - **Lifecycle Resilience:** `FLAG_KEEP_SCREEN_ON` when enabled during active match/clock; monotonic target timestamp for shot/timeout countdowns across screen rotations; atomic save after every match action.
 
