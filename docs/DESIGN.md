@@ -173,9 +173,9 @@ Context.getFilesDir()/billiardtoolbox/
 
 ## 4. Android UI Design (`android-app` — Java 17 + Android Views)
 
-- **Centralized Accent Color:** Default **Tournament Felt Green (`#1F6F54`)** defined once as `<color name="accent">#1F6F54</color>` in `res/values/colors.xml` with `Theme.Material3.DayNight.NoActionBar` (`Light`, `Dark`, and `System` modes).
+- **Centralized Accent Color:** Default **Tournament Cloth Blue (`SteelBlue` `#4682B4`)** defined once as `<color name="accent">#4682B4</color>` in `res/values/colors.xml` with `Theme.Material3.DayNight.NoActionBar` (`Light`, `Dark`, and `System` modes).
 - **Billiard Ball Iconography (`res/drawable/` & `mipmap-*`):**
-  - Adaptive launcher icon & app bar emblem featuring a crisp billiard ball design over Tournament Felt Green (`#1F6F54`).
+  - Adaptive launcher icon & app bar emblem featuring a crisp **8-Ball + 9-Ball pair** over Tournament Cloth Blue (`SteelBlue` `#4682B4`).
   - Vector billiard ball icons for discipline badges (solid black `8`-ball for APA 8-Ball; yellow-striped `9`-ball for APA 9-Ball), bottom-navigation/header accents, and custom `BilliardBallDrawable` / color-coded vector assets for balls `1–9` in the interactive 9-Ball rack grid (`1` Yellow, `2` Blue, `3` Red, `4` Purple, `5` Orange, `6` Green, `7` Maroon, `8` Black, `9` Yellow Stripe) with distinct `Unpocketed`, `Made P1`, `Made P2`, and `Dead` visual states.
 - **Bottom Navigation (5 Primary Tabs):**
   1. **Scorekeeper:** Active APA 8-Ball, APA 9-Ball, or **Play-the-Ghost** (`6/8/9/10`-Ball) practice match board (1-tap **Saved Player Profile** picker, **Table Size** `7ft/8ft/9ft` tag, big scorecards, skill levels & race/point targets with **Interactive APA Race & `20-0` Lookup**, optional combined Accu-Stats TPA turn entry & live TPA strip for APA 8-Ball and 9-Ball, optional quick **Break Performance** tag, interactive `1–9` ball rack bar in 9-Ball, `+Inning`, `+Safety`, `Timeout`, `Undo`, compact Shot/Timeout clock strip, New Match, Save Early, **Copy / Share Summary**, and full Match History with discipline/table-size/player/date filters & CSV/JSON export).

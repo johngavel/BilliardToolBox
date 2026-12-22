@@ -55,7 +55,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
    - Root `build.gradle`: Java 17 toolchain, **Spotless** (Google Java Format + `licenseHeader`), **Checkstyle** (`≤ 40` method LOC, `≤ 400` file LOC, `≤ 5` params, Javadoc on `toolbox-core`, no magic numbers), **PMD** (cyclomatic complexity `≤ 10`, nesting `≤ 3`), **SpotBugs**, **JUnit 5**, and **Gradle Versions Plugin** (`dependencyUpdates`).
 3. **Compilable Skeleton Modules:**
    - **`:toolbox-core`:** `BuildInfo`, `BuildInfoTest`, and ArchUnit `ModuleBoundaryTest` enforcing zero Android/UI imports.
-   - **`:android-app`:** AGP `8.7.3` (`applicationId "com.gavel.billiardtoolbox"`, `minSdk 26`, `targetSdk 34`), release signing via `keystore.properties` or `ANDROID_KEYSTORE_*` env vars, `packageApk`, `colors.xml` (`#1F6F54`), `themes.xml`, `MainActivity`, Android Lint, and **Robolectric** `MainActivityTest` (SDK 34).
+   - **`:android-app`:** AGP `8.7.3` (`applicationId "com.gavel.billiardtoolbox"`, `minSdk 26`, `targetSdk 34`), release signing via `keystore.properties` or `ANDROID_KEYSTORE_*` env vars, `packageApk`, `colors.xml` (`#4682B4`), `themes.xml`, `MainActivity`, Android Lint, and **Robolectric** `MainActivityTest` (SDK 34).
 4. **Local & GitHub CI/CD:**
    - **`ci.sh`:** Runs `codespell`, non-Java MIT header check, `./gradlew spotlessCheck checkstyleMain checkstyleTest pmdMain pmdTest spotbugsMain spotbugsTest :android-app:lint check`, and builds signed `dist/billiardtoolbox-android.apk`.
    - **`update-deps.sh`:** Runs `android update`, `android sdk update`, and `./gradlew dependencyUpdates`.
@@ -89,7 +89,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 
 1. **App Shell, Theme & Utilities (`com.gavel.billiardtoolbox.android.app`):**
    - `BilliardToolBoxApp`, `AndroidPaths`, `AndroidPreferences`, rotating `DiagnosticLogManager` (`logs/billiardtoolbox.log`).
-   - Light (`values/colors.xml`) + Dark (`values-night/colors.xml`) palettes with centralized `#1F6F54` accent, `Theme.Material3.DayNight.NoActionBar`, adaptive billiard-ball launcher icons (`mipmap-*`), and crisp billiard-ball vector drawables (`8`-ball, `9`-ball, color-coded `1–9` rack balls, and UI icons).
+   - Light (`values/colors.xml`) + Dark (`values-night/colors.xml`) palettes with centralized `#4682B4` (`SteelBlue`) accent, `Theme.Material3.DayNight.NoActionBar`, adaptive **8-Ball + 9-Ball pair** launcher icons (`mipmap-*`), and crisp billiard-ball vector drawables (`8`-ball, `9`-ball, color-coded `1–9` rack balls, and UI icons).
 2. **Timer & Hardware Feedback (`com.gavel.billiardtoolbox.android.service`):**
    - `TimerController` driving live UI countdown ticks, ToneGenerator/sound cues, `Vibrator` pulse alerts, and optional `FLAG_KEEP_SCREEN_ON`.
 3. **Primary Views & Dialogs (`com.gavel.billiardtoolbox.android.ui`):**

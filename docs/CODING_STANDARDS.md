@@ -23,7 +23,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 ## 2. Architecture & Module Boundaries
 - **`toolbox-core`:** Pure Java 17 only—**never** import `android.*`, `androidx.*`, `javax.swing.*`, or `java.awt.*` UI classes.
 - **`android-app`:** Handles Android Views rendering, touch/gesture input, audio/haptic feedback, app storage paths, and SAF file export. Keep all scoring rules, shot-clock state transitions, drill/stats math, rules catalog filtering, and JSON persistence inside `toolbox-core`.
-- **Theme centralization:** Never hardcode `#1F6F54` across layouts or Java UI classes—reference `@color/accent` (`android-app`).
+- **Theme centralization:** Never hardcode `#4682B4` (`SteelBlue`) across layouts or Java UI classes—reference `@color/accent` (`android-app`).
 
 ---
 

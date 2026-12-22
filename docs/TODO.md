@@ -24,7 +24,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [ ] Add full JUnit 5 unit test suite (including `AS-inst.pdf` sample TPA match `.776` / `.563`, Ghost, Break, Diamond math, Backup/Restore Replace & Merge, `@TempDir`, fixed `Clock`) and ArchUnit verification.
 
 ## Phase 3 — `android-app` (Java 17 + Android Views)
-- [ ] Configure Material 3 DayNight Light/Dark theme (`@color/accent`), adaptive billiard-ball launcher icons, and billiard-ball vector drawables (`8`-ball, `9`-ball, `1–9` rack balls, and tab icons).
+- [ ] Configure Material 3 DayNight Light/Dark theme (`#4682B4` `SteelBlue` `@color/accent`), adaptive **8-Ball + 9-Ball pair** launcher icons, and billiard-ball vector drawables (`8`-ball, `9`-ball, `1–9` rack balls, and tab icons).
 - [ ] Build **Scorekeeper** tab (Saved Player Profiles quick-pick, Table Size `7ft/8ft/9ft`, APA 8-Ball `SL 2–7` & APA 9-Ball `SL 1–9` with optional integrated TPA tracking, 9-Ball winner SL step-up milestones, **Play-the-Ghost** solo mode, quick break tags, dead balls, innings, defensive shots, timeouts, Undo stack, **Copy / Share Summary**, full Match History).
 - [ ] Build **Shot Clock & Match Timer** tab (high-contrast countdown, `60s` timeout mode, `10s`/`5s` cues, Extension, haptic/audio alerts, wake lock).
 - [ ] Build **TPA & Analytics** tab (separate inning-by-inning Accu-Stats 1P/2P scorer & 5-error calculator per `AS-inst.pdf`, Undo, **Practice Analytics / Equalizer Trends Dashboard** w/ Table Size filter, **Copy / Share Summary**, unified lifetime TPA match history, SAF CSV/JSON export).
