@@ -74,8 +74,6 @@ public final class MatchSetupAndHistoryDialogs {
     EditText sl2Input = UiSupport.makeNumberInput(context, "P2 Skill Level (2-7 or 1-9)", "4");
     EditText ghostBallsInput = UiSupport.makeNumberInput(context, "Ghost Balls (6,8,9,10)", "9");
     EditText ghostRaceInput = UiSupport.makeNumberInput(context, "Ghost Race Target", "5");
-    EditText customT1Input = UiSupport.makeNumberInput(context, "Optional Custom Target P1", "");
-    EditText customT2Input = UiSupport.makeNumberInput(context, "Optional Custom Target P2", "");
 
     p1ProfileSpinner.setOnItemSelectedListener(
         new AdapterView.OnItemSelectedListener() {
@@ -146,16 +144,10 @@ public final class MatchSetupAndHistoryDialogs {
         UiSupport.makeLabeledField(context, "Ghost Balls (6, 8, 9, or 10)", ghostBallsInput);
     LinearLayout ghostRaceField =
         UiSupport.makeLabeledField(context, "Ghost Race Target", ghostRaceInput);
-    LinearLayout customT1Field =
-        UiSupport.makeLabeledField(context, "Custom Target P1 (Optional)", customT1Input);
-    LinearLayout customT2Field =
-        UiSupport.makeLabeledField(context, "Custom Target P2 (Optional)", customT2Input);
     form.addView(p2NameField);
     form.addView(sl2Field);
     form.addView(ghostBallsField);
     form.addView(ghostRaceField);
-    form.addView(customT1Field);
-    form.addView(customT2Field);
 
     Spinner breakerSpinner =
         UiSupport.makeSpinner(context, List.of("Player 1 Breaks", "Player 2 Breaks"));
@@ -178,8 +170,6 @@ public final class MatchSetupAndHistoryDialogs {
           p2NameField.setVisibility(ghost ? View.GONE : View.VISIBLE);
           sl1Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
           sl2Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          customT1Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          customT2Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
           breakerField.setVisibility(ghost ? View.GONE : View.VISIBLE);
           tpaCheck.setVisibility(ghost ? View.GONE : View.VISIBLE);
           ghostBallsField.setVisibility(ghost ? View.VISIBLE : View.GONE);
@@ -226,8 +216,6 @@ public final class MatchSetupAndHistoryDialogs {
                   String p2ProfId = p2Idx > 0 ? profiles.get(p2Idx - 1).id() : null;
                   int sl1 = parseInt(sl1Input.getText().toString(), 4);
                   int sl2 = parseInt(sl2Input.getText().toString(), 4);
-                  Integer ct1 = parseNullableInt(customT1Input.getText().toString());
-                  Integer ct2 = parseNullableInt(customT2Input.getText().toString());
                   int breaker = breakerSpinner.getSelectedItemPosition() == 1 ? 2 : 1;
                   app.matchService()
                       .startApaMatch(
@@ -241,8 +229,8 @@ public final class MatchSetupAndHistoryDialogs {
                               p2NameInput.getText().toString(),
                               sl1,
                               sl2,
-                              ct1,
-                              ct2,
+                              null,
+                              null,
                               breaker,
                               tpaCheck.isChecked(),
                               selectedDate[0],
@@ -478,15 +466,6 @@ public final class MatchSetupAndHistoryDialogs {
       return Integer.parseInt(raw.trim());
     } catch (Exception ex) {
       return fallback;
-    }
-  }
-
-  private static Integer parseNullableInt(String raw) {
-    try {
-      String clean = raw == null ? "" : raw.trim();
-      return clean.isEmpty() ? null : Integer.parseInt(clean);
-    } catch (Exception ex) {
-      return null;
     }
   }
 }

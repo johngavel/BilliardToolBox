@@ -31,7 +31,7 @@
 - Select discipline: **APA 8-Ball**, **APA 9-Ball**, or **Play the Ghost** (`6-Ball`, `8-Ball`, `9-Ball`, or `10-Ball` Ghost solo mode).
 - Select **Player 1** and **Player 2** from **Saved Player Profiles** (1-tap preset with default 8-Ball/9-Ball `SL` and primary "Me" profile so names stay consistent across history and Career TPA) or enter names manually (with quick swap).
 - Optionally tag **Table Size** (`7ft Bar Box`, `8ft`, `9ft Regulation`, default configurable in Settings) so Matches, TPA, and Break stats can be compared by table size.
-- Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets and an inline **APA Race & `20-0` Lookup** button.
+- Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an inline **APA Race & `20-0` Lookup** button.
 - Track opening / current rack breaker (**Winner Breaks** across subsequent racks in APA 8-Ball and 9-Ball).
 
 #### APA 8-Ball Scoring
