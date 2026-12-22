@@ -26,13 +26,13 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 ## 3. Core Workflow Verification (Offline-First)
 
 ### 3.1 Match Scorekeeper
-- [ ] **8-Ball / 9-Ball / 10-Ball Match:** Start a race-to-5 match, verify breaker indicator, increment racks, test **Undo** on an accidental point/rack, finish match to target, and confirm match saves to **Match History**.
-- [ ] **Straight Pool (14.1):** Start a 50-point game, record made balls, test end-of-rack (`14` balls / re-rack reset), log consecutive fouls (`-1`, 3-foul `-15` alert), verify high-run tracking, and confirm Undo reverses foul/inning updates cleanly.
+- [ ] **APA 8-Ball Match:** Start an APA 8-Ball match with Player 1 & 2 Skill Levels (`SL 2–7`), confirm automatic APA race-to rack target lookup, log innings, defensive shots, timeouts (`2` for `SL <= 3`, `1` for `SL >= 4`), `B&R`/`8OB`, test **Undo**, finish race, and confirm match saves to **Match History**.
+- [ ] **APA 9-Ball Match:** Start an APA 9-Ball match with Skill Levels (`SL 1–9`), confirm target points (`14–75`), mark made & dead balls on the 1–9 rack bar (verifying `10` total points per rack audit), log safeties/innings/timeouts, test **9-on-the-Snap**, finish to target, and confirm automatic `20-0` APA match-point calculation.
 - [ ] **Process Death Resilience:** Force-background/reopen the app mid-match and confirm exact scores, innings, and active turn restore from `active-match.json`.
 
 ### 3.2 Shot Clock & Match Timer
 - [ ] **Countdown & Alerts:** Start a 30s shot clock, confirm smooth countdown, amber transition at `10s`, red warning at `5s`, and audio/vibration alert at `0s`.
-- [ ] **Extension & Turn Controls:** Tap **Extension** (`+30s`), verify per-rack extension allowance enforces limit, test **Pause/Resume**, **Reset**, and elapsed match timer accuracy.
+- [ ] **Extension & Timeout Controls:** Tap **Extension** and **`60s` Coaching Timeout**, test **Pause/Resume**, **Reset**, and elapsed match timer accuracy.
 - [ ] **Wake Lock:** With *Keep screen on* enabled in Settings, confirm screen remains awake while a match or clock is actively running.
 
 ### 3.3 Practice Drills & Session Stats
@@ -41,7 +41,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 - [ ] **CSV / JSON Export:** Export drill sessions via Android Storage Access Framework (SAF) and inspect exported CSV & JSON files for completeness.
 
 ### 3.4 Rules & Foul Quick Reference
-- [ ] **Filter & Search:** Switch discipline chips (`8-Ball`, `9-Ball`, `10-Ball`, `14.1`, `General`), search keywords (e.g., `"three foul"`, `"push out"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
+- [ ] **Filter & Search:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`), search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
 
 ---
 

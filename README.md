@@ -2,14 +2,14 @@
 
 # BilliardToolBox (`Billiard ToolBox`)
 
-Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtoolbox`) written in Java 17 with Android Views and offline-first local storage.
+Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtoolbox`) written in Java 17 with Android Views, **APA-based 8-Ball and 9-Ball** rules/scoring, and 100% local offline storage.
 
 ## Planned Core Features (v1)
 
-- **Match Scorekeeper:** Rack-by-rack and innings scoring for **8-Ball**, **9-Ball**, **10-Ball**, and **Straight Pool (14.1)** with undo, race targets, and local match history.
-- **Shot Clock & Match Timer:** Configurable countdown shot clock, low-time audio/haptic warnings, per-rack extensions, and elapsed match timing.
-- **Practice Drills & Session Stats:** Structured drill library + custom drills, attempt/high-run logging, trend statistics, and CSV/JSON export.
-- **Rules & Foul Quick Reference:** Offline searchable rule and foul handbook across pool disciplines.
+- **APA-Based Match Scorekeeper (8-Ball & 9-Ball):** Skill-level race and ball-point scoring (`SL 2–7` in 8-Ball; `SL 1–9` / `14–75` points in 9-Ball), innings, defensive shots, dead balls, timeouts (`2` for `SL <= 3`, `1` for `SL >= 4`), Break & Run / 8-on-the-Break / 9-on-the-Snap markers, undo, and local match history.
+- **Shot Clock & Timeout / Match Timer:** Configurable shot countdown (`20s` / `30s` / `45s` / `60s`), `60s` coaching timeout timer, low-time audio/haptic warnings, and elapsed match timing.
+- **Practice Drills & Session Stats:** Structured 8-Ball and 9-Ball drill library + custom drills, attempt/high-run logging, trend statistics, and local CSV/JSON export.
+- **APA-Based Rules & Foul Quick Reference:** Offline searchable rule, foul, coaching, and scoring handbook for 8-Ball and 9-Ball.
 
 ## Download & Install *(Planned)*
 
@@ -32,15 +32,15 @@ Outputs will be written to `dist/billiardtoolbox-android.apk`.
 
 - `docs/` — Requirements, architecture/design, coding standards, and release documentation
   - `docs/REQUIREMENTS.md` — Functional and non-functional requirements
-  - `docs/DESIGN.md` — Module architecture, domain model, local storage, and Android UI design
+  - `docs/DESIGN.md` — Module architecture, APA scoring domain model, local storage, and Android UI design
   - `docs/CODING_STANDARDS.md` — Java, Android, formatting, testing, and security standards
   - `docs/IMPLEMENTATION_PLAN.md` — Phased plan covering tooling, CI/CD, coding, testing, and release
   - `docs/TEST_PLAN.md` — Manual end-to-end device acceptance checklist
   - `docs/PLAY_STORE_RELEASE.md` — Guide for publishing `android-app` to the Google Play Store
-  - `docs/PRIVACY_POLICY.md` — Offline-first app privacy policy
+  - `docs/PRIVACY_POLICY.md` — Local-only app privacy policy
   - `docs/CHEATSHEET.md` — Build, test, signing, Git, and GitHub Release command reference
   - `docs/TODO.md` — Local task list, planned changes, and backlog
-- `toolbox-core/` — Pure-Java library (domain models, scoring/timer/drill/rules logic, atomic local JSON persistence) *(planned Phase 2)*
+- `toolbox-core/` — Pure-Java library (APA 8-Ball/9-Ball scoring engine, timers, drill stats, rules catalog, atomic local JSON persistence) *(planned Phase 2)*
 - `android-app/` — Android application (`com.gavel.billiardtoolbox`, Java 17 + Android Views / API 26–34) *(planned Phases 1 & 3)*
 
 ## License
