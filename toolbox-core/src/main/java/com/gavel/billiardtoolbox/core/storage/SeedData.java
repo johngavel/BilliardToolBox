@@ -192,6 +192,13 @@ public final class SeedData {
   private static List<RuleEntry> scoringAndTpaRules() {
     return List.of(
         new RuleEntry(
+            stableId("rule:lag-break"),
+            RuleTopic.SCORING_AND_TIMEOUTS,
+            "Lagging for the Break",
+            "8-Ball and 9-Ball matches start by lagging toward the head rail. Whoever's ball"
+                + " stops closest to the rail wins the lag and breaks (goes first) in Rack 1.",
+            "lag closest rail break first turn opening"),
+        new RuleEntry(
             stableId("rule:timeout-apa"),
             RuleTopic.SCORING_AND_TIMEOUTS,
             "APA Timeouts & Shot Pace",

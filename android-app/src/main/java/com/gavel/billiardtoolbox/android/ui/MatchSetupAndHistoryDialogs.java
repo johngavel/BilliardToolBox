@@ -150,9 +150,14 @@ public final class MatchSetupAndHistoryDialogs {
     form.addView(ghostRaceField);
 
     Spinner breakerSpinner =
-        UiSupport.makeSpinner(context, List.of("Player 1 Breaks", "Player 2 Breaks"));
+        UiSupport.makeSpinner(
+            context,
+            List.of(
+                "Lag at Table (Closest to Rail Wins)",
+                "Player 1 Won Lag (Breaks 1st)",
+                "Player 2 Won Lag (Breaks 1st)"));
     LinearLayout breakerField =
-        UiSupport.makeLabeledField(context, "Opening Breaker", breakerSpinner);
+        UiSupport.makeLabeledField(context, "Opening Lag & First Break", breakerSpinner);
     CheckBox tpaCheck = new CheckBox(context);
     tpaCheck.setText(R.string.setup_include_tpa);
     LocalDate[] selectedDate = {LocalDate.now(app.clock())};
@@ -216,7 +221,7 @@ public final class MatchSetupAndHistoryDialogs {
                   String p2ProfId = p2Idx > 0 ? profiles.get(p2Idx - 1).id() : null;
                   int sl1 = parseInt(sl1Input.getText().toString(), 4);
                   int sl2 = parseInt(sl2Input.getText().toString(), 4);
-                  int breaker = breakerSpinner.getSelectedItemPosition() == 1 ? 2 : 1;
+                  int lagChoice = breakerSpinner.getSelectedItemPosition();
                   app.matchService()
                       .startApaMatch(
                           new MatchSetupRequest(
@@ -231,7 +236,7 @@ public final class MatchSetupAndHistoryDialogs {
                               sl2,
                               null,
                               null,
-                              breaker,
+                              lagChoice,
                               tpaCheck.isChecked(),
                               selectedDate[0],
                               notesInput.getText().toString()));

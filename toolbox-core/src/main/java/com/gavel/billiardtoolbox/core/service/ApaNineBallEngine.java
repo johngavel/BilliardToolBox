@@ -22,7 +22,6 @@ import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Pure stateless rules engine for APA 9-Ball matches (`1–8 = 1pt`, `9 = 2pts`, `9` spots on foul,
@@ -51,30 +50,7 @@ public final class ApaNineBallEngine {
     PlayerSlot p2 =
         new PlayerSlot(
             request.playerTwoProfileId(), request.playerTwoName(), sl2, target2, 0, 0, 0, 0, 0, 0);
-    return new MatchRecord(
-        UUID.randomUUID().toString(),
-        Discipline.APA_NINE_BALL,
-        null,
-        request.tableSize(),
-        p1,
-        p2,
-        request.startingBreakerPlayer(),
-        request.startingBreakerPlayer(),
-        1,
-        0,
-        NineBallRackState.freshRack(),
-        List.of(),
-        List.of(),
-        request.tpaEnabled(),
-        List.of(),
-        0L,
-        false,
-        false,
-        0,
-        request.notes(),
-        request.sessionDate(),
-        now,
-        now);
+    return request.toInitialRecord(p1, p2, NineBallRackState.freshRack(), now);
   }
 
   /**
@@ -162,6 +138,8 @@ public final class ApaNineBallEngine {
         nextP2,
         nextActive,
         match.breakerPlayer(),
+        match.lagWinnerPlayer(),
+        match.lagPending(),
         match.currentRackNumber(),
         nextInnings,
         match.nineBallRackState(),
@@ -226,6 +204,8 @@ public final class ApaNineBallEngine {
         p2,
         m.activePlayer(),
         m.breakerPlayer(),
+        m.lagWinnerPlayer(),
+        m.lagPending(),
         m.currentRackNumber(),
         m.inningCount(),
         rack,
@@ -268,6 +248,8 @@ public final class ApaNineBallEngine {
         p2,
         rackWinner,
         rackWinner,
+        m.lagWinnerPlayer(),
+        m.lagPending(),
         nextRack,
         m.inningCount(),
         NineBallRackState.freshRack(),

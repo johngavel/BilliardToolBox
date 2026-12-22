@@ -5,8 +5,11 @@
 
 package com.gavel.billiardtoolbox.core.model;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /** Setup parameters for starting a new APA 8-Ball, APA 9-Ball, or Play-the-Ghost match. */
 public record MatchSetupRequest(
@@ -36,8 +39,49 @@ public record MatchSetupRequest(
         ValidationUtils.requireSingleLine(
             playerTwoName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerTwoName");
     startingBreakerPlayer =
-        ValidationUtils.requirePlayerNumber(startingBreakerPlayer, "startingBreakerPlayer");
+        ValidationUtils.requireRange(startingBreakerPlayer, 0, 2, "startingBreakerPlayer");
     sessionDate = Objects.requireNonNull(sessionDate, "sessionDate");
     notes = ValidationUtils.normalizeNotes(notes);
+  }
+
+  /**
+   * Builds the initial {@link MatchRecord} for an APA 8-Ball or 9-Ball match from this setup.
+   *
+   * @param p1 initialized Player 1 slot
+   * @param p2 initialized Player 2 slot
+   * @param rackState initial 9-Ball rack state (or null for 8-Ball)
+   * @param now creation timestamp
+   * @return initialized active match record
+   */
+  public MatchRecord toInitialRecord(
+      PlayerSlot p1, PlayerSlot p2, NineBallRackState rackState, Instant now) {
+    boolean lagPending = startingBreakerPlayer == 0;
+    int starter = lagPending ? 1 : startingBreakerPlayer;
+    return new MatchRecord(
+        UUID.randomUUID().toString(),
+        discipline,
+        null,
+        tableSize,
+        p1,
+        p2,
+        starter,
+        starter,
+        startingBreakerPlayer,
+        lagPending,
+        1,
+        0,
+        rackState,
+        List.of(),
+        List.of(),
+        tpaEnabled,
+        List.of(),
+        0L,
+        false,
+        false,
+        0,
+        notes,
+        sessionDate,
+        now,
+        now);
   }
 }

@@ -251,6 +251,11 @@ public final class ScorekeeperTabView implements TimerController.Listener {
   private void renderActiveMatch(MatchRecord match) {
     renderHeaderCard(match);
     renderPlayersRow(match);
+    if (match.lagPending() && !match.completed()) {
+      renderLagCard(match);
+      renderMatchActionCard(match);
+      return;
+    }
     if (match.completed() && match.discipline() == Discipline.APA_NINE_BALL) {
       renderNineBallWinnerStepUpCard(match);
     }
@@ -279,7 +284,10 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     card.addView(UiSupport.verticalSpacer(context, 8));
 
     LinearLayout metaRow = UiSupport.makeRow(context);
-    String breakerName = match.breakerPlayer() == 1 ? match.playerOneName() : match.playerTwoName();
+    String breakerName =
+        match.lagPending()
+            ? "Pending Lag"
+            : (match.breakerPlayer() == 1 ? match.playerOneName() : match.playerTwoName());
     TextView meta =
         UiSupport.makeMutedText(
             context,
@@ -329,6 +337,31 @@ public final class ScorekeeperTabView implements TimerController.Listener {
         UiSupport.makeSmallButton(context, "Reset", v -> app.timerController().resetShot()),
         UiSupport.weightedParams(context, 0));
     card.addView(clockStrip);
+    content.addView(card);
+  }
+
+  private void renderLagCard(MatchRecord match) {
+    LinearLayout card = UiSupport.makeCard(context);
+    card.addView(UiSupport.makeSectionTitle(context, "Lag for First Break"));
+    card.addView(
+        UiSupport.makeMutedText(
+            context,
+            "Lag toward the head rail. Whoever gets closest to the rail wins and goes first."));
+    card.addView(UiSupport.verticalSpacer(context, 10));
+    LinearLayout row = UiSupport.makeRow(context);
+    row.addView(
+        UiSupport.makePrimaryButton(
+            context,
+            match.playerOneName() + " Won Lag (Breaks 1st)",
+            v -> mutate(() -> app.matchService().resolveLagWinner(1))),
+        UiSupport.weightedParams(context, 6));
+    row.addView(
+        UiSupport.makePrimaryButton(
+            context,
+            match.playerTwoName() + " Won Lag (Breaks 1st)",
+            v -> mutate(() -> app.matchService().resolveLagWinner(2))),
+        UiSupport.weightedParams(context, 0));
+    card.addView(row);
     content.addView(card);
   }
 

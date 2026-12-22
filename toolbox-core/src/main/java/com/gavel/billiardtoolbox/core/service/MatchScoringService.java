@@ -17,7 +17,6 @@ import com.gavel.billiardtoolbox.core.model.PlayerSlot;
 import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
-import com.gavel.billiardtoolbox.core.model.TpaSourceType;
 import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import java.io.IOException;
@@ -41,7 +40,32 @@ public final class MatchScoringService {
       TableSize tableSize,
       String playerQuery,
       LocalDate fromDate,
-      LocalDate toDate) {}
+      LocalDate toDate) {
+
+    boolean matches(MatchRecord m) {
+      return matchesScope(m) && matchesDates(m.sessionDate()) && matchesPlayer(m);
+    }
+
+    private boolean matchesScope(MatchRecord m) {
+      return (discipline == null || m.discipline() == discipline)
+          && (tableSize == null || m.tableSize() == tableSize);
+    }
+
+    private boolean matchesDates(LocalDate date) {
+      boolean afterFrom = fromDate == null || !date.isBefore(fromDate);
+      boolean beforeTo = toDate == null || !date.isAfter(toDate);
+      return afterFrom && beforeTo;
+    }
+
+    private boolean matchesPlayer(MatchRecord m) {
+      if (playerQuery == null || playerQuery.isBlank()) {
+        return true;
+      }
+      String q = playerQuery.trim().toLowerCase(Locale.ROOT);
+      return m.playerOneName().toLowerCase(Locale.ROOT).contains(q)
+          || m.playerTwoName().toLowerCase(Locale.ROOT).contains(q);
+    }
+  }
 
   private final LocalRepository repository;
   private final Clock clock;
@@ -96,10 +120,23 @@ public final class MatchScoringService {
     return created;
   }
 
+  /** Records who won the pre-match lag (closest to head rail) and opens Rack 1. */
+  public MatchRecord resolveLagWinner(int winnerPlayer) throws IOException {
+    MatchRecord active = requireActive();
+    if (active.discipline() == Discipline.PLAY_THE_GHOST) {
+      throw new IllegalStateException("Play-the-Ghost does not use a lag");
+    }
+    if (!active.lagPending()) {
+      throw new IllegalStateException("Lag has already been resolved");
+    }
+    return applyMutation(
+        "Lag Winner P" + winnerPlayer, active.withLagWinner(winnerPlayer, clock.instant()));
+  }
+
   /** Records a rack win in APA 8-Ball or Play-the-Ghost. */
   public MatchRecord recordRackOutcome(int winnerPlayer, boolean breakAndRun, String outcomeTag)
       throws IOException {
-    MatchRecord active = requireActive();
+    MatchRecord active = requireReadyForRackScoring();
     MatchRecord next =
         active.discipline() == Discipline.APA_EIGHT_BALL
             ? ApaEightBallEngine.recordRackWin(
@@ -111,7 +148,7 @@ public final class MatchScoringService {
   /** Updates ball {@code 1..9} inside an APA 9-Ball match. */
   public MatchRecord setNineBallStatus(int ballNumber, BallStatus status, String outcomeTag)
       throws IOException {
-    MatchRecord active = requireActive();
+    MatchRecord active = requireReadyForRackScoring();
     MatchRecord next =
         ApaNineBallEngine.setBallStatus(active, ballNumber, status, outcomeTag, clock.instant());
     if (next.currentRackNumber() != active.currentRackNumber()) {
@@ -133,7 +170,7 @@ public final class MatchScoringService {
   /** Records a combined APA 8-Ball or APA 9-Ball + Accu-Stats TPA turn. */
   public MatchRecord recordCombinedTpaTurn(
       TpaTurnRequest request, boolean breakAndRun, String specialTag) throws IOException {
-    MatchRecord active = requireActive();
+    MatchRecord active = requireReadyForRackScoring();
     MatchRecord next =
         active.discipline() == Discipline.APA_EIGHT_BALL
             ? ApaEightBallEngine.recordCombinedTurn(
@@ -161,7 +198,7 @@ public final class MatchScoringService {
 
   /** Advances turn in non-TPA matches, auto-incrementing innings when Player 2 ends their turn. */
   public MatchRecord advanceTurn() throws IOException {
-    MatchRecord active = requireActive();
+    MatchRecord active = requireReadyForRackScoring();
     int nextInnings = active.activePlayer() == 2 ? active.inningCount() + 1 : active.inningCount();
     int nextActive = active.activePlayer() == 1 ? 2 : 1;
     MatchRecord next =
@@ -173,7 +210,7 @@ public final class MatchScoringService {
 
   /** Increments defensive shot (safety) count for {@code player}. */
   public MatchRecord recordDefense(int player) throws IOException {
-    MatchRecord active = requireActive();
+    MatchRecord active = requireReadyForRackScoring();
     PlayerSlot p1 = player == 1 ? active.playerOne().incrementDefenses() : active.playerOne();
     PlayerSlot p2 = player == 2 ? active.playerTwo().incrementDefenses() : active.playerTwo();
     MatchRecord next =
@@ -184,7 +221,7 @@ public final class MatchScoringService {
 
   /** Consumes one per-rack coaching timeout for {@code player} if remaining. */
   public MatchRecord useTimeout(int player) throws IOException {
-    MatchRecord active = requireActive();
+    MatchRecord active = requireReadyForRackScoring();
     PlayerSlot slot = player == 1 ? active.playerOne() : active.playerTwo();
     int allowed = ApaRaceCharts.timeoutsForSkillLevel(slot.skillLevel());
     if (slot.timeoutsUsedThisRack() >= allowed) {
@@ -259,7 +296,7 @@ public final class MatchScoringService {
     List<MatchRecord> resolved = new ArrayList<>();
     for (MatchRecord m : repository.loadMatchHistory()) {
       MatchRecord live = resolvePlayerNames(m, names);
-      if (matchesFilter(live, filter)) {
+      if (filter == null || filter.matches(live)) {
         resolved.add(live);
       }
     }
@@ -297,34 +334,7 @@ public final class MatchScoringService {
   }
 
   private void archiveLinkedTpa(MatchRecord m) throws IOException {
-    TpaSourceType source =
-        m.discipline() == Discipline.APA_EIGHT_BALL
-            ? TpaSourceType.APA_EIGHT_BALL
-            : TpaSourceType.APA_NINE_BALL;
-    TpaMatchRecord linked =
-        new TpaMatchRecord(
-            "tpa-" + m.id(),
-            m.id(),
-            source,
-            m.discipline().label(),
-            m.tableSize(),
-            m.playerOneProfileId(),
-            m.playerTwoProfileId(),
-            m.playerOneName(),
-            m.playerTwoName(),
-            m.playerOneScore(),
-            m.playerTwoScore(),
-            m.activePlayer(),
-            m.currentRackNumber(),
-            Math.max(1, m.inningCount()),
-            m.tpaInnings(),
-            false,
-            m.endedEarly(),
-            m.completed(),
-            m.notes(),
-            m.sessionDate(),
-            m.startedAt(),
-            clock.instant());
+    TpaMatchRecord linked = TpaMatchRecord.fromLinkedMatch(m, clock.instant());
     List<TpaMatchRecord> history =
         new ArrayList<>(
             repository.loadTpaHistory().stream()
@@ -357,6 +367,14 @@ public final class MatchScoringService {
     return currentState.activeMatch();
   }
 
+  private MatchRecord requireReadyForRackScoring() {
+    MatchRecord active = requireActive();
+    if (active.lagPending()) {
+      throw new IllegalStateException("Select the lag winner before scoring Rack 1");
+    }
+    return active;
+  }
+
   private static MatchRecord resolvePlayerNames(MatchRecord m, Map<String, String> names) {
     String p1 = PlayerProfileService.resolveName(names, m.playerOneProfileId(), m.playerOneName());
     String p2 = PlayerProfileService.resolveName(names, m.playerTwoProfileId(), m.playerTwoName());
@@ -369,32 +387,5 @@ public final class MatchScoringService {
         m.activePlayer(),
         m.inningCount(),
         m.updatedAt());
-  }
-
-  private static boolean matchesFilter(MatchRecord m, MatchFilter f) {
-    if (f == null) {
-      return true;
-    }
-    boolean scopeOk =
-        (f.discipline() == null || m.discipline() == f.discipline())
-            && (f.tableSize() == null || m.tableSize() == f.tableSize());
-    return scopeOk
-        && matchesDateBounds(m.sessionDate(), f.fromDate(), f.toDate())
-        && matchesPlayerQuery(m, f.playerQuery());
-  }
-
-  private static boolean matchesDateBounds(LocalDate date, LocalDate from, LocalDate to) {
-    boolean afterFrom = from == null || !date.isBefore(from);
-    boolean beforeTo = to == null || !date.isAfter(to);
-    return afterFrom && beforeTo;
-  }
-
-  private static boolean matchesPlayerQuery(MatchRecord m, String query) {
-    if (query == null || query.isBlank()) {
-      return true;
-    }
-    String q = query.trim().toLowerCase(Locale.ROOT);
-    return m.playerOneName().toLowerCase(Locale.ROOT).contains(q)
-        || m.playerTwoName().toLowerCase(Locale.ROOT).contains(q);
   }
 }

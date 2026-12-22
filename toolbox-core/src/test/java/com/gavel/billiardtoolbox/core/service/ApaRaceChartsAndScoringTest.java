@@ -149,6 +149,46 @@ class ApaRaceChartsAndScoringTest {
     assertThrows(IllegalStateException.class, () -> nineSvc.promoteNineBallWinnerAndContinue(1));
   }
 
+  @Test
+  void lagPending_resolvesOpeningBreakerAndFirstTurn_andSupportsUndo() throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir);
+    Clock fixed = Clock.fixed(Instant.parse("2026-12-22T15:00:00Z"), ZoneOffset.UTC);
+    MatchScoringService service = new MatchScoringService(repo, fixed);
+
+    MatchRecord started =
+        service.startApaMatch(
+            new MatchSetupRequest(
+                Discipline.APA_EIGHT_BALL,
+                null,
+                TableSize.EIGHT_FOOT,
+                null,
+                null,
+                "Alice",
+                "Bob",
+                4,
+                4,
+                null,
+                null,
+                0,
+                false,
+                TODAY,
+                ""));
+    assertTrue(started.lagPending());
+    assertEquals(0, started.lagWinnerPlayer());
+    assertThrows(IllegalStateException.class, () -> service.recordRackOutcome(1, false, ""));
+
+    MatchRecord afterLag = service.resolveLagWinner(2);
+    assertFalse(afterLag.lagPending());
+    assertEquals(2, afterLag.lagWinnerPlayer());
+    assertEquals(2, afterLag.breakerPlayer());
+    assertEquals(2, afterLag.activePlayer());
+    assertTrue(MatchSummaryFormatter.formatMatchSummary(afterLag).contains("Lag Winner: Bob"));
+
+    MatchRecord reverted = service.undoLastAction();
+    assertTrue(reverted.lagPending());
+    assertEquals(0, reverted.lagWinnerPlayer());
+  }
+
   private static MatchSetupRequest setup(Discipline disc, int sl1, int sl2) {
     return new MatchSetupRequest(
         disc,

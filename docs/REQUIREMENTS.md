@@ -32,7 +32,7 @@
 - Select **Player 1** and **Player 2** from **Saved Player Profiles** (1-tap preset with default 8-Ball/9-Ball `SL` and primary "Me" profile so names stay consistent across history and Career TPA) or enter names manually (with quick swap).
 - Optionally tag **Table Size** (`7ft Bar Box`, `8ft`, `9ft Regulation`, default configurable in Settings) so Matches, TPA, and Break stats can be compared by table size.
 - Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an inline **APA Race & `20-0` Lookup** button.
-- Track opening / current rack breaker (**Winner Breaks** across subsequent racks in APA 8-Ball and 9-Ball).
+- **Lag for Break & Winner Breaks:** For **APA 8-Ball** and **APA 9-Ball** practice matches, the match usually starts by **lagging the ball** (both players lag toward the head rail; whoever gets closest to the rail wins the lag and goes/breaks first in Rack 1). Support recording the lag winner either directly in Match Setup (`Player 1` / `Player 2`) or via an on-screen **Lag for First Break** prompt at the table before Rack 1 starts (undoable via Undo), then automatically track **Winner Breaks** across subsequent racks.
 
 #### APA 8-Ball Scoring
 - Rack-by-rack scoreboard tracking games won vs each player's race target.

@@ -116,6 +116,10 @@ public final class MatchSummaryFormatter {
   }
 
   private static void appendMatchStats(StringBuilder sb, MatchRecord m) {
+    if (m.lagWinnerPlayer() > 0) {
+      String lagName = m.lagWinnerPlayer() == 1 ? m.playerOneName() : m.playerTwoName();
+      sb.append("Lag Winner: ").append(lagName).append(" (Breaks 1st)\n");
+    }
     if (m.discipline() == Discipline.APA_NINE_BALL && m.completed()) {
       sb.append("20-0 Points: ")
           .append(m.playerOneMatchPoints())

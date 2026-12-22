@@ -204,6 +204,48 @@ public class MainActivityTest {
     assertNotNull(findTextContaining(editDecor, "APA 9-Ball SL (1-9)"));
   }
 
+  @Test
+  public void pendingLagMatch_showsLagWinnerPromptAndStartsFirstRackOnSelection() throws Exception {
+    MainActivity activity =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
+    BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
+    app.matchService()
+        .startApaMatch(
+            new MatchSetupRequest(
+                Discipline.APA_NINE_BALL,
+                null,
+                TableSize.SEVEN_FOOT,
+                null,
+                null,
+                "Taylor",
+                "Sam",
+                4,
+                4,
+                null,
+                null,
+                0,
+                false,
+                LocalDate.of(2026, 12, 22),
+                ""));
+
+    BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
+    nav.setSelectedItemId(R.id.nav_scorekeeper);
+    FrameLayout container = activity.findViewById(R.id.tab_container);
+
+    assertNotNull(findTextContaining(container, "Lag for First Break"));
+    Button samLagBtn = findButtonByText(container, "Sam Won Lag (Breaks 1st)");
+    assertNotNull(samLagBtn);
+    samLagBtn.performClick();
+
+    MatchRecord active = app.matchService().getActiveMatch();
+    assertFalse(active.lagPending());
+    assertEquals(2, active.lagWinnerPlayer());
+    assertEquals(2, active.breakerPlayer());
+    assertEquals(2, active.activePlayer());
+    assertNotNull(findTextContaining(container, "Rack 1 Balls"));
+    assertNotNull(findTextContaining(container, "Breaker: Sam"));
+  }
+
   private static Button findButtonByText(View view, String label) {
     if (view instanceof Button btn && label.equals(btn.getText().toString())) {
       return btn;

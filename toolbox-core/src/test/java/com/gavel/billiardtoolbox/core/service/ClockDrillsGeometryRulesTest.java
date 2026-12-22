@@ -99,6 +99,7 @@ class ClockDrillsGeometryRulesTest {
     RulesCatalog rules = new RulesCatalog();
     List<RuleEntry> hit = rules.search(RuleTopic.APA_NINE_BALL, "spot");
     assertFalse(hit.isEmpty());
+    assertFalse(rules.search(RuleTopic.SCORING_AND_TIMEOUTS, "closest").isEmpty());
     assertEquals(4.0, GeometryCalculatorService.calculatePlusTwoRailAim(4.0, 2.0));
   }
 

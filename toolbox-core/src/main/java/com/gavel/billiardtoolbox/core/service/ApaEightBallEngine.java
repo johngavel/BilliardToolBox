@@ -19,7 +19,6 @@ import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /** Pure stateless rules engine for individual practice matches under APA 8-Ball scoring. */
 public final class ApaEightBallEngine {
@@ -47,30 +46,7 @@ public final class ApaEightBallEngine {
     PlayerSlot p2 =
         new PlayerSlot(
             request.playerTwoProfileId(), request.playerTwoName(), sl2, target2, 0, 0, 0, 0, 0, 0);
-    return new MatchRecord(
-        UUID.randomUUID().toString(),
-        Discipline.APA_EIGHT_BALL,
-        null,
-        request.tableSize(),
-        p1,
-        p2,
-        request.startingBreakerPlayer(),
-        request.startingBreakerPlayer(),
-        1,
-        0,
-        null,
-        List.of(),
-        List.of(),
-        request.tpaEnabled(),
-        List.of(),
-        0L,
-        false,
-        false,
-        0,
-        request.notes(),
-        request.sessionDate(),
-        now,
-        now);
+    return request.toInitialRecord(p1, p2, null, now);
   }
 
   /**
@@ -105,6 +81,8 @@ public final class ApaEightBallEngine {
         nextP2,
         winner,
         winner,
+        match.lagWinnerPlayer(),
+        match.lagPending(),
         nextRack,
         match.inningCount(),
         null,
@@ -156,6 +134,8 @@ public final class ApaEightBallEngine {
             nextP2,
             nextActive,
             match.breakerPlayer(),
+            match.lagWinnerPlayer(),
+            match.lagPending(),
             match.currentRackNumber(),
             nextInnings,
             null,

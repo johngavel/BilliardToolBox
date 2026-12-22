@@ -20,6 +20,8 @@ public record MatchRecord(
     PlayerSlot playerTwo,
     int activePlayer,
     int breakerPlayer,
+    int lagWinnerPlayer,
+    boolean lagPending,
     int currentRackNumber,
     int inningCount,
     NineBallRackState nineBallRackState,
@@ -44,6 +46,7 @@ public record MatchRecord(
     playerTwo = Objects.requireNonNull(playerTwo, "playerTwo");
     activePlayer = ValidationUtils.requirePlayerNumber(activePlayer, "activePlayer");
     breakerPlayer = ValidationUtils.requirePlayerNumber(breakerPlayer, "breakerPlayer");
+    lagWinnerPlayer = ValidationUtils.requireRange(lagWinnerPlayer, 0, 2, "lagWinnerPlayer");
     currentRackNumber = ValidationUtils.requirePositive(currentRackNumber, "currentRackNumber");
     inningCount = ValidationUtils.requireNonNegative(inningCount, "inningCount");
     winnerPlayer = ValidationUtils.requireRange(winnerPlayer, 0, 2, "winnerPlayer");
@@ -157,6 +160,43 @@ public record MatchRecord(
   }
 
   /**
+   * Resolves the opening lag winner (`1` or `2`), setting who breaks and shoots first in Rack 1.
+   *
+   * @param winner player closest to the head rail (`1` or `2`)
+   * @param now timestamp
+   * @return updated match ready for Rack 1
+   */
+  public MatchRecord withLagWinner(int winner, Instant now) {
+    int chosen = ValidationUtils.requirePlayerNumber(winner, "winner");
+    return new MatchRecord(
+        id,
+        discipline,
+        ghostBallCount,
+        tableSize,
+        playerOne,
+        playerTwo,
+        chosen,
+        chosen,
+        chosen,
+        false,
+        currentRackNumber,
+        inningCount,
+        nineBallRackState,
+        rackHistory,
+        stepUpMilestones,
+        tpaEnabled,
+        tpaInnings,
+        elapsedMillis,
+        completed,
+        endedEarly,
+        winnerPlayer,
+        notes,
+        sessionDate,
+        startedAt,
+        now);
+  }
+
+  /**
    * Returns a copy with updated player slots, active turn, and timestamp.
    *
    * @param nextP1 updated Player 1 slot
@@ -177,6 +217,8 @@ public record MatchRecord(
         nextP2,
         nextActive,
         breakerPlayer,
+        lagWinnerPlayer,
+        lagPending,
         currentRackNumber,
         nextInnings,
         nineBallRackState,
@@ -213,6 +255,8 @@ public record MatchRecord(
         playerTwo,
         activePlayer,
         breakerPlayer,
+        lagWinnerPlayer,
+        lagPending,
         currentRackNumber,
         inningCount,
         nineBallRackState,
@@ -250,6 +294,8 @@ public record MatchRecord(
         nextP2,
         activePlayer,
         breakerPlayer,
+        lagWinnerPlayer,
+        lagPending,
         currentRackNumber,
         inningCount,
         nineBallRackState,
@@ -288,6 +334,8 @@ public record MatchRecord(
         playerTwo,
         activePlayer,
         breakerPlayer,
+        lagWinnerPlayer,
+        lagPending,
         currentRackNumber,
         inningCount,
         nineBallRackState,

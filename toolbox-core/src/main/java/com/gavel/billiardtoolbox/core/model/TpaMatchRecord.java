@@ -64,4 +64,41 @@ public record TpaMatchRecord(
     startedAt = Objects.requireNonNull(startedAt, "startedAt");
     updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
   }
+
+  /**
+   * Builds a linked {@link TpaMatchRecord} snapshot from a combined APA 8-Ball or 9-Ball match.
+   *
+   * @param match source APA match
+   * @param now archive timestamp
+   * @return linked TPA log record
+   */
+  public static TpaMatchRecord fromLinkedMatch(MatchRecord match, Instant now) {
+    TpaSourceType source =
+        match.discipline() == Discipline.APA_EIGHT_BALL
+            ? TpaSourceType.APA_EIGHT_BALL
+            : TpaSourceType.APA_NINE_BALL;
+    return new TpaMatchRecord(
+        "tpa-" + match.id(),
+        match.id(),
+        source,
+        match.discipline().label(),
+        match.tableSize(),
+        match.playerOneProfileId(),
+        match.playerTwoProfileId(),
+        match.playerOneName(),
+        match.playerTwoName(),
+        match.playerOneScore(),
+        match.playerTwoScore(),
+        match.activePlayer(),
+        match.currentRackNumber(),
+        Math.max(1, match.inningCount()),
+        match.tpaInnings(),
+        false,
+        match.endedEarly(),
+        match.completed(),
+        match.notes(),
+        match.sessionDate(),
+        match.startedAt(),
+        now);
+  }
 }
