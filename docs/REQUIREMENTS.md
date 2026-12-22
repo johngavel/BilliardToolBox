@@ -29,8 +29,9 @@
 
 #### Match Setup
 - Select discipline: **APA 8-Ball**, **APA 9-Ball**, or **Play the Ghost** (`6-Ball`, `8-Ball`, `9-Ball`, or `10-Ball` Ghost solo mode).
-- Enter **Player 1** and **Player 2** names (with quick swap / recent names, plus optional self-practice/ghost labels).
-- Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets.
+- Select **Player 1** and **Player 2** from **Saved Player Profiles** (1-tap preset with default 8-Ball/9-Ball `SL` and primary "Me" profile so names stay consistent across history and Career TPA) or enter names manually (with quick swap).
+- Optionally tag **Table Size** (`7ft Bar Box`, `8ft`, `9ft Regulation`, default configurable in Settings) so Matches, TPA, and Break stats can be compared by table size.
+- Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets and an inline **APA Race & `20-0` Lookup** button.
 - Track opening / current rack breaker.
 
 #### APA 8-Ball Scoring
@@ -65,8 +66,8 @@
 
 #### Practice Match History
 - **Full History Retention & Archival:** Automatically save every completed practice match (with zero truncation of older games) to local **Match History** (`Context.getFilesDir()/billiardtoolbox/`), and allow ending/saving an unfinished practice session early (clearly marked as ended early vs completed).
-- **Recorded Details:** Store user-editable **Session Date** (defaults to today; editable for backdated matches), timestamp, discipline (`APA 8-Ball` or `APA 9-Ball`), Player 1 & 2 names and Skill Levels (`SL`), final score vs target, APA 9-Ball `20-0` point split and `StepUpMilestone` checkpoints, total innings, defensive shots, Break & Runs, `8OB`/`9OS` counts, elapsed match duration, linked TPA stats (when enabled), and optional short session notes (`≤ 500` characters).
-- **Browse, Filter & Review:** View the full history of saved games newest-first by Session Date, edit Session Date or notes if needed, filter by **Discipline** (`All`, `APA 8-Ball`, `APA 9-Ball`), **Player Name**, or **Date Range**, open a match detail summary (including summary stats across filtered games such as record, win %, average innings/points, and TPA when recorded), and delete entries only on explicit user confirmation.
+- **Recorded Details:** Store user-editable **Session Date** (defaults to today; editable for backdated matches), timestamp, optional **Table Size** (`7ft` / `8ft` / `9ft`), discipline (`APA 8-Ball` or `APA 9-Ball`), Player 1 & 2 names and Skill Levels (`SL`), final score vs target, APA 9-Ball `20-0` point split and `StepUpMilestone` checkpoints, total innings, defensive shots, Break & Runs, `8OB`/`9OS` counts, elapsed match duration, linked TPA stats (when enabled), and optional short session notes (`≤ 500` characters).
+- **Browse, Filter & Review:** View the full history of saved games newest-first by Session Date, edit Session Date or notes if needed, filter by **Discipline** (`All`, `APA 8-Ball`, `APA 9-Ball`, `Play the Ghost`), **Table Size** (`All`, `7ft`, `8ft`, `9ft`), **Player Name**, or **Date Range**, open a match detail summary (including summary stats across filtered games and a **Copy / Share Summary** button generating a clean text recap), and delete entries only on explicit user confirmation.
 - **Local Export:** Export Match History to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 
 ### 2.2 Shot Clock, Timeout & Match Timer
@@ -96,7 +97,7 @@
   formatted to three decimal places (e.g., `.776`), computed live across every inning over the life of a match.
 - **Session Setup & Modes (Standalone or Linked):**
   - Remains available as a **separate standalone TPA tool** in the **TPA** tab (for solo 1-player practice, 2-player matches without APA scoring, or transcribing paper scoresheets) alongside the optional **Combined APA 8-Ball / 9-Ball + TPA** modes inside the Scorekeeper.
-  - Support **1-Player Solo Practice** and **2-Player Head-to-Head** TPA match tracking (optional discipline label `8-Ball` / `9-Ball` / `General`, Player 1 & 2 names, user-editable **Session Date** defaulting to today, optional starting breaker, and match notes `≤ 500` characters).
+  - Support **1-Player Solo Practice** and **2-Player Head-to-Head** TPA match tracking (optional discipline label `8-Ball` / `9-Ball` / `General`, **Table Size** `7ft` / `8ft` / `9ft`, **Saved Player Profiles** quick-pick or manual Player 1 & 2 names, user-editable **Session Date** defaulting to today, optional starting breaker, and match notes `≤ 500` characters).
   - Track inning-by-inning frames with **Undo Last Turn** (up to 50 undo entries) and atomic active-session persistence so matches survive screen rotation and app switching.
 - **Inning / Turn Notation (`AS-inst.pdf`):**
   - Record per-turn **Break Balls Pocketed** (`top-left` break count), **Legal Run Balls Credited**, and **Rack Won** marker (incrementing match rack score).
@@ -116,9 +117,9 @@
   - Display live **Balls Pocketed**, each of the **5 Error Category Counts** (`Miss`, `Break`, `Kick`, `Safety`, `Position`), **Total Errors**, live **TPA**, rack-by-rack score, and scrollable inning-by-inning scoresheet log (`2 4 | P`, `7Mn`, `3Sx`, etc.).
 - **TPA Match History & Trends:**
   - **Automatic & Early Save:** Automatically archive completed TPA matches locally (`Context.getFilesDir()/billiardtoolbox/`), and allow saving unfinished sessions early (marked as ended early vs completed).
-  - **History, Lifetime TPA & Trends:** Retain the full local history of all standalone TPA sessions alongside combined **APA 8-Ball + TPA** and **APA 9-Ball + TPA** matches newest-first by Session Date (tagged cleanly by source so cumulative TPA aggregates all matches once without duplicate entries). Edit Session Date or notes on saved entries (so transcribed paper scoresheets preserve their actual match date), filter by **Player Name**, **Source / Discipline** (`All`, `Standalone TPA`, `APA 8-Ball + TPA`, `APA 9-Ball + TPA`), and **Date Range** (`All Time`, `Last 30/90 Days`, `This Year`, or custom range), view **Career / Cumulative TPA Across Filtered History** (`sum(Balls Pocketed) / (sum(Balls Pocketed) + sum(Errors))`), cumulative 5-error totals, and match-by-match TPA progression over time, delete entries only on confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
+  - **History, Lifetime TPA & Trends:** Retain the full local history of all standalone TPA sessions alongside combined **APA 8-Ball + TPA** and **APA 9-Ball + TPA** matches newest-first by Session Date (tagged cleanly by source so cumulative TPA aggregates all matches once without duplicate entries). Edit Session Date or notes on saved entries (so transcribed paper scoresheets preserve their actual match date), filter by **Player Name**, **Source / Discipline** (`All`, `Standalone TPA`, `APA 8-Ball + TPA`, `APA 9-Ball + TPA`), **Table Size** (`All`, `7ft`, `8ft`, `9ft`), and **Date Range** (`All Time`, `Last 30/90 Days`, `This Year`, or custom range), view **Career / Cumulative TPA Across Filtered History** (`sum(Balls Pocketed) / (sum(Balls Pocketed) + sum(Errors))`), cumulative 5-error totals, and match-by-match TPA progression over time, use **Copy / Share Summary** to export a formatted match recap, delete entries only on confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 - **Practice Analytics & Equalizer Trends Dashboard:**
-  - Aggregates full **Match History**, **TPA History**, and **Break Performance Logs** (filterable by **Player Name**, **Discipline**, and **Date Range**) into personal benchmarks:
+  - Aggregates full **Match History**, **TPA History**, and **Break Performance Logs** (filterable by **Player Name**, **Discipline**, **Table Size** `7ft` / `8ft` / `9ft`, and **Date Range**) into personal benchmarks:
     - **APA 8-Ball Metrics:** **Average Innings per Rack**, **Win %**, **Defensive Shots / Match**, **Break & Runs**, and **8OB** totals.
     - **APA 9-Ball Metrics:** **Points per Inning (PPI)**, **Win %**, **Average Margin / Match Points**, **Defensive Shots / Match**, **Break & Runs**, and **9OS** totals.
     - **Solo & Break Metrics:** **Ghost Run-Out %**, **Break Wet %**, **Center-Park %**, and **Break Scratch %**.
@@ -130,11 +131,14 @@
     - **APA 8-Ball:** Open vs Closed table after the break, 8-on-the-Break, Early 8 / Scratch on 8 losses, legal hit & rail requirement, ball-in-hand fouls, timeouts (`2` for `SL 2–3`, `1` for `SL 4–7`).
     - **APA 9-Ball:** Lowest-numbered ball first, push-out (if applicable / APA note: APA 9-Ball has *no* push-out rule — clarify APA vs BCA/WPA distinction cleanly!), 9-on-the-Snap wins, spotting the 9-ball on a foul, ball-in-hand fouls, dead balls vs made balls, point targets (`SL 1–9`), timeouts (`2` for `SL 1–3`, `1` for `SL 4–9`).
     - **General / Scoring, Fouls & TPA:** Rack setup, double-hit / frozen ball rules, jump/masse cue rules, safety/defensive shot logging, coaching etiquette, and Accu-Stats `M/K/S/P/N/n/x/p/q` + 5-error definitions.
-- **Navigation & Search:**
+- **Navigation, Search & Interactive APA Race / `20-0` Charts:**
   - Filter by category (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`) and instant keyword search offline.
+  - Open an **Interactive APA Race & `20-0` Lookup Card** showing the full APA 8-Ball `SL 2–7 × SL 2–7` race chart and APA 9-Ball `SL 1–9` `20-0` point split thresholds interactively.
 
 ### 2.6 General App Capabilities
-- **Custom Session Dates Across All History Tools:** Match History, Drill Session History, and TPA Match History all default **Session Date** to Today (`LocalDate`) while allowing users to input or pick a custom date (at creation, save, or later edit in history) and sorting history newest-first by Session Date.
+- **Saved Player Profiles:** Create, edit, and delete local player profiles (`Name`, default 8-Ball `SL`, default 9-Ball `SL`, `isPrimaryUser`) for 1-tap setup and consistent spelling across history and Career TPA.
+- **One-Tap Summary Share:** Copy or share a formatted plain-text recap of any finished Match, Play-the-Ghost, or TPA session from history detail views.
+- **Custom Session Dates Across All History Tools:** Match History, Drill Session History, Break Logs, and TPA Match History all default **Session Date** to Today (`LocalDate`) while allowing users to input or pick a custom date (at creation, save, or later edit in history) and sorting history newest-first by Session Date.
 - **Help / About:** Displays app name (`Billiard ToolBox`), version + build number (`v<version>+<buildNumber>`), copyright & MIT license, GitHub repository link, open-source license notices, quick-help tips, and rotating diagnostic log viewer/share (`logs/billiardtoolbox.log`).
 - **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, **Full Local Backup & Restore** (export a single timestamped `.json` archive bundle of all local stores — Match History, TPA History, Drills & Sessions, Break Logs, and Settings — via SAF, and restore with schema validation either replacing existing data or merging without duplicates by ID), and local clear-data controls.
 

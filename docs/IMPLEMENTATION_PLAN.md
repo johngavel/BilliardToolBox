@@ -68,7 +68,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 **Goal:** Implement 100% of business logic and local JSON persistence in pure Java 17 with full unit test coverage.
 
    - **Models & Validation (`com.gavel.billiardtoolbox.core.model`):**
-     - `ToolboxConstants`, `ValidationUtils`, `Discipline` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `PLAY_THE_GHOST`), `ApaRaceCharts`, `MatchRecord`, `MatchAction`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `ShotClockAlertLevel`, `Drill`, `DrillSession`, `RuleTopic`, `RuleEntry`, `AppSettings`.
+     - `ToolboxConstants`, `ValidationUtils`, `Discipline` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `PLAY_THE_GHOST`), `TableSize` (`SEVEN_FOOT`, `EIGHT_FOOT`, `NINE_FOOT`), `PlayerProfile`, `ApaRaceCharts`, `MatchRecord`, `MatchAction`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `ShotClockAlertLevel`, `Drill`, `DrillSession`, `RuleTopic`, `RuleEntry`, `AppSettings`.
 2. **Local Storage & Seed Data (`com.gavel.billiardtoolbox.core.storage`):**
    - `SchemaEnvelope<T>` (`schemaVersion = 1`) + `SchemaVersionException`, Gson adapters for `Instant`/`LocalDate`.
    - `JsonStore` (atomic `*.tmp` + `.bak` recovery, UTF-8 pretty-printed JSON).
@@ -76,7 +76,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 3. **Core Services (`com.gavel.billiardtoolbox.core.service`, with Javadoc & `Clock` injection):**
    - `MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine` (official APA 8-Ball `SL 2–7` race matrix, APA 9-Ball `SL 1–9` targets & `20-0` match-point conversion, Play-the-Ghost `6/8/9/10`-Ball solo mode, integrated `TpaCalculatorEngine` turn tracking on 8/9-Ball, optional 9-Ball winner `+1 SL` step-up & continue flow with milestone history, 9-ball rack `1–8` + `9` = `10` pt dead-ball audit, innings, defensive shots, timeouts, B&R / 8OB / 9OS, 50-entry undo stack, full match persistence & history).
    - `TpaCalculatorEngine` & `PracticeAnalyticsService` (Accu-Stats TPA formula & 5-error engine per `docs/AS-inst.pdf`, unit-tested against `.776` / `.563`, plus Equalizer trend metrics across full Match, TPA, Ghost, and Break histories).
-   - `GeometryCalculatorService`, `BreakLogService` & `BackupRestoreService` (Corner-5 / Mirror / Plus-2 & cut-angle calculators, break performance stats, and full local `.json` backup/restore with Replace or Merge-by-ID modes).
+   - `GeometryCalculatorService`, `BreakLogService`, `BackupRestoreService` & `MatchSummaryFormatter` (Corner-5 / Mirror / Plus-2 & cut-angle calculators, break performance stats, full local `.json` backup/restore with Replace or Merge-by-ID modes, and formatted Match/TPA summary text sharing).
    - `ShotClockStateMachine` (deterministic countdown, pause/resume, `Warning`/`Critical`/`Expired` thresholds, per-rack Extension accounting).
    - `DrillStatsService` & `StatsExporter` (drill CRUD, session logging, hit-rate & personal-best aggregation, RFC 4180 CSV & JSON export).
    - `RulesCatalog` (offline category filtering + keyword search across APA 8-Ball, APA 9-Ball, Fouls & BIH, Scoring/Timeouts, and TPA Reference).
@@ -93,12 +93,12 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 2. **Timer & Hardware Feedback (`com.gavel.billiardtoolbox.android.service`):**
    - `TimerController` driving live UI countdown ticks, ToneGenerator/sound cues, `Vibrator` pulse alerts, and optional `FLAG_KEEP_SCREEN_ON`.
 3. **Primary Views & Dialogs (`com.gavel.billiardtoolbox.android.ui`):**
-   - **Scorekeeper Screen:** Large player scorecards with Skill Level (`SL`) targets, **Play-the-Ghost** solo mode (`6/8/9/10`-Ball), optional combined TPA turn bar & quick break tag, breaker/turn indicator, interactive 9-ball rack grid (Made P1 / Made P2 / Dead) or 8-ball rack controls (`Rack Won`, `B&R`, `8OB`), `+Inning`, `+Safety`, `Timeout`, `Undo`, compact Shot/Timeout clock strip, New Match setup, and full Match History.
+   - **Scorekeeper Screen:** Large player scorecards with **Saved Player Profile** quick-pick, **Table Size** (`7ft/8ft/9ft`) tag, Skill Level (`SL`) targets with **Interactive APA Race & `20-0` Lookup**, **Play-the-Ghost** solo mode (`6/8/9/10`-Ball), optional combined TPA turn bar & quick break tag, breaker/turn indicator, interactive 9-ball rack grid (Made P1 / Made P2 / Dead) or 8-ball rack controls (`Rack Won`, `B&R`, `8OB`), `+Inning`, `+Safety`, `Timeout`, `Undo`, compact Shot/Timeout clock strip, New Match setup, **Copy / Share Summary**, and full Match History.
    - **Shot Clock Screen:** Full-screen high-contrast countdown (`NORMAL` / `10s Amber` / `5s Red` / `EXPIRED`), `Start/Pause`, `Reset`, `60s Timeout` mode, `+Extension`, and preset pills (`20s`, `30s`, `45s`, `60s`).
-   - **TPA & Analytics Screen:** Inning-by-inning Accu-Stats entry (`Break Balls`, `Run Balls`, `M/K/S/Won`, `P/N`, `n/x/p/q`, Kick-In), live 5-error & 3-decimal TPA card, scoresheet table, Undo, **Practice Analytics / Equalizer Trends Dashboard**, and full TPA History (filters + SAF export).
+   - **TPA & Analytics Screen:** Inning-by-inning Accu-Stats entry (`Break Balls`, `Run Balls`, `M/K/S/Won`, `P/N`, `n/x/p/q`, Kick-In), live 5-error & 3-decimal TPA card, scoresheet table, Undo, **Practice Analytics / Equalizer Trends Dashboard** (filterable by Player, Discipline, Table Size `7ft/8ft/9ft`, Date Range), **Copy / Share Summary**, and full TPA History (filters + SAF export).
    - **Drills & Lab Screen:** Drill list + custom drill editor, interactive hit/miss/high-run session logger, **Break Performance Log** (standalone break stats), **Diamond System & Cut-Angle Calculator**, and SAF CSV/JSON export.
-   - **Rules Quick Reference Screen:** Discipline filter chips, live search bar, and expandable rule/foul cards.
-   - **Settings & Help / About:** Theme selector (`Light/Dark/System`), Wake Lock, sound/haptics, shot-clock defaults, **Full Local Backup & Restore (SAF `.json`)**, `v<appVersion>+<buildNumber>`, MIT License, open-source notices, and Diagnostic Log viewer/share.
+   - **Rules Quick Reference Screen:** Discipline filter chips, **Interactive APA Race & `20-0` Lookup Card**, live search bar, and expandable rule/foul cards.
+   - **Settings & Help / About:** Theme selector (`Light/Dark/System`), **Saved Player Profiles** manager, default **Table Size**, Wake Lock, sound/haptics, shot-clock defaults, **Full Local Backup & Restore (SAF `.json`)**, `v<appVersion>+<buildNumber>`, MIT License, open-source notices, and Diagnostic Log viewer/share.
 4. **Testing Gate:** Robolectric SDK 34 UI/storage tests and `:android-app:lint` clean in `./ci.sh` and `.github/workflows/ci.yml`.
 
 ---

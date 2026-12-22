@@ -47,8 +47,9 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 - [ ] **Custom Drill & Analytics:** Create a custom drill, log 2 sessions, confirm success % and personal best update accurately, then delete custom drill with confirmation.
 - [ ] **CSV / JSON Export & Full Backup Restore:** Export drill sessions via SAF, then in **Settings** export a **Full Backup (`.json`)**, clear local storage (or delete test items), and **Restore Backup** (verifying both Replace and Merge-by-ID preserve full Match, TPA, Break, and Drill histories cleanly).
 
-### 3.5 Rules & Foul Quick Reference
-- [ ] **Filter & Search:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`), search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
+### 3.5 Rules & Foul Quick Reference, Player Profiles & Share
+- [ ] **Filter, Search & Interactive APA Lookup:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`), test the **Interactive APA Race & `20-0` Lookup Card**, search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
+- [ ] **Player Profiles, Table Size Filters & Text Summary Share:** Create/select **Saved Player Profiles** (`7ft/8ft/9ft` table tags), filter **Analytics / Match History** by Table Size and Player, and tap **Copy / Share Summary** on finished Match and TPA history cards to verify clean formatted text output.
 
 ---
 
