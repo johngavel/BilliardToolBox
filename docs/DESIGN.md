@@ -240,6 +240,6 @@ Context.getFilesDir()/billiardtoolbox/
 
 ## 5. Build, Tooling & CI/CD
 
-- **JDK & Build:** OpenJDK 17, Gradle Wrapper (`9.6.0`), **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`10.20.2`), **PMD** (`7.8.0`), **SpotBugs** (`6.5.15`), **Gradle Versions Plugin**, **ArchUnit** (`1.3.0`), **AGP** (`9.5.3`, `minSdk 26`, `targetSdk 34`), **Robolectric** (`4.14.1`).
+- **JDK & Build:** OpenJDK 17, Gradle Wrapper (`9.6.0`), **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`10.20.2`), **PMD** (`7.8.0`), **SpotBugs** (`6.5.15`), **Gradle Versions Plugin**, **ArchUnit** (`1.5.1`), **AGP** (`9.5.3`, `minSdk 26`, `targetSdk 34`), **Robolectric** (`4.14.1`).
 - **Local CI/CD (`./ci.sh`) & `./update-deps.sh`:** Runs `codespell`, MIT header checks, Spotless, Checkstyle, PMD, SpotBugs, `:android-app:lint`, JUnit 5 + Robolectric tests, and builds signed `dist/billiardtoolbox-android.apk`.
 - **GitHub Actions:** `.github/workflows/ci.yml` mirrors `./ci.sh` on every `push` to `main`; `.github/workflows/release.yml` builds and attaches signed `billiardtoolbox-android.apk` on `v*` tags.
