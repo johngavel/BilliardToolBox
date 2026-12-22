@@ -142,6 +142,7 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | :--- | :--- | :--- |
 | `id` | `String` (UUID) | Primary key |
 | `discipline` | `Discipline` | `APA_EIGHT_BALL`, `APA_NINE_BALL`, or `PLAY_THE_GHOST` |
+| `ghostBallCount` | `Integer` (nullable) | `6`, `8`, `9`, or `10` when `discipline == PLAY_THE_GHOST`; `null` for APA matches |
 | `tableSize` | `TableSize` | Nullable (`SEVEN_FOOT`, `EIGHT_FOOT`, `NINE_FOOT`) |
 | `playerOneProfileId` / `playerTwoProfileId` | `String` (nullable UUID) | Links to `players.json` so profile renames propagate dynamically across history |
 | `playerOneName` / `playerTwoName` | `String` | Non-blank fallback snapshot, trimmed, ≤ 80 chars |
@@ -149,7 +150,7 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | `playerOneTarget` / `playerTwoTarget` | `int` | Racks to win (8-Ball) or target ball points (9-Ball); editable for casual overrides |
 | `playerOneScore` / `playerTwoScore` | `int` | Current racks won (8-Ball) or ball points (9-Ball) |
 | `playerOneMatchPoints` / `playerTwoMatchPoints` | `int` | Calculated `20-0` match points on APA 9-Ball completion (`0` for 8-Ball rack-score-only matches) |
-| `activePlayer` / `breakerPlayer` | `int` (`1` or `2`) | Current turn & rack breaker |
+| `activePlayer` / `breakerPlayer` | `int` (`1` or `2`) | Current turn & rack breaker (follows **Winner Breaks** across subsequent racks in APA 8-Ball/9-Ball) |
 | `currentRackNumber` | `int` | Starts at `1` |
 | `inningCount` | `int` | Total match innings (or innings per rack summed) |
 | `playerOneDefenses` / `playerTwoDefenses` | `int` | Defensive shots (safeties) recorded |
@@ -190,7 +191,7 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 
 ### 2.5 Accu-Stats TPA Model (`TpaMatchRecord`, `TpaInningEntry`, `TpaCalculatorEngine`)
 Implements the official Accu-Stats scoring rules from `docs/AS-inst.pdf`:
-- **Per-Turn Frame (`TpaInningEntry`):** `inningNumber`, `player` (`1` or `2`), `rackNumber`, `breakBallsMade`, `runBallsCredited`, `rackWon`, `endCategory` (`NONE`, `MISS`, `KICK`, `SAFETY`), `soloSafetySuccessful` (nullable `Boolean` used in 1-Player Solo TPA so `false` = `1` Safety Error and `true` = `0`), `foulCategory` (`NONE`, `POCKET_FOUL`, `NO_HIT_FOUL`), flags (`easierThanSpotShot` `n`, `preplannedSafety` `x`, `pushOut` `p`, `miscue` `q`, `kickInFirstBall`, `kickInMidRun`).
+- **Per-Turn Frame (`TpaInningEntry`):** `inningNumber`, `player` (`1` or `2`), `rackNumber`, `breakBallsMade`, `runBallsCredited`, `rackWon`, `endCategory` (`NONE`, `MISS`, `KICK`, `SAFETY`), `soloSafetySuccessful` (nullable `Boolean` used in 1-Player Solo TPA so `false` = `1` Safety Error and `true` = `0`), `foulCategory` (`NONE`, `POCKET_FOUL`, `NO_HIT_FOUL`), flags (`easierThanSpotShot` `n`, `preplannedSafety` `x`, `pushOut` `p` — shown only in Standalone TPA and hidden in Combined APA modes, `miscue` `q`, `kickInFirstBall`, `kickInMidRun`).
 - **5-Error Engine & Analytics (`TpaCalculatorEngine`, `PracticeAnalyticsService`):** Evaluates a `List<TpaInningEntry>` cleanly from scratch (so Undo and editing never drift) to produce per-player `TpaErrorCounts` (`missErrors` `[1 or 2]`, `breakErrors`, `kickErrors`, `safetyErrors` via next-turn opponent inspection or `soloSafetySuccessful` in solo mode, and stacked `positionErrors` `5a`/`5b` respecting `n`, `x`, and circled kick-in exemptions) and exact `TPA = ballsPocketed / (ballsPocketed + totalErrors)`. `CareerTpaSummary` & `PracticeAnalyticsService` aggregate cumulative TPA (combining Solo + 1v1 + APA 8/9-Ball TPA by default, filterable by source), chronological progression, 5-error category shares, **8-Ball Avg Innings/Rack**, **9-Ball Points/Inning**, **Defenses/Match**, **Ghost Run-Out %**, and **Break Performance (`Wet %`, `Center-Park %`, `Scratch %`)** across any filtered player/source/date range over the full history of play.
 - **Geometry, Export & Backup Services (`GeometryCalculatorService`, `BreakLogService`, `StatsExporter`, `BackupRestoreService`):** Pure-Java **Corner-5 (`0–80`) / Plus-2 / Mirror** bank-and-kick aim computation + **Cut-Angle / Tangent-Line** math; rack-by-rack break performance history (`BreakLogEntry`); flat 1-row-per-session CSV (incl. formatted rack/milestone summaries) + full nested JSON export via SAF; and full schema-validated JSON archive serialization/deserialization (`BackupBundle` supporting **Replace** or **Merge-by-ID** where **newer `updatedAt` wins**).
 - **`TpaMatchRecord`:** `id`, `linkedMatchId` (nullable UUID pointing to a combined `MatchRecord` so Career TPA deduplicates cleanly), `sourceLabel` (`STANDALONE_SOLO`, `STANDALONE_1V1`, `APA_EIGHT_BALL`, `APA_NINE_BALL`), `disciplineLabel`, `tableSize` (`TableSize`), `playerOneProfileId` / `playerTwoProfileId` (nullable UUIDs), `playerOneName`, optional `playerTwoName` (supports solo 1-player or 2-player), `playerOneScore` / `playerTwoScore`, ordered `innings`, `endedEarly`, `completed`, `notes` (`≤ 500` chars), `sessionDate` (`LocalDate`, user-editable, defaults to today), `startedAt` / `updatedAt`.
@@ -211,7 +212,7 @@ Context.getFilesDir()/billiardtoolbox/
 ├── drills.json             # Built-in + custom drills
 ├── drill-sessions.json     # Logged practice sessions
 ├── players.json            # Saved Player Profiles (names + default 8/9-Ball SLs)
-├── app-settings.json       # Theme, wake lock, default table size, shot/timeout clock config
+├── app-settings.json       # Theme, wake lock, default startup tab, default table size, shot/timeout clock config
 └── logs/billiardtoolbox.log  # Rotating diagnostic log (max 1 MB × 3 files)
 ```
 - **Bounds & Full History Retention:** Undo stack capped at **50 entries**; `match-history.json`, `tpa-history.json`, `break-logs.json`, and `drill-sessions.json` retain **full local history without truncation** (only removed on explicit user delete); full JSON backup bundle exported/imported via Android SAF; notes capped at **500 characters**; player/drill names capped at **80 / 120 characters**.

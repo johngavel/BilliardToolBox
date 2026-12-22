@@ -32,6 +32,7 @@ Quick reference for building, testing, signing, and releasing **Billiard ToolBox
 | `CHANGELOG.md` | Release notes for tagged versions |
 | `LICENSE` | MIT License |
 | `dist/` | *(Gitignored)* Packaged signed `billiardtoolbox-android.apk` |
+| `docs/AS-inst.pdf` | Accu-Stats TPA scoresheet instructions & 5-error reference |
 | `docs/REQUIREMENTS.md` | Functional & non-functional requirements |
 | `docs/DESIGN.md` | Architecture, domain model, local storage, UI & CI/CD design |
 | `docs/CODING_STANDARDS.md` | Java, Android, formatting, testing, and security standards |

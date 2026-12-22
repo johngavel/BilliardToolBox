@@ -41,7 +41,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
    keyAlias=billiardtoolbox
    keyPassword=YOUR_KEY_PASSWORD
    ```
-4. Connect GitHub repository `johngavel/BilliardToolBox` and add `BilliardToolBox` to `/home/user/local/bin/repository.sh`.
+4. Connect GitHub repository `johngavel/BilliardToolBox` and add `BilliardToolBox` to `/home/user/local/bin/repository.sh`. *(Completed)*
 
 ---
 
@@ -67,8 +67,8 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 ## Phase 2 — `toolbox-core` (Domain Models, Rules, Timers, Storage & Core Tests)
 **Goal:** Implement 100% of business logic and local JSON persistence in pure Java 17 with full unit test coverage.
 
-   - **Models & Validation (`com.gavel.billiardtoolbox.core.model`):**
-     - `ToolboxConstants`, `ValidationUtils`, `Discipline` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `PLAY_THE_GHOST`), `TableSize` (`SEVEN_FOOT`, `EIGHT_FOOT`, `NINE_FOOT`), `PlayerProfile`, `ApaRaceCharts`, `MatchRecord`, `MatchAction`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `ShotClockAlertLevel`, `Drill`, `DrillSession`, `RuleTopic`, `RuleEntry`, `AppSettings`.
+1. **Models & Validation (`com.gavel.billiardtoolbox.core.model`):**
+   - `ToolboxConstants`, `ValidationUtils`, `Discipline` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `PLAY_THE_GHOST`), `TableSize` (`SEVEN_FOOT`, `EIGHT_FOOT`, `NINE_FOOT`), `PlayerProfile`, `ApaRaceCharts`, `MatchRecord`, `MatchAction`, `RackRecord`, `StepUpMilestone`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `ShotClockAlertLevel`, `Drill`, `DrillSession`, `RuleTopic`, `RuleEntry`, `AppSettings`.
 2. **Local Storage & Seed Data (`com.gavel.billiardtoolbox.core.storage`):**
    - `SchemaEnvelope<T>` (`schemaVersion = 1`) + `SchemaVersionException`, Gson adapters for `Instant`/`LocalDate`.
    - `JsonStore` (atomic `*.tmp` + `.bak` recovery, UTF-8 pretty-printed JSON).
