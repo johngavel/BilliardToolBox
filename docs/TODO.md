@@ -25,9 +25,9 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 
 ## Phase 3 — `android-app` (Java 17 + Android Views)
 - [ ] Configure Material 3 DayNight Light/Dark theme (`@color/accent`), adaptive billiard-ball launcher icons, and billiard-ball vector drawables (`8`-ball, `9`-ball, `1–9` rack balls, and tab icons).
-- [ ] Build **Scorekeeper** tab (APA 8-Ball `SL 2–7` & 9-Ball `SL 1–9`, dead balls, innings, defensive shots, timeouts, Undo stack, Match History).
+- [ ] Build **Scorekeeper** tab (APA 8-Ball `SL 2–7` with optional integrated TPA tracking & APA 9-Ball `SL 1–9` with winner SL step-up milestones, dead balls, innings, defensive shots, timeouts, Undo stack, Match History).
 - [ ] Build **Shot Clock & Match Timer** tab (high-contrast countdown, `60s` timeout mode, `10s`/`5s` cues, Extension, haptic/audio alerts, wake lock).
-- [ ] Build **TPA Tracker** tab (inning-by-inning Accu-Stats notation & 5-error calculator per `AS-inst.pdf`, Undo, TPA match history & trends, SAF CSV/JSON export).
+- [ ] Build **Standalone TPA Tracker** tab (separate inning-by-inning Accu-Stats 1P/2P scorer & 5-error calculator per `AS-inst.pdf`, Undo, unified TPA match history & Career TPA trends, SAF CSV/JSON export).
 - [ ] Build **Drills & Session Stats** tab (built-in 8/9-ball & custom drills, live hit/miss counter, trend stats, SAF CSV/JSON export).
 - [ ] Build **Rules & Foul Quick Reference** tab (offline APA 8-Ball / 9-Ball filters & keyword search).
 - [ ] Build **Settings** and **Help / About** (MIT license, version+build, rotating `logs/billiardtoolbox.log` viewer) + Robolectric SDK 34 test suite.

@@ -31,11 +31,14 @@
   - Enter **Player 1** and **Player 2** names (with quick swap / recent names, plus optional self-practice/ghost labels).
   - Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets.
   - Track opening / current rack breaker.
-- **APA 8-Ball Scoring:**
-  - Rack-by-rack scoreboard tracking games won vs each player's race target.
-  - Track **Innings** (incremented after both players complete a turn), **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` allowed for `SL <= 3`; `1` allowed for `SL >= 4`).
-  - Record special rack outcomes: **Break & Run (B&R)**, **8-on-the-Break (8OB)**, **Early 8-Ball**, and **Scratch on 8-Ball** (with confirmation/clear attribution to the winning player).
-  - Compute APA-style match result summary once a player reaches their rack target.
+  - **APA 8-Ball Scoring:**
+    - Rack-by-rack scoreboard tracking games won vs each player's race target.
+    - Track **Innings** (incremented after both players complete a turn), **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` allowed for `SL <= 3`; `1` allowed for `SL >= 4`).
+    - Record special rack outcomes: **Break & Run (B&R)**, **8-on-the-Break (8OB)**, **Early 8-Ball**, and **Scratch on 8-Ball** (with confirmation/clear attribution to the winning player).
+    - **Optional Combined Accu-Stats TPA Tracking:** Toggle **"Track Accu-Stats TPA"** during APA 8-Ball match setup (or use the standalone **TPA** tab separately). When combined:
+      - Each player turn logs the TPA frame (`Break Balls`, `Run Balls`, and end outcome `Won Rack` / `M` / `K` / `S` + fouls `P` / `N` + modifiers `n` / `x` / `q` / Kick-In), automatically updating **both** the APA 8-Ball scoreboard (`S` Safety increments Defensive Shots, completing both turns increments Innings, and winning the rack updates the APA rack score & `B&R` / `8OB` / `Scratch on 8` / `Early 8`) **and** live 3-decimal **TPA** + 5-error totals side by side.
+      - Saving/archiving the match attaches the TPA breakdown and inning scoresheet to **Practice Match History** and links the result into **TPA History & Career TPA Trends** (tagged as `APA 8-Ball + TPA` vs standalone TPA sessions so Career TPA includes both without double-counting).
+    - Compute APA-style match result summary once a player reaches their rack target.
 - **APA 9-Ball Scoring:**
   - Interactive rack ball tracker (`1–8` = **1 point** each; **9-ball** = **2 points**; **10 points** total per rack).
   - Mark any ball `1–8` as **Dead Ball** (awards `0` points) and `9`-ball dead/spotted cleanly; enforce/audit that `Player 1 rack points + Player 2 rack points + dead ball points == 10` on rack completion.
@@ -77,7 +80,8 @@
 - **Reference Specification:** Implements the Accu-Stats **Total Performance Average (TPA)** scoring and error methodology defined in [AS-inst.pdf](AS-inst.pdf):
   $$\text{TPA} = \frac{\text{Balls Pocketed}}{\text{Balls Pocketed} + \text{Errors}}$$
   formatted to three decimal places (e.g., `.776`), computed live across every inning over the life of a match.
-- **Session Setup & Modes:**
+- **Session Setup & Modes (Standalone or Linked):**
+  - Remains available as a **separate standalone TPA tool** in the **TPA** tab (for solo 1-player practice, 2-player matches without APA scoring, or transcribing paper scoresheets) alongside the optional **Combined APA 8-Ball + TPA** mode inside the Scorekeeper.
   - Support **1-Player Solo Practice** and **2-Player Head-to-Head** TPA match tracking (optional discipline label `8-Ball` / `9-Ball` / `General`, Player 1 & 2 names, user-editable **Session Date** defaulting to today, optional starting breaker, and match notes `≤ 500` characters).
   - Track inning-by-inning frames with **Undo Last Turn** (up to 50 undo entries) and atomic active-session persistence so matches survive screen rotation and app switching.
 - **Inning / Turn Notation (`AS-inst.pdf`):**
@@ -98,7 +102,7 @@
   - Display live **Balls Pocketed**, each of the **5 Error Category Counts** (`Miss`, `Break`, `Kick`, `Safety`, `Position`), **Total Errors**, live **TPA**, rack-by-rack score, and scrollable inning-by-inning scoresheet log (`2 4 | P`, `7Mn`, `3Sx`, etc.).
 - **TPA Match History & Trends:**
   - **Automatic & Early Save:** Automatically archive completed TPA matches locally (`Context.getFilesDir()/billiardtoolbox/`), and allow saving unfinished sessions early (marked as ended early vs completed).
-  - **History, Trends & Export:** Browse past TPA matches newest-first by Session Date, edit Session Date or notes on saved entries (so transcribed paper scoresheets preserve their actual match date), filter by **Player Name** or **Discipline**, view per-player **Career / Cumulative TPA** (`sum(Balls) / (sum(Balls) + sum(Errors))`) and historical error breakdown trends across matches, delete entries with confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
+  - **History, Trends & Export:** Browse both standalone TPA sessions and combined **APA 8-Ball + TPA** matches newest-first by Session Date (tagged cleanly by source so Career TPA aggregates both without duplicate entries), edit Session Date or notes on saved entries (so transcribed paper scoresheets preserve their actual match date), filter by **Player Name** or **Discipline**, view per-player **Career / Cumulative TPA** (`sum(Balls) / (sum(Balls) + sum(Errors))`) and historical error breakdown trends across matches, delete entries with confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 
 ### 2.5 APA-Based Rules & Foul Quick Reference
 - **Offline Rulebook Content:**
