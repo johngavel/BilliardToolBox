@@ -114,7 +114,8 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | `completed` / `endedEarly` | `boolean` | Winner reached target vs manually saved early |
 | `winnerPlayer` | `int` | `1` or `2` (`0` while active or ended early) |
 | `notes` | `String` | Optional short practice session notes (≤ 500 chars) |
-| `startedAt` / `updatedAt` | `Instant` | UTC timestamps |
+| `sessionDate` | `LocalDate` | User-editable session date (`YYYY-MM-DD`, defaults to today; primary history sort key) |
+| `startedAt` / `updatedAt` | `Instant` | UTC audit timestamps |
 
 ### 2.3 `ShotClockConfig` & `ShotClockStateMachine`
 | Field | Type | Notes |
@@ -132,14 +133,14 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 | Entity | Key Fields | Notes |
 | :--- | :--- | :--- |
 | `Drill` | `id`, `name`, `skillArea`, `instructions`, `targetAttempts`, `builtIn`, `updatedAt` | Seeded 8-Ball/9-Ball practice library (`SeedData`); custom drills editable/deletable |
-| `DrillSession` | `id`, `drillId`, `drillNameSnapshot`, `successCount`, `attemptCount`, `highRun`, `notes` (≤ 500 chars), `completedAt` | Tracks historical practice stats and exports to CSV/JSON |
+| `DrillSession` | `id`, `drillId`, `drillNameSnapshot`, `successCount`, `attemptCount`, `highRun`, `notes` (≤ 500 chars), `sessionDate` (`LocalDate`), `completedAt` | Tracks historical practice stats (sorted by `sessionDate` desc) and exports to CSV/JSON |
 | `RuleEntry` | `id`, `topic` (`APA_EIGHT_BALL`, `APA_NINE_BALL`, `FOULS_AND_BIH`, `SCORING_AND_TIMEOUTS`, `TPA_REFERENCE`), `title`, `summary`, `keywords` | Bundled offline APA-based rules, foul reference, and TPA notation guide |
 
 ### 2.5 Accu-Stats TPA Model (`TpaMatchRecord`, `TpaInningEntry`, `TpaCalculatorEngine`)
 Implements the official Accu-Stats scoring rules from `docs/AS-inst.pdf`:
 - **Per-Turn Frame (`TpaInningEntry`):** `inningNumber`, `player` (`1` or `2`), `rackNumber`, `breakBallsMade`, `runBallsCredited`, `rackWon`, `endCategory` (`NONE`, `MISS`, `KICK`, `SAFETY`), `foulCategory` (`NONE`, `POCKET_FOUL`, `NO_HIT_FOUL`), flags (`easierThanSpotShot` `n`, `preplannedSafety` `x`, `pushOut` `p`, `miscue` `q`, `kickInFirstBall`, `kickInMidRun`).
 - **5-Error Engine (`TpaCalculatorEngine`):** Evaluates a `List<TpaInningEntry>` cleanly from scratch (so Undo and editing never drift) to produce per-player `TpaErrorCounts` (`missErrors` `[1 or 2]`, `breakErrors`, `kickErrors`, `safetyErrors` via next-turn opponent inspection, and stacked `positionErrors` `5a`/`5b` respecting `n`, `x`, and circled kick-in exemptions) and exact `TPA = ballsPocketed / (ballsPocketed + totalErrors)`.
-- **`TpaMatchRecord`:** `id`, `disciplineLabel`, `playerOneName`, optional `playerTwoName` (supports solo 1-player or 2-player), `playerOneScore` / `playerTwoScore`, ordered `innings`, `endedEarly`, `completed`, `notes` (`≤ 500` chars), `startedAt` / `updatedAt`.
+- **`TpaMatchRecord`:** `id`, `disciplineLabel`, `playerOneName`, optional `playerTwoName` (supports solo 1-player or 2-player), `playerOneScore` / `playerTwoScore`, ordered `innings`, `endedEarly`, `completed`, `notes` (`≤ 500` chars), `sessionDate` (`LocalDate`, user-editable, defaults to today), `startedAt` / `updatedAt`.
 
 ---
 

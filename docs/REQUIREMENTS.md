@@ -48,8 +48,8 @@
   - **Crash & Rotation Safety:** Persist the active in-progress match atomically after every scoring action so switching apps or rotating the screen never loses state.
 - **Practice Match History:**
   - **Automatic Archival:** Automatically save completed practice matches to local **Match History** (`Context.getFilesDir()/billiardtoolbox/`), and allow ending/saving an unfinished practice session early (clearly marked as ended early vs completed).
-  - **Recorded Details:** Store date/time, discipline (`APA 8-Ball` or `APA 9-Ball`), Player 1 & 2 names and Skill Levels (`SL`), final score vs target, APA 9-Ball `20-0` point split, total innings, defensive shots, Break & Runs, `8OB`/`9OS` counts, elapsed match duration, and optional short session notes (`≤ 500` characters).
-  - **Browse, Filter & Review:** View saved practice matches newest-first, filter by **Discipline** (`All`, `APA 8-Ball`, `APA 9-Ball`) or **Player Name**, open a match detail summary (including summary stats across filtered matches such as win/loss record and average innings/points), and delete entries with confirmation.
+  - **Recorded Details:** Store user-editable **Session Date** (defaults to today; editable for backdated matches), timestamp, discipline (`APA 8-Ball` or `APA 9-Ball`), Player 1 & 2 names and Skill Levels (`SL`), final score vs target, APA 9-Ball `20-0` point split, total innings, defensive shots, Break & Runs, `8OB`/`9OS` counts, elapsed match duration, and optional short session notes (`≤ 500` characters).
+  - **Browse, Filter & Review:** View saved practice matches newest-first by Session Date, edit Session Date or notes if needed, filter by **Discipline** (`All`, `APA 8-Ball`, `APA 9-Ball`) or **Player Name**, open a match detail summary (including summary stats across filtered matches such as win/loss record and average innings/points), and delete entries with confirmation.
   - **Local Export:** Export Match History to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 
 ### 2.2 Shot Clock, Timeout & Match Timer
@@ -67,7 +67,7 @@
   - Seeded default drills targeting 8-Ball & 9-Ball fundamentals (e.g., *Straight-In Stop Shot*, *Center-Ball Follow & Draw*, *3-Ball Run-Out*, *6-Ball Ghost*, *9-Ball Ghost*, *Safety & Speed Control*).
   - Create, edit, and delete custom drills (`Name`, `Skill Focus`, `Target Attempts` or `Target Score`, `Instructions`).
 - **Logging Practice Sessions:**
-  - Interactive live hit/miss counter (`+ Hit`, `+ Miss`, `Reset`) plus `High Run`, date/time, and short `Notes` (`≤ 500` characters).
+  - Interactive live hit/miss counter (`+ Hit`, `+ Miss`, `Reset`) plus `High Run`, user-editable **Session Date** (defaults to today; pick or enter a custom date when logging or editing a past session), and short `Notes` (`≤ 500` characters).
 - **Session Stats & Local Export:**
   - Summary view showing total sessions, attempts, overall success percentage, best score / high run, and recent trend per drill.
   - Export session history locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
@@ -77,7 +77,7 @@
   $$\text{TPA} = \frac{\text{Balls Pocketed}}{\text{Balls Pocketed} + \text{Errors}}$$
   formatted to three decimal places (e.g., `.776`), computed live across every inning over the life of a match.
 - **Session Setup & Modes:**
-  - Support **1-Player Solo Practice** and **2-Player Head-to-Head** TPA match tracking (optional discipline label `8-Ball` / `9-Ball` / `General`, Player 1 & 2 names, optional starting breaker, and match notes `≤ 500` characters).
+  - Support **1-Player Solo Practice** and **2-Player Head-to-Head** TPA match tracking (optional discipline label `8-Ball` / `9-Ball` / `General`, Player 1 & 2 names, user-editable **Session Date** defaulting to today, optional starting breaker, and match notes `≤ 500` characters).
   - Track inning-by-inning frames with **Undo Last Turn** (up to 50 undo entries) and atomic active-session persistence so matches survive screen rotation and app switching.
 - **Inning / Turn Notation (`AS-inst.pdf`):**
   - Record per-turn **Break Balls Pocketed** (`top-left` break count), **Legal Run Balls Credited**, and **Rack Won** marker (incrementing match rack score).
@@ -97,7 +97,7 @@
   - Display live **Balls Pocketed**, each of the **5 Error Category Counts** (`Miss`, `Break`, `Kick`, `Safety`, `Position`), **Total Errors**, live **TPA**, rack-by-rack score, and scrollable inning-by-inning scoresheet log (`2 4 | P`, `7Mn`, `3Sx`, etc.).
 - **TPA Match History & Trends:**
   - **Automatic & Early Save:** Automatically archive completed TPA matches locally (`Context.getFilesDir()/billiardtoolbox/`), and allow saving unfinished sessions early (marked as ended early vs completed).
-  - **History, Trends & Export:** Browse past TPA matches newest-first, filter by **Player Name** or **Discipline**, view per-player **Career / Cumulative TPA** (`sum(Balls) / (sum(Balls) + sum(Errors))`) and historical error breakdown trends across matches, delete entries with confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
+  - **History, Trends & Export:** Browse past TPA matches newest-first by Session Date, edit Session Date or notes on saved entries (so transcribed paper scoresheets preserve their actual match date), filter by **Player Name** or **Discipline**, view per-player **Career / Cumulative TPA** (`sum(Balls) / (sum(Balls) + sum(Errors))`) and historical error breakdown trends across matches, delete entries with confirmation, and export TPA match history & inning summaries locally to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 
 ### 2.5 APA-Based Rules & Foul Quick Reference
 - **Offline Rulebook Content:**
@@ -109,6 +109,7 @@
   - Filter by category (`All`, `APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`) and instant keyword search offline.
 
 ### 2.6 General App Capabilities
+- **Custom Session Dates Across All History Tools:** Match History, Drill Session History, and TPA Match History all default **Session Date** to Today (`LocalDate`) while allowing users to input or pick a custom date (at creation, save, or later edit in history) and sorting history newest-first by Session Date.
 - **Help / About:** Displays app name (`Billiard ToolBox`), version + build number (`v<version>+<buildNumber>`), copyright & MIT license, GitHub repository link, open-source license notices, quick-help tips, and rotating diagnostic log viewer/share (`logs/billiardtoolbox.log`).
 - **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, and local JSON backup/export or clear-data controls.
 
