@@ -1,0 +1,113 @@
+<!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
+
+# BilliardToolBox — Implementation Plan
+
+Phased execution plan from environment & CI/CD setup through core logic, Android Views UI, device testing, and GitHub Release deployment.
+
+---
+
+## Phase 0 — Environment, Signing & Local Config Setup
+**Goal:** Reuse the machine's pre-installed Android/Java toolchain and create project-specific signing credentials and GitHub remote.
+
+### Step 0.1 — Verify Shared Toolchain on Ubuntu *(Already Installed)*
+- OpenJDK 17 (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
+- `codespell`, `gradle` (bootstraps Gradle `8.10.2` wrapper)
+- Android SDK (`~/Android/Sdk` with `platform-tools`, `platforms;android-34`, `build-tools;34.0.0`)
+
+### Step 0.2 — Create Persistent Android Signing Keystore & Local Config Files
+1. Generate a dedicated release keystore **outside** the repository:
+   ```bash
+   mkdir -p ~/.config/billiardtoolbox-signing
+   keytool -genkeypair -v \
+     -keystore ~/.config/billiardtoolbox-signing/release.jks \
+     -alias billiardtoolbox \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   *(Back up `~/.config/billiardtoolbox-signing/release.jks` and its password—in-place APK upgrades and Google Play uploads depend on it.)*
+2. Create `/home/user/Android/BilliardToolBox/local.properties` *(gitignored)*:
+   ```properties
+   # Copyright (c) 2026 John J. Gavel
+   # SPDX-License-Identifier: MIT
+
+   sdk.dir=/home/user/Android/Sdk
+   ```
+3. Create `/home/user/Android/BilliardToolBox/keystore.properties` *(gitignored, `chmod 600`)*:
+   ```properties
+   # Copyright (c) 2026 John J. Gavel
+   # SPDX-License-Identifier: MIT
+
+   storeFile=/home/user/.config/billiardtoolbox-signing/release.jks
+   storePassword=YOUR_STORE_PASSWORD
+   keyAlias=billiardtoolbox
+   keyPassword=YOUR_KEY_PASSWORD
+   ```
+4. Connect GitHub repository `johngavel/BilliardToolBox` and add `BilliardToolBox` to `/home/user/local/bin/repository.sh`.
+
+---
+
+## Phase 1 — Gradle Multi-Module Skeleton & CI/CD Pipeline
+**Goal:** Stand up the pinned Gradle 8.10.2 wrapper, formatting, coding-standard enforcement, static analysis, spellcheck, APK packaging, and GitHub Actions workflows *before* writing feature code.
+
+1. **Gradle Wrapper & Root Configs:**
+   - `settings.gradle` (`:toolbox-core`, `:android-app`), `./gradlew` (`8.10.2`), `gradle.properties` (`appVersion=0.1.0`, `versionCode=1`, AndroidX flags), `CHANGELOG.md`, `.codespellrc`.
+   - Local auto-incrementing `build-number.properties` (gitignored) paired with `GITHUB_RUN_NUMBER` in GitHub Actions.
+2. **Static Analysis & Quality Gates:**
+   - Root `build.gradle`: Java 17 toolchain, **Spotless** (Google Java Format + `licenseHeader`), **Checkstyle** (`≤ 40` method LOC, `≤ 400` file LOC, `≤ 5` params, Javadoc on `toolbox-core`, no magic numbers), **PMD** (cyclomatic complexity `≤ 10`, nesting `≤ 3`), **SpotBugs**, **JUnit 5**, and **Gradle Versions Plugin** (`dependencyUpdates`).
+3. **Compilable Skeleton Modules:**
+   - **`:toolbox-core`:** `BuildInfo`, `BuildInfoTest`, and ArchUnit `ModuleBoundaryTest` enforcing zero Android/UI imports.
+   - **`:android-app`:** AGP `8.7.3` (`applicationId "com.gavel.billiardtoolbox"`, `minSdk 26`, `targetSdk 34`), release signing via `keystore.properties` or `ANDROID_KEYSTORE_*` env vars, `packageApk`, `colors.xml` (`#1F6F54`), `themes.xml`, `MainActivity`, Android Lint, and **Robolectric** `MainActivityTest` (SDK 34).
+4. **Local & GitHub CI/CD:**
+   - **`ci.sh`:** Runs `codespell`, non-Java MIT header check, `./gradlew spotlessCheck checkstyleMain checkstyleTest pmdMain pmdTest spotbugsMain spotbugsTest :android-app:lint check`, and builds signed `dist/billiardtoolbox-android.apk`.
+   - **`update-deps.sh`:** Runs `android update`, `android sdk update`, and `./gradlew dependencyUpdates`.
+   - **`.github/workflows/ci.yml`:** Mirrors `./ci.sh` on every `push` to `main`.
+   - **`.github/workflows/release.yml`:** Tag-triggered (`v*`) workflow building and publishing signed `billiardtoolbox-android.apk` to GitHub Releases.
+
+---
+
+## Phase 2 — `toolbox-core` (Domain Models, Rules, Timers, Storage & Core Tests)
+**Goal:** Implement 100% of business logic and local JSON persistence in pure Java 17 with full unit test coverage.
+
+1. **Models & Validation (`com.gavel.billiardtoolbox.core.model`):**
+   - `ToolboxConstants`, `ValidationUtils`, `Discipline` (`EIGHT_BALL`, `NINE_BALL`, `TEN_BALL`, `STRAIGHT_POOL`), `MatchRecord`, `MatchAction`, `ShotClockConfig`, `ShotClockAlertLevel`, `Drill`, `DrillSession`, `RuleTopic`, `RuleEntry`, `AppSettings`.
+2. **Local Storage & Seed Data (`com.gavel.billiardtoolbox.core.storage`):**
+   - `SchemaEnvelope<T>` (`schemaVersion = 1`) + `SchemaVersionException`, Gson adapters for `Instant`/`LocalDate`.
+   - `JsonStore` (atomic `*.tmp` + `.bak` recovery, UTF-8 pretty-printed JSON).
+   - `SeedData` (deterministic UUIDs for built-in drills & embedded rules catalog) and `LocalRepository`.
+3. **Core Services (`com.gavel.billiardtoolbox.core.service`, with Javadoc & `Clock` injection):**
+   - `MatchScoringService` & `StraightPoolEngine` (race-to rack scoring, inning/high-run/3-foul tracking in 14.1, 50-entry undo stack, active match persistence & history archival).
+   - `ShotClockStateMachine` (deterministic countdown, pause/resume, `Warning`/`Critical`/`Expired` thresholds, per-rack Extension accounting).
+   - `DrillStatsService` & `StatsExporter` (drill CRUD, session logging, hit-rate & personal-best aggregation, RFC 4180 CSV & JSON export).
+   - `RulesCatalog` (offline discipline filtering + keyword search across 8-Ball, 9-Ball, 10-Ball, Straight Pool, and General fouls).
+4. **Testing Gate:** Comprehensive JUnit 5 unit tests (`@TempDir` + fixed `Clock`) and ArchUnit boundary tests passing `./ci.sh` locally and green on GitHub Actions.
+
+---
+
+## Phase 3 — `android-app` (Java 17 + Android Views)
+**Goal:** Build the touch-friendly Android interface sharing `:toolbox-core`, verified with Robolectric JVM UI tests and Android Lint.
+
+1. **App Shell, Theme & Utilities (`com.gavel.billiardtoolbox.android.app`):**
+   - `BilliardToolBoxApp`, `AndroidPaths`, `AndroidPreferences`, rotating `DiagnosticLogManager` (`logs/billiardtoolbox.log`).
+   - Light (`values/colors.xml`) + Dark (`values-night/colors.xml`) palettes with centralized `#1F6F54` accent, `Theme.Material3.DayNight.NoActionBar`, adaptive launcher icons (`mipmap-*`), and crisp vector drawables.
+2. **Timer & Hardware Feedback (`com.gavel.billiardtoolbox.android.service`):**
+   - `TimerController` driving live UI countdown ticks, ToneGenerator/sound cues, `Vibrator` pulse alerts, and optional `FLAG_KEEP_SCREEN_ON`.
+3. **Primary Views & Dialogs (`com.gavel.billiardtoolbox.android.ui`):**
+   - **Scorekeeper Screen:** Large player scorecards, breaker indicator, `+1` / `Rack` / `Foul` / `Undo` controls, compact embedded Shot Clock bar, New Match setup dialog, and Match History viewer.
+   - **Shot Clock Screen:** Full-screen high-contrast countdown (`NORMAL` / `10s Amber` / `5s Red` / `EXPIRED`), `Start/Pause`, `Reset`, `+Extension`, and preset pills.
+   - **Drills & Stats Screen:** Drill list + custom drill editor, interactive hit/miss/high-run session logger, per-drill analytics card, and SAF CSV/JSON export.
+   - **Rules Quick Reference Screen:** Discipline filter chips, live search bar, and expandable rule/foul cards.
+   - **Settings & Help / About:** Theme selector (`Light/Dark/System`), Wake Lock, sound/haptics, shot-clock defaults, `v<appVersion>+<buildNumber>`, MIT License, open-source notices, and Diagnostic Log viewer/share.
+4. **Testing Gate:** Robolectric SDK 34 UI/storage tests and `:android-app:lint` clean in `./ci.sh` and `.github/workflows/ci.yml`.
+
+---
+
+## Phase 4 — Physical Device Acceptance & `v1.0.0` GitHub Release
+**Goal:** Verify all features on a physical Android device and publish the first signed release APK.
+
+1. Complete `docs/TEST_PLAN.md` on a physical Android device (`adb install -r dist/billiardtoolbox-android.apk`).
+2. Bump `appVersion` (`1.0.0`) & `versionCode` in `gradle.properties`, update `CHANGELOG.md`, commit & push (`ci.yml` green).
+3. Tag `v1.0.0` and push to trigger `.github/workflows/release.yml` publishing `billiardtoolbox-android.apk`.
+
+---
+
+## Phase 5 — Google Play Store Release *(Optional Public Distribution)*
+**Goal:** Publish `Billiard ToolBox` (`com.gavel.billiardtoolbox`) on Google Play following `docs/PLAY_STORE_RELEASE.md`.
