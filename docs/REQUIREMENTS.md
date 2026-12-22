@@ -32,11 +32,11 @@
 - Select **Player 1** and **Player 2** from **Saved Player Profiles** (1-tap preset with default 8-Ball/9-Ball `SL` and primary "Me" profile so names stay consistent across history and Career TPA) or enter names manually (with quick swap).
 - Optionally tag **Table Size** (`7ft Bar Box`, `8ft`, `9ft Regulation`, default configurable in Settings) so Matches, TPA, and Break stats can be compared by table size.
 - Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets and an inline **APA Race & `20-0` Lookup** button.
-- Track opening / current rack breaker.
+- Track opening / current rack breaker (**Winner Breaks** across subsequent racks in APA 8-Ball and 9-Ball).
 
 #### APA 8-Ball Scoring
 - Rack-by-rack scoreboard tracking games won vs each player's race target.
-- Track **Innings** (incremented after both players complete a turn), **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` allowed for `SL <= 3`; `1` allowed for `SL >= 4`).
+- Track **Innings** (automatically incremented when the bottom/second player ends their turn without winning, plus manual `+1 / -1` adjustment controls), **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` allowed for `SL <= 3`; `1` allowed for `SL >= 4`).
 - Record special rack outcomes: **Break & Run (B&R)**, **8-on-the-Break (8OB)**, **Early 8-Ball**, and **Scratch on 8-Ball** (with confirmation/clear attribution to the winning player).
 - **Optional Combined Accu-Stats TPA Tracking:** Toggle **"Track Accu-Stats TPA"** during APA 8-Ball match setup (or use the standalone **TPA** tab separately). When combined:
   - Each player turn logs the TPA frame (`Break Balls` made and legal `Run Balls` from the shooter's own group + 8-ball — excluding opponent balls unintentionally pocketed — plus end outcome `Won Rack` / `M` / `K` / `S`, fouls `P` / `N`, and modifiers `n` / `x` / `q` / Kick-In, evaluating all 5 Accu-Stats errors against the shooter's target group / 8-ball). This updates **both** the APA 8-Ball scoreboard (`S` Safety increments Defensive Shots, completing both turns increments Innings, and winning the rack updates the APA rack score & `B&R` / `8OB` / `Scratch on 8` / `Early 8`) **and** live 3-decimal **TPA** + 5-error totals side by side.
@@ -47,7 +47,7 @@
 - Interactive rack ball tracker (`1–8` = **1 point** each; **9-ball** = **2 points**; **10 points** total per rack).
 - Mark balls `1–8` made on a foul as **Dead Balls** (`0` points); under official APA rules, the **9-ball always spots** on a foul (`UNPOCKETED`, `2` points still live — only balls `1–8` can become `Dead`). Enforce/audit that `Player 1 rack points + Player 2 rack points + dead ball points == 10` on rack completion.
 - Auto-detect or manually mark **9-on-the-Snap (9OS)** (dead balls credited / remaining rack resolved per APA scoring) and **Break & Run (B&R)**.
-- Track **Innings**, **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` for `SL <= 3`; `1` for `SL >= 4`).
+- Track **Innings** (automatically incremented when the bottom/second player ends their turn without winning, plus manual `+1 / -1` controls), **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` for `SL <= 3`; `1` for `SL >= 4`).
 - Automatically detect match victory when a player hits their `SL` target (`14, 19, 25, 31, 38, 46, 55, 65, 75`) and display the individual **20-0 APA 9-Ball match point split** (e.g., `20-0`, `15-5`, `12-8`) for practice feedback.
 - **Optional Combined Accu-Stats TPA Tracking:** Toggle **"Track Accu-Stats TPA"** during APA 9-Ball match setup (or use the standalone **TPA** tab separately). When combined:
   - During each turn, **Break Balls** / **Run Balls** are **auto-filled directly from the player's `1–9` rack ball taps** (excluding opponent/dead/spotted balls on a foul), so ending a turn only asks for the turn outcome (`Won Rack` / `M` / `K` / `S`, optional foul `P`/`N`, and modifiers `n`/`x`/`q`/Kick-In). This automatically updates **both** the APA 9-Ball scoreboard (`S` Safety increments Defensive Shots, completing both turns increments Innings, pocketed/9OS balls advance APA points and `SL` target checks with `10`-pt rack audit) **and** live 3-decimal **TPA** + 5-error totals side by side without duplicate entry.
@@ -56,7 +56,7 @@
 
 #### Play-the-Ghost Scoring (Solo Run-Out Mode)
 - Configure ghost game format (**6-Ball**, **8-Ball**, **9-Ball**, or **10-Ball Ghost**), race-to target (e.g., race to `5`, `7`, `9`), Player Name, and user-editable **Session Date**.
-- After each break (player gets ball-in-hand in standard Ghost rules), record either **Player Run-Out** (`+1 Player`, optional `Break & Run` flag) or **Ghost Win** (`+1 Ghost`, fail to run out), with **Undo** support.
+- After each break (player gets ball-in-hand in standard Ghost rules): **scratch on the break** scores an instant rack win for **The Ghost**, **cleanly pocketing the money ball** (`8`/`9`/`10`) on the break without scratching scores an instant win for **Player** (`Snap / B&R`), otherwise record **Player Run-Out** (`+1 Player`, optional `Break & Run` flag) or **Ghost Win** (`+1 Ghost`), with **Undo** support.
 - Automatically tracks **Run-Out %**, **Break & Run count**, and saves completed or early-ended Ghost matches to **Practice Match History** (`PLAY_THE_GHOST`).
 
 #### Live Match Controls
@@ -76,7 +76,7 @@
   - Dedicated **`60s` Coaching Timeout** mode/button (since APA allows one 1-minute timeout per rack for `SL 4+`, two for `SL <= 3`).
   - Large high-contrast countdown readout visible at arm's length on a table rail.
 - **Warnings & Controls:**
-  - Visual color transition + optional audio cue and vibration at **10 seconds** (amber) and **5 seconds** (red) remaining, plus expiration alert (`0s`).
+  - Visual color transition + optional transient audio cue (mixing cleanly without pausing background music) and vibration at **10 seconds** (amber) and **5 seconds** (red) remaining, plus expiration alert (`0s`).
   - **Extension Button:** Grants extra seconds (configurable, default `+25s` / `+30s`); enforces **1 extension per player per rack** by default (resetting each rack), with a Settings toggle to allow **unlimited practice extensions**.
   - Controls for **Start**, **Pause**, **Reset Shot**, **Next Turn / Swap Player** (auto-resetting the compact Scorekeeper shot clock by default, configurable in Settings), **Timeout Timer**, and overall **Elapsed Match Timer** (standalone tab or compact bar inside Scorekeeper).
 
@@ -103,7 +103,7 @@
   - Record per-turn **Break Balls Pocketed** (`top-left` break count), **Legal Run Balls Credited**, and **Rack Won** marker (incrementing match rack score).
   - Record end-of-turn outcome: **Won Rack**, **`M` (Miss)**, **`K` (Kick)** (rail-first, massé, or jump shot when unable to see the target ball), or **`S` (Safety)**.
   - Record foul markers when applicable: **`P` (Pocket Foul / Cue Ball Off Table)** or **`N` (No Hit Foul)**.
-  - Support required modifiers from `AS-inst.pdf`: **`n` (No Reason)** — miss easier than a spot shot (`M^n`), **`x` (Preplanned Safety)** (`S^x`), **`p` (Push Out)** (`S^p`, noting declined push-out counts as a safety), **`q` (Miscue)** (`M^q`), and **Kick-In** tracking (**first-ball circled kick-in** vs mid-run kick-in).
+  - Support required modifiers from `AS-inst.pdf`: **`n` (No Reason)** — miss easier than a spot shot (`M^n`), **`x` (Preplanned Safety)** (`S^x`), **`p` (Push Out)** (`S^p` in **Standalone TPA** only, hidden in APA combined modes since APA 9-Ball has no Push-Out rule; declined push-out counts as a safety), **`q` (Miscue)** (`M^q`), and **Kick-In** tracking (**first-ball circled kick-in** vs mid-run kick-in).
 - **Automated 5-Error Calculation Engine:**
   - **1. Miss Error:** `1` error for a standard miss (`M`); **`2` errors** when marked easier than a spot shot (`M^n`).
   - **2. Break Error:** `1` error when breaking and scratching or jumping the cue ball off the table (`Break + P`).
@@ -140,10 +140,10 @@
 - **One-Tap Summary Share (`Copy / Share Summary`):** Copy or share a formatted plain-text recap of any **in-progress** or **finished** Match, Play-the-Ghost, or TPA session (directly from the live scoreboard or history detail views), including overall current/final scores vs targets, `StepUpMilestone` checkpoints, `TPA` / `B&R` / error totals when tracked, and a **rack-by-rack summary of the current score** (each completed rack's winner/points/special tag and running match score, plus any in-progress rack points so far).
 - **Custom Session Dates Across All History Tools:** Match History, Drill Session History, Break Logs, and TPA Match History all default **Session Date** to Today (`LocalDate`) while allowing users to input or pick a custom date (at creation, save, or later edit in history) and sorting history newest-first by Session Date.
 - **Help / About:** Displays app name (`Billiard ToolBox`), version + build number (`v<version>+<buildNumber>`), copyright & MIT license, GitHub repository link, open-source license notices, quick-help tips, and rotating diagnostic log viewer/share (`logs/billiardtoolbox.log`).
-- **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, optional **Unlimited Practice Shot-Clock Extensions** toggle (off by default = 1/rack), **Full Local Backup & Restore** (export a single timestamped `.json` archive bundle of all local stores — Match History, TPA History, Drills & Sessions, Break Logs, Player Profiles, and Settings — via SAF, and restore with schema validation either replacing existing data or merging by ID with **newer `updatedAt` timestamp wins**), and local clear-data controls.
+- **Settings:** Light / Dark / System theme toggle, **Default Startup Tab** (`Remember Last Used` by default, or fixed tab), Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles (non-interrupting audio alerts), default shot-clock preset, optional **Unlimited Practice Shot-Clock Extensions** toggle (off by default = 1/rack), **Full Local Backup & Restore** (export a single timestamped `.json` archive bundle of all local stores — Match History, TPA History, Drills & Sessions, Break Logs, Player Profiles, and Settings — via SAF, and restore with schema validation either replacing existing data or merging by ID with **newer `updatedAt` timestamp wins**), and local clear-data controls.
 
 ## 3. Non-Functional Requirements & Platform Constraints
-- **Platform:** Android only (`minSdk 26` / Android 8.0+, `targetSdk 34` / Android 14).
+- **Platform:** Android only (`minSdk 26` / Android 8.0+, `targetSdk 34` / Android 14). Supports **both Portrait and Landscape** orientations cleanly across all tabs.
 - **Language & UI Toolkit:** **Java 17** with **Android Views** + Material Components (`Theme.Material3.DayNight`).
 - **Theme & Visual Design:** Single centralized `@color/accent` entry in `res/values/colors.xml` (default **Tournament Cloth Blue / `SteelBlue` `#4682B4`**) supporting **Light**, **Dark**, and **System** modes.
 - **Billiard Ball Iconography:** Use crisp **billiard ball icons** (vector drawables & launcher icon) across the app UI — including the adaptive app launcher icon (**8-Ball + 9-Ball pair** over `SteelBlue` `#4682B4`), APA 8-Ball (`8` ball) & APA 9-Ball (`9` ball) discipline badges, color-coded numbered `1–9` billiard ball buttons in the 9-Ball rack tracker (`Unpocketed`, `Made P1`, `Made P2`, `Dead`), and billiard-ball tab/section icons across the navigation bar and tool views.
