@@ -49,7 +49,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 ### 3.5 Rules & Foul Quick Reference, Player Profiles & Share
 - [ ] **Filter, Search & Interactive APA Lookup:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`), test the **Interactive APA Race & `20-0` Lookup Card**, search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
-- [ ] **Player Profiles, Table Size Filters & Text Summary Share:** Create/select **Saved Player Profiles** (`7ft/8ft/9ft` table tags), filter **Analytics / Match History** by Table Size and Player, and tap **Copy / Share Summary** on finished Match and TPA history cards to verify clean formatted text output.
+- [ ] **Player Profiles, Table Size Filters & Text Summary Share:** Create/select **Saved Player Profiles** (`7ft/8ft/9ft` table tags), filter **Analytics / Match History** by Table Size and Player, and tap **Copy / Share Summary** both mid-match and on finished Match/Ghost/TPA cards to verify the formatted recap includes the accurate **rack-by-rack summary of the current score**.
 
 ---
 
