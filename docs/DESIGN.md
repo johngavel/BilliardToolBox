@@ -119,7 +119,7 @@ BilliardToolBox/
 ### 1.5 External Toolset & Local Environment Locations (Outside Repo)
 - **OpenJDK 17:** `/usr/lib/jvm/java-17-openjdk-amd64` (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
 - **Gradle:** Pinned via `./gradlew` (`9.6.0`)
-- **Android SDK (`ANDROID_HOME`):** `~/Android/Sdk` (`platform-tools/adb`, `platforms/android-34`, `build-tools;34.0.0`, `build-tools;36.0.0`), referenced via gitignored `local.properties` (`sdk.dir=/home/user/Android/Sdk`)
+- **Android SDK (`ANDROID_HOME`):** `~/Android/Sdk` (`platform-tools/adb`, `platforms/android-34` & `android-36`, `build-tools;34.0.0`, `build-tools;36.0.0`), referenced via gitignored `local.properties` (`sdk.dir=/home/user/Android/Sdk`)
 - **Spellcheck (`codespell`):** `/usr/bin/codespell`
 - **Local Signing Secrets (never committed):**
   - Android persistent keystore: `~/.config/billiardtoolbox-signing/release.jks` + gitignored `keystore.properties`
@@ -240,6 +240,6 @@ Context.getFilesDir()/billiardtoolbox/
 
 ## 5. Build, Tooling & CI/CD
 
-- **JDK & Build:** OpenJDK 17, Gradle Wrapper (`9.6.0`), **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`10.20.2`), **PMD** (`7.8.0`), **SpotBugs** (`6.5.15`), **Gradle Versions Plugin**, **ArchUnit** (`1.5.1`), **AGP** (`9.5.3`, `minSdk 26`, `targetSdk 34`), **Robolectric** (`4.14.1`).
+- **JDK & Build:** OpenJDK 17, Gradle Wrapper (`9.6.0`), **Spotless** (`8.12.0`, Google Java Format + `licenseHeader`), **Checkstyle** (`10.26.1`), **PMD** (`7.8.0`), **SpotBugs** (`6.5.15`), **Gradle Versions Plugin** (`0.67.0`), **JUnit** (`6.1.3`), **ArchUnit** (`1.5.1`), **Gson** (`2.15.0`), **AGP** (`9.5.3`, `compileSdk 36`, `minSdk 26`, `targetSdk 34`), **AppCompat** (`1.8.0`), **Material** (`1.14.0`), **Robolectric** (`4.18.1`).
 - **Local CI/CD (`./ci.sh`) & `./update-deps.sh`:** Runs `codespell`, MIT header checks, Spotless, Checkstyle, PMD, SpotBugs, `:android-app:lint`, JUnit 5 + Robolectric tests, and builds signed `dist/billiardtoolbox-android.apk`.
 - **GitHub Actions:** `.github/workflows/ci.yml` mirrors `./ci.sh` on every `push` to `main`; `.github/workflows/release.yml` builds and attaches signed `billiardtoolbox-android.apk` on `v*` tags.

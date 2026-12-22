@@ -20,7 +20,7 @@ def hasReleaseSigning =
 
 android {
   namespace = 'com.gavel.billiardtoolbox'
-  compileSdk = 34
+  compileSdk = 36
 
   defaultConfig {
     applicationId = 'com.gavel.billiardtoolbox'

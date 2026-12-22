@@ -9,8 +9,8 @@
 ## 1. Automated Verification Summary
 
 - **Module Boundary (ArchUnit):** `ModuleBoundaryTest.toolboxCore_mustRemainPureJava_withoutUiOrAndroidDependencies()` guarantees `:toolbox-core` contains zero imports from `android..`, `androidx..`, `javax.swing..`, `java.awt..`, or `javafx..`.
-- **Static Analysis & Lint:** `./ci.sh` enforces `codespell`, MIT copyright headers across all files, Spotless `8.12.0` (`Google Java Format`), Checkstyle `10.20.2`, PMD `7.8.0`, SpotBugs `6.5.15`, and `:android-app:lint` (`warningsAsErrors = true`).
-- **Automated Test Inventory (`27` total: `19` JUnit 5/ArchUnit core tests + `8` Robolectric SDK 34 Android tests):**
+- **Static Analysis & Lint:** `./ci.sh` enforces `codespell`, MIT copyright headers across all files, Spotless `8.12.0` (`Google Java Format`), Checkstyle `10.26.1`, PMD `7.8.0`, SpotBugs `6.5.15`, and `:android-app:lint` (`warningsAsErrors = true`).
+- **Automated Test Inventory (`27` total: `19` JUnit 6/ArchUnit core tests + `8` Robolectric SDK 34 Android tests):**
   - `BuildInfoTest`: `1` test
   - `ModuleBoundaryTest`: `1` test
   - `ApaRaceChartsAndScoringTest`: `7` tests
