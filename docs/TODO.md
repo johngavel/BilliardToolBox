@@ -10,7 +10,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [x] **Create GitHub Repository (`johngavel/BilliardToolBox`):** Created remote repository, connected `origin`, and pushed `main`.
 - [x] **Update `/home/user/local/bin/repository.sh`:** Added `BilliardToolBox` entry (`$HOME/Android/BilliardToolBox`).
 - [x] **Create persistent Android signing keystore:** Generated `~/.config/billiardtoolbox-signing/release.jks`.
-- [ ] **Create gitignored local config files:** `/home/user/Android/BilliardToolBox/local.properties` *(created)* and `keystore.properties` (`chmod 600`).
+- [x] **Create gitignored local config files:** `/home/user/Android/BilliardToolBox/local.properties` and `keystore.properties` (`chmod 600`).
 
 ## Phase 1 — Gradle Skeleton & CI/CD
 - [ ] Initialize Gradle 8.10.2 multi-module build (`settings.gradle` with `:toolbox-core` & `:android-app`, `build.gradle`, `gradle.properties`, `CHANGELOG.md`).
