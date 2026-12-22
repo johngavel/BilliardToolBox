@@ -142,7 +142,7 @@ All persisted records use UUID strings for `id`, UTC ISO-8601 timestamps (`Insta
 ### 2.5 Accu-Stats TPA Model (`TpaMatchRecord`, `TpaInningEntry`, `TpaCalculatorEngine`)
 Implements the official Accu-Stats scoring rules from `docs/AS-inst.pdf`:
 - **Per-Turn Frame (`TpaInningEntry`):** `inningNumber`, `player` (`1` or `2`), `rackNumber`, `breakBallsMade`, `runBallsCredited`, `rackWon`, `endCategory` (`NONE`, `MISS`, `KICK`, `SAFETY`), `foulCategory` (`NONE`, `POCKET_FOUL`, `NO_HIT_FOUL`), flags (`easierThanSpotShot` `n`, `preplannedSafety` `x`, `pushOut` `p`, `miscue` `q`, `kickInFirstBall`, `kickInMidRun`).
-- **5-Error Engine (`TpaCalculatorEngine`):** Evaluates a `List<TpaInningEntry>` cleanly from scratch (so Undo and editing never drift) to produce per-player `TpaErrorCounts` (`missErrors` `[1 or 2]`, `breakErrors`, `kickErrors`, `safetyErrors` via next-turn opponent inspection, and stacked `positionErrors` `5a`/`5b` respecting `n`, `x`, and circled kick-in exemptions) and exact `TPA = ballsPocketed / (ballsPocketed + totalErrors)`.
+- **5-Error Engine (`TpaCalculatorEngine`):** Evaluates a `List<TpaInningEntry>` cleanly from scratch (so Undo and editing never drift) to produce per-player `TpaErrorCounts` (`missErrors` `[1 or 2]`, `breakErrors`, `kickErrors`, `safetyErrors` via next-turn opponent inspection, and stacked `positionErrors` `5a`/`5b` respecting `n`, `x`, and circled kick-in exemptions) and exact `TPA = ballsPocketed / (ballsPocketed + totalErrors)`, plus `CareerTpaSummary` aggregating cumulative balls, errors, and chronological TPA progression across any filtered player/source/date range over the full history of play.
 - **`TpaMatchRecord`:** `id`, `linkedMatchId` (nullable UUID pointing to a combined `MatchRecord` so Career TPA deduplicates cleanly), `sourceLabel` (`STANDALONE`, `APA_EIGHT_BALL`, `APA_NINE_BALL`), `disciplineLabel`, `playerOneName`, optional `playerTwoName` (supports solo 1-player or 2-player), `playerOneScore` / `playerTwoScore`, ordered `innings`, `endedEarly`, `completed`, `notes` (`≤ 500` chars), `sessionDate` (`LocalDate`, user-editable, defaults to today), `startedAt` / `updatedAt`.
 
 ---
@@ -161,7 +161,7 @@ Context.getFilesDir()/billiardtoolbox/
 ├── app-settings.json       # Theme, wake lock, default shot/timeout clock config
 └── logs/billiardtoolbox.log  # Rotating diagnostic log (max 1 MB × 3 files)
 ```
-- **Bounds:** Undo stack capped at **50 entries**; match history retains up to **500** completed matches; notes capped at **500 characters**; player/drill names capped at **80 / 120 characters**.
+- **Bounds & Full History Retention:** Undo stack capped at **50 entries**; `match-history.json`, `tpa-history.json`, and `drill-sessions.json` retain **full local history without truncation** (only removed on explicit user delete); notes capped at **500 characters**; player/drill names capped at **80 / 120 characters**.
 
 ---
 

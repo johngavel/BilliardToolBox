@@ -37,7 +37,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 ### 3.3 Accu-Stats TPA Match Tracker & History (`AS-inst.pdf`)
 - [ ] **Inning Entry & 5-Error Math:** Log a multi-inning match testing `M`, `M^n` (2 errors), `K`, `K+N` (Kick error), `Break+P` (Break error), `S` followed by opponent ball/easy-miss (Safety error) vs immediate kick-in (no Safety error), and `Position` errors (`5a` scratch & `5b` incomplete run with `n`/`x`/circled kick-in exemptions), verifying TPA updates live cleanly (`Balls / (Balls + Errors)`).
-- [ ] **Undo, Save & Trends:** Test Undo on an inning, save/archive to **TPA History**, start a second TPA session, verify **Career TPA** & error breakdown across saved sessions, and export TPA history to CSV/JSON via SAF.
+- [ ] **Undo, Save & Lifetime TPA History:** Test Undo on an inning, save/archive to **TPA History**, start a second TPA session, filter **TPA History** by Player Name, Source (`All`, `Standalone`, `APA 8-Ball + TPA`, `APA 9-Ball + TPA`), and Date Range to verify **Lifetime / Filtered Career TPA** (`sum(Balls) / (sum(Balls) + sum(Errors))`), error breakdown, and match-by-match progression across all sessions, then export TPA history to CSV/JSON via SAF.
 
 ### 3.4 Practice Drills & Session Stats
 - [ ] **Drill Session Logging:** Select a seeded built-in drill, use the interactive `+ Hit` / `+ Miss` counter, record a high run + note (`≤ 500` chars), and save session.
