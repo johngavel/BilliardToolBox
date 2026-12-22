@@ -8,9 +8,53 @@
 
 ## 1. System Architecture
 
-Multi-module Gradle Java 17 Android project separating pure-Java APA rules/scoring/storage logic from Android Views UI:
+### 1.1 Architecture Overview
+Billiard ToolBox follows an **offline-first, layered two-module Java 17 Android architecture** with zero network permissions, zero accounts, and strict separation between domain rules and Android UI code:
 
-### 1.1 Repository Layout *(Planned)*
+- **Android Presentation & Platform Layer (`android-app`):** Renders the Portrait/Landscape Material 3 DayNight UI (`@color/accent` `SteelBlue` `#4682B4`, adaptive **8-Ball + 9-Ball pair** launcher icon, color-coded `1–9` rack balls) across 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA & Analytics**, **Drills & Lab**, **Rules**) plus **Settings** and **Help / About**. Manages `TimerController` countdown audio/haptic cues, `FLAG_KEEP_SCREEN_ON`, `AndroidPreferences`, rotating diagnostic logs, and Storage Access Framework (SAF) CSV/JSON exports and full backup/restore.
+- **Shared Pure-Java Domain & Storage Core (`toolbox-core`):** Pure Java 17 library with zero `android.*`, `androidx.*`, Swing, or UI dependencies (enforced by ArchUnit). Owns all APA 8-Ball/9-Ball and Play-the-Ghost state machines (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine`), Accu-Stats 5-error TPA math (`TpaCalculatorEngine`), analytics aggregation (`PracticeAnalyticsService`), `ShotClockStateMachine`, `BreakLogService`, `DrillStatsService`, `GeometryCalculatorService`, `RulesCatalog`, `StatsExporter`, `MatchSummaryFormatter`, `BackupRestoreService`, and atomic JSON persistence (`LocalRepository`, `JsonStore`, `SeedData`).
+- **100% Local Persistence & User Exports:** All state (`active-match`, `match-history`, `tpa-active`, `tpa-history`, `break-logs`, `drills`, `drill-sessions`, `players`, `app-settings`) writes atomically (`*.tmp` + `.bak`) to `Context.getFilesDir()/billiardtoolbox/` with `SchemaEnvelope` (`schemaVersion = 1`) and unlimited full-history retention.
+
+### 1.2 System Architecture Diagram
+
+```mermaid
+flowchart TB
+    subgraph AndroidUI["Android Application (android-app — Java 17 + Views + Material 3)"]
+        Nav["MainActivity (5 Tabs: Scorekeeper, Clock, TPA & Analytics, Drills & Lab, Rules)"]
+        Timer["TimerController (Countdown Handler, Audio Mix, Haptics, Wake Lock)"]
+        Prefs["AndroidPreferences & AndroidPaths"]
+        SAF["Android SAF File Picker & Text Share"]
+    end
+
+    subgraph Core["Pure-Java Domain & Persistence Core (toolbox-core — Zero Android Imports)"]
+        Scoring["MatchScoringService (APA 8-Ball, APA 9-Ball, Play-the-Ghost)"]
+        TPA["TpaCalculatorEngine & PracticeAnalyticsService"]
+        ClockSM["ShotClockStateMachine"]
+        Practice["DrillStatsService, BreakLogService, GeometryCalculatorService, RulesCatalog"]
+        Format["StatsExporter, MatchSummaryFormatter, BackupRestoreService"]
+        Repo["LocalRepository & JsonStore (Atomic .tmp/.bak + SeedData)"]
+    end
+
+    Disk[("Device Private Storage (Context.getFilesDir()/billiardtoolbox/*.json)")]
+    External[("User-Chosen SAF Exports (CSV / JSON / Full Backup .json)")]
+
+    Nav --> Scoring
+    Nav --> TPA
+    Nav --> Practice
+    Nav --> Format
+    Nav --> Prefs
+    Nav --> Timer
+    Timer --> ClockSM
+    SAF <--> Format
+
+    Scoring --> Repo
+    TPA --> Repo
+    Practice --> Repo
+    Format --> Repo
+    Repo <--> Disk
+```
+
+### 1.3 Repository Layout *(Planned)*
 ```text
 BilliardToolBox/
 ├── .github/workflows/
@@ -37,8 +81,8 @@ BilliardToolBox/
 │   ├── build.gradle
 │   └── src/
 │       ├── main/java/com/gavel/billiardtoolbox/core/
-│       │   ├── model/          # Discipline, ApaRaceCharts, MatchRecord, RackRecord, NineBallRackState, GhostMatchState, BreakLogEntry, TpaMatchRecord, TpaInningEntry, TpaErrorCounts, ShotClockConfig, Drill, DrillSession, RuleEntry, AppSettings
-│       │   ├── service/        # MatchScoringService, ApaEightBallEngine, ApaNineBallEngine, GhostMatchEngine, TpaCalculatorEngine, PracticeAnalyticsService, GeometryCalculatorService, BreakLogService, BackupRestoreService, ShotClockStateMachine, DrillStatsService, RulesCatalog, StatsExporter
+│       │   ├── model/          # Discipline, TableSize, PlayerProfile, ApaRaceCharts, MatchRecord, RackRecord, NineBallRackState, GhostMatchState, BreakLogEntry, TpaMatchRecord, TpaInningEntry, TpaErrorCounts, ShotClockConfig, Drill, DrillSession, RuleEntry, AppSettings
+│       │   ├── service/        # MatchScoringService, ApaEightBallEngine, ApaNineBallEngine, GhostMatchEngine, TpaCalculatorEngine, PracticeAnalyticsService, GeometryCalculatorService, BreakLogService, BackupRestoreService, MatchSummaryFormatter, ShotClockStateMachine, DrillStatsService, RulesCatalog, StatsExporter
 │       │   └── storage/        # JsonStore (atomic writes + .bak), LocalRepository, SeedData, SchemaEnvelope
 │       └── test/java/com/gavel/billiardtoolbox/core/   # JUnit 5 unit + ArchUnit boundary tests
 ├── android-app/
@@ -46,10 +90,10 @@ BilliardToolBox/
 │   └── src/
 │       ├── main/AndroidManifest.xml
 │       ├── main/java/com/gavel/billiardtoolbox/android/
-│       │   ├── MainActivity.java       # Bottom-nav shell across Scorekeeper, Clock, Drills, Rules
+│       │   ├── MainActivity.java       # Bottom-nav shell across Scorekeeper, Shot Clock, TPA & Analytics, Drills & Lab, Rules
 │       │   ├── app/            # BilliardToolBoxApp, AndroidPaths, AndroidPreferences, DiagnosticLogManager
 │       │   ├── service/        # TimerController (main-thread / Handler countdown + Sound/Vibration cues)
-│       │   └── ui/             # Fragments/Views + RecyclerView adapters + dialogs (Scorekeeper, ShotClock, Drills, Rules, Settings, HelpAbout)
+│       │   └── ui/             # Fragments/Views + RecyclerView adapters + dialogs (Scorekeeper, ShotClock, TPA/Analytics, Drills/Lab, Rules, Settings, HelpAbout)
 │       ├── main/res/           # layouts, menus, vector drawables, values/ + values-night/ colors & DayNight theme, mipmap-*
 │       └── test/java/com/gavel/billiardtoolbox/android/  # Robolectric UI & storage tests
 ├── build.gradle                # Root Gradle config (Spotless, Checkstyle, PMD, SpotBugs, Java 17 toolchain)
@@ -67,11 +111,11 @@ BilliardToolBox/
 └── dist/                       # Gitignored local APK build output (billiardtoolbox-android.apk)
 ```
 
-### 1.2 Dependency Rules
+### 1.4 Dependency Rules
 - `android-app` → depends on `toolbox-core`
 - `toolbox-core` → **zero** Android SDK (`android.*`, `androidx.*`), Swing, or JavaFX dependencies (100% JVM unit-testable, enforced by ArchUnit), with concise **Javadoc** on all public service/storage classes.
 
-### 1.3 External Toolset & Local Environment Locations (Outside Repo)
+### 1.5 External Toolset & Local Environment Locations (Outside Repo)
 - **OpenJDK 17:** `/usr/lib/jvm/java-17-openjdk-amd64` (`java`, `javac`, `jar`, `keytool`, `jarsigner`)
 - **Gradle:** Pinned via `./gradlew` (`8.10.2`)
 - **Android SDK (`ANDROID_HOME`):** `~/Android/Sdk` (`platform-tools/adb`, `platforms/android-34`, `build-tools;34.0.0`), referenced via gitignored `local.properties` (`sdk.dir=/home/user/Android/Sdk`)
