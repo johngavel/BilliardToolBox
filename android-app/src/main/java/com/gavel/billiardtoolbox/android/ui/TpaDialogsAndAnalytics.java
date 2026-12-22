@@ -387,7 +387,7 @@ public final class TpaDialogsAndAnalytics {
     LocalDate[] date = {rec.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Session notes", rec.notes());
-    col.addView(notes);
+    UiSupport.addLabeledField(col, context, "Session Notes", notes);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Edit TPA Session Date & Notes")

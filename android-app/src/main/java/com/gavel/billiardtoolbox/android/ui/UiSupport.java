@@ -201,6 +201,25 @@ public final class UiSupport {
     return input;
   }
 
+  public static TextView makeFieldLabel(Context context, String label) {
+    TextView tv = makeMutedText(context, label);
+    tv.setPadding(0, dp(context, 6), 0, 0);
+    return tv;
+  }
+
+  public static LinearLayout makeLabeledField(Context context, String label, View field) {
+    LinearLayout block = makeColumn(context);
+    block.addView(makeFieldLabel(context, label));
+    block.addView(field);
+    return block;
+  }
+
+  public static void addLabeledField(
+      LinearLayout parent, Context context, String label, View field) {
+    parent.addView(makeFieldLabel(context, label));
+    parent.addView(field);
+  }
+
   public static <T> Spinner makeSpinner(Context context, List<T> items) {
     Spinner spinner = new Spinner(context);
     ArrayAdapter<T> adapter =

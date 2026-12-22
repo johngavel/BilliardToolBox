@@ -268,14 +268,14 @@ public final class DrillsTabView {
     col.addView(counterRow);
     col.addView(UiSupport.verticalSpacer(context, 8));
     col.addView(UiSupport.makeMutedText(context, "Or enter final counts directly:"));
-    col.addView(hitsInput);
-    col.addView(attemptsInput);
-    col.addView(highRunInput);
+    UiSupport.addLabeledField(col, context, "Hits", hitsInput);
+    UiSupport.addLabeledField(col, context, "Attempts", attemptsInput);
+    UiSupport.addLabeledField(col, context, "High Run", highRunInput);
 
     LocalDate[] date = {LocalDate.now(app.clock())};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Session notes", "");
-    col.addView(notes);
+    UiSupport.addLabeledField(col, context, "Session Notes (Optional)", notes);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Log Drill: " + drill.name())
@@ -330,10 +330,10 @@ public final class DrillsTabView {
             context,
             "Target attempts",
             existing == null ? "15" : String.valueOf(existing.targetAttempts()));
-    col.addView(name);
-    col.addView(area);
-    col.addView(desc);
-    col.addView(target);
+    UiSupport.addLabeledField(col, context, "Drill Name", name);
+    UiSupport.addLabeledField(col, context, "Skill Area (e.g., Cut Shots)", area);
+    UiSupport.addLabeledField(col, context, "Setup / Instructions", desc);
+    UiSupport.addLabeledField(col, context, "Target Attempts", target);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle(existing == null ? "Create Custom Drill" : "Edit Custom Drill")
@@ -375,7 +375,7 @@ public final class DrillsTabView {
     LocalDate[] date = {session.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Session notes", session.notes());
-    col.addView(notes);
+    UiSupport.addLabeledField(col, context, "Session Notes", notes);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Edit Drill Session")

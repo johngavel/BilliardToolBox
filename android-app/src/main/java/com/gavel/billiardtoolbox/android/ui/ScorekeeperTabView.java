@@ -754,8 +754,13 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     if (isNineBall) {
       runInput.setEnabled(false);
     }
-    ballsRow.addView(breakInput, UiSupport.weightedParams(context, 6));
-    ballsRow.addView(runInput, UiSupport.weightedParams(context, 0));
+    ballsRow.addView(
+        UiSupport.makeLabeledField(context, "Break Balls", breakInput),
+        UiSupport.weightedParams(context, 6));
+    ballsRow.addView(
+        UiSupport.makeLabeledField(
+            context, isNineBall ? "Run Balls (Auto)" : "Run Balls", runInput),
+        UiSupport.weightedParams(context, 0));
     card.addView(ballsRow);
 
     CheckBox brCheck = new CheckBox(context);
@@ -1026,7 +1031,7 @@ public final class ScorekeeperTabView implements TimerController.Listener {
         UiSupport.makeDateButton(
             context, pendingArchiveDate, picked -> pendingArchiveDate = picked));
     EditText notesInput = UiSupport.makeInput(context, "Session notes", match.notes());
-    form.addView(notesInput);
+    UiSupport.addLabeledField(form, context, "Session Notes", notesInput);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle(endedEarly ? "Save Early Match to History" : "Archive Completed Match")

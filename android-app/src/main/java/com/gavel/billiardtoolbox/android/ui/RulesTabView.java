@@ -178,8 +178,8 @@ public final class RulesTabView {
         UiSupport.makeBodyText(context, "SL 4 Target: 31 pts | 20 pts -> Split 14-6");
 
     col.addView(UiSupport.makeSectionTitle(context, "APA 9-Ball Target & 20-0 Lookup"));
-    col.addView(loserSl9);
-    col.addView(loserPtsInput);
+    UiSupport.addLabeledField(col, context, "Loser Skill Level (1-9)", loserSl9);
+    UiSupport.addLabeledField(col, context, "Loser Ball Points Scored", loserPtsInput);
     col.addView(result9);
     col.addView(
         UiSupport.makeSecondaryButton(

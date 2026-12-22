@@ -248,9 +248,9 @@ public final class SettingsAndAboutDialogs {
     primary.setText(R.string.pref_primary_user);
     primary.setChecked(existing != null && existing.primaryUser());
 
-    col.addView(name);
-    col.addView(sl8);
-    col.addView(sl9);
+    UiSupport.addLabeledField(col, context, "Player Name", name);
+    UiSupport.addLabeledField(col, context, "APA 8-Ball SL (2-7)", sl8);
+    UiSupport.addLabeledField(col, context, "APA 9-Ball SL (1-9)", sl9);
     col.addView(primary);
 
     new MaterialAlertDialogBuilder(context)

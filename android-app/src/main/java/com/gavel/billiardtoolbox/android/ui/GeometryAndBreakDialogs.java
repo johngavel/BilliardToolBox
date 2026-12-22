@@ -57,8 +57,8 @@ public final class GeometryAndBreakDialogs {
     EditText cueInput = UiSupport.makeDecimalInput(context, "Cue Number (0-80)", "50");
     EditText trackInput = UiSupport.makeDecimalInput(context, "Arrival Track (0-80)", "20");
     TextView c5Result = UiSupport.makeBodyText(context, "First Rail Aim: 30.0");
-    c5Card.addView(cueInput);
-    c5Card.addView(trackInput);
+    UiSupport.addLabeledField(c5Card, context, "Cue Number (0-80)", cueInput);
+    UiSupport.addLabeledField(c5Card, context, "Arrival Track (0-80)", trackInput);
     c5Card.addView(c5Result);
     c5Card.addView(
         UiSupport.makePrimaryButton(
@@ -86,8 +86,8 @@ public final class GeometryAndBreakDialogs {
     EditText cueDia = UiSupport.makeDecimalInput(context, "Cue Diamond (0-8)", "4");
     EditText tgtDia = UiSupport.makeDecimalInput(context, "Target/Object Diamond (0-8)", "2");
     TextView bankResult = UiSupport.makeBodyText(context, "Plus-2 Aim: 4.0  |  Mirror Offset: 2.0");
-    plusCard.addView(cueDia);
-    plusCard.addView(tgtDia);
+    UiSupport.addLabeledField(plusCard, context, "Cue Diamond (0-8)", cueDia);
+    UiSupport.addLabeledField(plusCard, context, "Target / Object Diamond (0-8)", tgtDia);
     plusCard.addView(bankResult);
     plusCard.addView(
         UiSupport.makeSecondaryButton(
@@ -114,7 +114,7 @@ public final class GeometryAndBreakDialogs {
     cutCard.addView(UiSupport.makeSectionTitle(context, "Cut Angle & Deflection Guide"));
     EditText cutDeg = UiSupport.makeDecimalInput(context, "Cut Angle (0-90 deg)", "30");
     TextView cutOut = UiSupport.makeBodyText(context, "Hit Fraction: 86.6% | Stun Tangent: 90 deg");
-    cutCard.addView(cutDeg);
+    UiSupport.addLabeledField(cutCard, context, "Cut Angle (0-90 deg)", cutDeg);
     cutCard.addView(cutOut);
     cutCard.addView(
         UiSupport.makeSecondaryButton(
@@ -286,14 +286,14 @@ public final class GeometryAndBreakDialogs {
     LocalDate[] date = {defaultDate};
     EditText notes = UiSupport.makeInput(context, "Notes", "");
 
-    col.addView(playerInput);
-    col.addView(discSpinner);
-    col.addView(tableSpinner);
-    col.addView(ballsInput);
-    col.addView(controlSpinner);
+    UiSupport.addLabeledField(col, context, "Player Name", playerInput);
+    UiSupport.addLabeledField(col, context, "Discipline", discSpinner);
+    UiSupport.addLabeledField(col, context, "Table Size", tableSpinner);
+    UiSupport.addLabeledField(col, context, "Balls Pocketed on Break", ballsInput);
+    UiSupport.addLabeledField(col, context, "Cue Ball Control", controlSpinner);
     col.addView(moneyCheck);
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
-    col.addView(notes);
+    UiSupport.addLabeledField(col, context, "Notes (Optional)", notes);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Log Break Shot")

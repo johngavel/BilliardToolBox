@@ -114,8 +114,10 @@ public final class MatchSetupAndHistoryDialogs {
 
     form.addView(UiSupport.makeMutedText(context, "Player 1 Profile (Optional)"));
     form.addView(p1ProfileSpinner);
-    form.addView(p1NameInput);
-    form.addView(sl1Input);
+    UiSupport.addLabeledField(form, context, "Player 1 Name", p1NameInput);
+    LinearLayout sl1Field =
+        UiSupport.makeLabeledField(context, "P1 Skill Level (8-Ball: 2-7, 9-Ball: 1-9)", sl1Input);
+    form.addView(sl1Field);
     form.addView(
         UiSupport.makeSmallButton(
             context,
@@ -134,40 +136,54 @@ public final class MatchSetupAndHistoryDialogs {
               sl1Input.setText(s2);
               sl2Input.setText(s1);
             }));
-    form.addView(UiSupport.makeMutedText(context, "Player 2 Profile (Optional)"));
-    form.addView(p2ProfileSpinner);
-    form.addView(p2NameInput);
-    form.addView(sl2Input);
-    form.addView(ghostBallsInput);
-    form.addView(ghostRaceInput);
-    form.addView(customT1Input);
-    form.addView(customT2Input);
+    LinearLayout p2ProfileField =
+        UiSupport.makeLabeledField(context, "Player 2 Profile (Optional)", p2ProfileSpinner);
+    form.addView(p2ProfileField);
+    LinearLayout p2NameField = UiSupport.makeLabeledField(context, "Player 2 Name", p2NameInput);
+    LinearLayout sl2Field =
+        UiSupport.makeLabeledField(context, "P2 Skill Level (8-Ball: 2-7, 9-Ball: 1-9)", sl2Input);
+    LinearLayout ghostBallsField =
+        UiSupport.makeLabeledField(context, "Ghost Balls (6, 8, 9, or 10)", ghostBallsInput);
+    LinearLayout ghostRaceField =
+        UiSupport.makeLabeledField(context, "Ghost Race Target", ghostRaceInput);
+    LinearLayout customT1Field =
+        UiSupport.makeLabeledField(context, "Custom Target P1 (Optional)", customT1Input);
+    LinearLayout customT2Field =
+        UiSupport.makeLabeledField(context, "Custom Target P2 (Optional)", customT2Input);
+    form.addView(p2NameField);
+    form.addView(sl2Field);
+    form.addView(ghostBallsField);
+    form.addView(ghostRaceField);
+    form.addView(customT1Field);
+    form.addView(customT2Field);
 
     Spinner breakerSpinner =
         UiSupport.makeSpinner(context, List.of("Player 1 Breaks", "Player 2 Breaks"));
+    LinearLayout breakerField =
+        UiSupport.makeLabeledField(context, "Opening Breaker", breakerSpinner);
     CheckBox tpaCheck = new CheckBox(context);
     tpaCheck.setText(R.string.setup_include_tpa);
     LocalDate[] selectedDate = {LocalDate.now(app.clock())};
-    form.addView(breakerSpinner);
+    form.addView(breakerField);
     form.addView(tpaCheck);
     form.addView(UiSupport.makeDateButton(context, selectedDate[0], d -> selectedDate[0] = d));
     EditText notesInput = UiSupport.makeInput(context, "Optional session notes", "");
-    form.addView(notesInput);
+    UiSupport.addLabeledField(form, context, "Session Notes (Optional)", notesInput);
 
     Runnable updateVisibility =
         () -> {
           Discipline d = (Discipline) discSpinner.getSelectedItem();
           boolean ghost = d == Discipline.PLAY_THE_GHOST;
-          p2ProfileSpinner.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          p2NameInput.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          sl1Input.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          sl2Input.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          customT1Input.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          customT2Input.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          breakerSpinner.setVisibility(ghost ? View.GONE : View.VISIBLE);
+          p2ProfileField.setVisibility(ghost ? View.GONE : View.VISIBLE);
+          p2NameField.setVisibility(ghost ? View.GONE : View.VISIBLE);
+          sl1Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
+          sl2Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
+          customT1Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
+          customT2Field.setVisibility(ghost ? View.GONE : View.VISIBLE);
+          breakerField.setVisibility(ghost ? View.GONE : View.VISIBLE);
           tpaCheck.setVisibility(ghost ? View.GONE : View.VISIBLE);
-          ghostBallsInput.setVisibility(ghost ? View.VISIBLE : View.GONE);
-          ghostRaceInput.setVisibility(ghost ? View.VISIBLE : View.GONE);
+          ghostBallsField.setVisibility(ghost ? View.VISIBLE : View.GONE);
+          ghostRaceField.setVisibility(ghost ? View.VISIBLE : View.GONE);
         };
     discSpinner.setOnItemSelectedListener(
         new AdapterView.OnItemSelectedListener() {
@@ -428,7 +444,7 @@ public final class MatchSetupAndHistoryDialogs {
     LocalDate[] date = {m.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], picked -> date[0] = picked));
     EditText notes = UiSupport.makeInput(context, "Session notes", m.notes());
-    col.addView(notes);
+    UiSupport.addLabeledField(col, context, "Session Notes", notes);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Edit Session Date & Notes")

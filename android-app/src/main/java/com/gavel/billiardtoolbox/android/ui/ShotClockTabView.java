@@ -189,12 +189,14 @@ public final class ShotClockTabView implements TimerController.Listener {
   }
 
   private void showCustomDurationDialog() {
-    EditText input = UiSupport.makeNumberInput(context, "Seconds (10-180)", "35");
+    LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, 16);
-    input.setPadding(pad, UiSupport.dp(context, 8), pad, UiSupport.dp(context, 8));
+    col.setPadding(pad, UiSupport.dp(context, 8), pad, 0);
+    EditText input = UiSupport.makeNumberInput(context, "Seconds (10-180)", "35");
+    UiSupport.addLabeledField(col, context, "Shot Clock Seconds (10-180)", input);
     new MaterialAlertDialogBuilder(context)
         .setTitle("Custom Shot Duration")
-        .setView(input)
+        .setView(col)
         .setPositiveButton(
             "Apply",
             (d, w) -> {

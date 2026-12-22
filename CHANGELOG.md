@@ -13,6 +13,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.1] — 2026-12-22
+
+### Changed
+- **Persistent Field Labels Across Forms:** Added `makeFieldLabel`, `makeLabeledField`, and `addLabeledField` in `UiSupport`, adding persistent labels above pre-filled and hint-based fields in **Add / Edit Player Profile** (`Player Name`, `APA 8-Ball SL (2-7)`, `APA 9-Ball SL (1-9)`), New Match setup, TPA sessions, Scorekeeper inline turns, Drills, Geometry & Break Log, APA 9-Ball Lookup, Shot Clock custom duration, and session notes dialogs.
+- **Play-the-Ghost Setup Visibility:** Grouped Player 2 Profile selector with its label so Play-the-Ghost hides both together.
+
+### Added
+- **Robolectric UI Verification:** Added `MainActivityTest#addPlayerProfileDialog_displaysPersistentLabelsForAllFields` (`24` total tests passing).
+
+---
+
 ## [0.1.0] — 2026-12-22
 
 ### Added

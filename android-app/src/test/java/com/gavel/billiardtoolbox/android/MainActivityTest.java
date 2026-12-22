@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.android.ui.SettingsAndAboutDialogs;
 import com.gavel.billiardtoolbox.core.BuildInfo;
 import com.gavel.billiardtoolbox.core.model.BallStatus;
 import com.gavel.billiardtoolbox.core.model.BreakControl;
@@ -35,6 +36,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
 
 /** Robolectric UI & integration tests exercising MainActivity and all 5 offline tabs. */
 @RunWith(RobolectricTestRunner.class)
@@ -182,6 +184,24 @@ public class MainActivityTest {
     assertTrue(app.timerController().snapshot().running());
     startPause.performClick();
     assertFalse(app.timerController().snapshot().running());
+  }
+
+  @Test
+  public void addPlayerProfileDialog_displaysPersistentLabelsForAllFields() {
+    MainActivity activity =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
+    BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
+
+    SettingsAndAboutDialogs.showPlayerProfilesDialog(activity, app);
+    View profilesDecor = ShadowDialog.getLatestDialog().getWindow().getDecorView();
+    Button addBtn = findButtonByText(profilesDecor, "+ Add Player Profile");
+    assertNotNull(addBtn);
+    addBtn.performClick();
+
+    View editDecor = ShadowDialog.getLatestDialog().getWindow().getDecorView();
+    assertNotNull(findTextContaining(editDecor, "Player Name"));
+    assertNotNull(findTextContaining(editDecor, "APA 8-Ball SL (2-7)"));
+    assertNotNull(findTextContaining(editDecor, "APA 9-Ball SL (1-9)"));
   }
 
   private static Button findButtonByText(View view, String label) {

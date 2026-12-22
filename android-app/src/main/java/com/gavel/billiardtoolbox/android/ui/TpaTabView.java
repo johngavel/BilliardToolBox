@@ -245,8 +245,12 @@ public final class TpaTabView {
     LinearLayout countsRow = UiSupport.makeRow(context);
     EditText breakInput = UiSupport.makeNumberInput(context, "Break balls (0)", "0");
     EditText runInput = UiSupport.makeNumberInput(context, "Run balls (0)", "0");
-    countsRow.addView(breakInput, UiSupport.weightedParams(context, 6));
-    countsRow.addView(runInput, UiSupport.weightedParams(context, 0));
+    countsRow.addView(
+        UiSupport.makeLabeledField(context, "Break Balls", breakInput),
+        UiSupport.weightedParams(context, 6));
+    countsRow.addView(
+        UiSupport.makeLabeledField(context, "Run Balls", runInput),
+        UiSupport.weightedParams(context, 0));
     card.addView(countsRow);
 
     CheckBox preSafety = new CheckBox(context);
@@ -527,16 +531,16 @@ public final class TpaTabView {
     LocalDate[] date = {LocalDate.now(app.clock())};
     EditText notes = UiSupport.makeInput(context, "Session notes", "");
 
-    form.addView(discInput);
-    form.addView(tableSpinner);
-    form.addView(p1Spinner);
-    form.addView(p1Name);
+    UiSupport.addLabeledField(form, context, "Discipline Label", discInput);
+    UiSupport.addLabeledField(form, context, "Table Size", tableSpinner);
+    UiSupport.addLabeledField(form, context, "Player 1 Profile (Optional)", p1Spinner);
+    UiSupport.addLabeledField(form, context, "Player 1 Name", p1Name);
     if (!soloMode) {
-      form.addView(p2Spinner);
-      form.addView(p2Name);
+      UiSupport.addLabeledField(form, context, "Player 2 Profile (Optional)", p2Spinner);
+      UiSupport.addLabeledField(form, context, "Player 2 Name", p2Name);
     }
     form.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
-    form.addView(notes);
+    UiSupport.addLabeledField(form, context, "Session Notes (Optional)", notes);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle(soloMode ? "New 1P Solo TPA Session" : "New 2P 1v1 TPA Session")
@@ -587,7 +591,7 @@ public final class TpaTabView {
     LocalDate[] date = {session.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Session notes", session.notes());
-    col.addView(notes);
+    UiSupport.addLabeledField(col, context, "Session Notes", notes);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle("Archive TPA Session")
