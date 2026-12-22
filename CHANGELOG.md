@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ---
 
 ## [Unreleased]
-- **Phase 1 — Gradle Skeleton & CI/CD:** Gradle 9.6.0 wrapper, Spotless (MIT headers + Google Java Format), Checkstyle, PMD, SpotBugs, ArchUnit boundary verification, Android Lint, `codespell`, `./ci.sh`, `./update-deps.sh`, and GitHub Actions CI/Release workflows.
-- **Phase 2 — Pure-Java `:toolbox-core`:** APA 8-Ball & 9-Ball engines (including 20-0 splits, Winner Breaks, SL step-up milestones, and 10-point rack audit), Play-the-Ghost mode, Accu-Stats TPA calculator/service (verified against `docs/AS-inst.pdf`), Practice Analytics dashboard, Geometry/Diamond Lab math, Break Log, Drills & CSV/JSON export, offline Rules catalog, Player Profiles, atomic JSON storage, and Full Backup/Restore.
-- **Phase 3 — Android Views `:android-app`:** 5-tab Material 3 DayNight UI (`#4682B4` SteelBlue accent), 8-Ball + 9-Ball adaptive icon & vector ball drawables, interactive 1–9 rack grid, Shot Clock + 60s timeout alerts/haptics, TPA & Equalizer analytics UI, Drills/Break/Geometry Canvas lab, offline Rules lookup, SAF export/backup/restore dialogs, and Robolectric SDK 34 UI/storage tests.
+- Physical Android device verification (`docs/TEST_PLAN.md`) and `v1.0.0` promotion.
+
+---
+
+## [0.1.0] — 2026-12-22
+
+### Added
+- **Phase 1 — Gradle Skeleton & CI/CD:** Gradle `9.6.0` + AGP `9.5.3` wrapper, Spotless (MIT headers + Google Java Format), Checkstyle, PMD, SpotBugs, ArchUnit boundary verification, Android Lint (`warningsAsErrors = true`), `codespell`, `./ci.sh`, `./update-deps.sh`, and GitHub Actions CI/Release workflows.
+- **Phase 2 — Pure-Java `:toolbox-core`:** APA 8-Ball (`SL 2–7`) & 9-Ball (`SL 1–9`, `20-0` splits, Winner Breaks, 9-ball foul spotting, Winner SL step-up milestones, and 10-point rack audit), Play-the-Ghost mode, Accu-Stats TPA calculator/service (verified against `docs/AS-inst.pdf`), Practice Analytics dashboard, Geometry/Diamond Lab math, Break Log, Drills CRUD & CSV/JSON export, offline Rules catalog, Player Profiles, atomic JSON storage, and Full Backup/Restore.
+- **Phase 3 — Android Views `:android-app`:** 5-tab Material 3 DayNight UI (`#4682B4` `SteelBlue` accent), 8-Ball + 9-Ball adaptive icon & vector ball drawables, interactive 1–9 rack grid, inline Scorekeeper clock & Shot Clock + 60s timeout alerts/haptics, TPA & Equalizer analytics UI, Drills/Break/Geometry Canvas lab, offline Rules lookup, SAF export/backup/restore dialogs, `docs/TRACEABILITY_MATRIX.md`, and Robolectric SDK 34 UI/storage tests.
