@@ -27,7 +27,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 ### 3.1 Match Scorekeeper
 - [ ] **APA 8-Ball Match:** Start an APA 8-Ball match with Player 1 & 2 Skill Levels (`SL 2–7`), confirm automatic APA race-to rack target lookup, log innings, defensive shots, timeouts (`2` for `SL <= 3`, `1` for `SL >= 4`), `B&R`/`8OB`, test **Undo**, finish race, and confirm match saves to **Match History**.
-- [ ] **APA 9-Ball Match:** Start an APA 9-Ball match with Skill Levels (`SL 1–9`), confirm target points (`14–75`), mark made & dead balls on the 1–9 rack bar (verifying `10` total points per rack audit), log safeties/innings/timeouts, test **9-on-the-Snap**, finish to target, and confirm automatic `20-0` APA match-point calculation.
+- [ ] **APA 9-Ball Match & Skill-Level Step-Up:** Start an APA 9-Ball match with Skill Levels (`SL 1–9`), confirm target points (`14–75`), mark made & dead balls on the 1–9 rack bar (verifying `10` total points per rack audit), log safeties/innings/timeouts, test **9-on-the-Snap**, reach target and choose **Increase Skill Level (+1 SL) & Continue** to verify target updates and play resumes seamlessly, then finish to the higher target and confirm `20-0` APA match-point calculation.
 - [ ] **Process Death & Custom History Dates:** Force-background/reopen the app mid-match to confirm exact state restores from `active-match.json`, then verify entering/editing custom backdated **Session Dates** across **Match History**, **TPA History**, and **Drill Session History** (checking newest-first sorting by Session Date and CSV/JSON export output).
 
 ### 3.2 Shot Clock & Match Timer

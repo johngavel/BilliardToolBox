@@ -74,7 +74,7 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
    - `JsonStore` (atomic `*.tmp` + `.bak` recovery, UTF-8 pretty-printed JSON).
    - `SeedData` (deterministic UUIDs for built-in drills & embedded rules catalog) and `LocalRepository`.
 3. **Core Services (`com.gavel.billiardtoolbox.core.service`, with Javadoc & `Clock` injection):**
-   - `MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine` (official APA 8-Ball `SL 2–7` race matrix, APA 9-Ball `SL 1–9` targets & `20-0` match-point conversion, 9-ball rack `1–8` + `9` = `10` pt dead-ball audit, innings, defensive shots, timeouts, B&R / 8OB / 9OS, 50-entry undo stack, active match persistence & history).
+   - `MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine` (official APA 8-Ball `SL 2–7` race matrix, APA 9-Ball `SL 1–9` targets & `20-0` match-point conversion, optional winner `+1 SL` step-up & continue flow, 9-ball rack `1–8` + `9` = `10` pt dead-ball audit, innings, defensive shots, timeouts, B&R / 8OB / 9OS, 50-entry undo stack, active match persistence & history).
    - `TpaCalculatorEngine` (Accu-Stats TPA formula & 5-error engine per `docs/AS-inst.pdf`, unit-tested against the sample session: Player 1 `.776` & Player 2 `.563`, plus career TPA history & export).
    - `ShotClockStateMachine` (deterministic countdown, pause/resume, `Warning`/`Critical`/`Expired` thresholds, per-rack Extension accounting).
    - `DrillStatsService` & `StatsExporter` (drill CRUD, session logging, hit-rate & personal-best aggregation, RFC 4180 CSV & JSON export).
