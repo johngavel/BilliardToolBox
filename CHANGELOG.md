@@ -13,6 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.5] — 2026-12-22
+
+### Changed
+- **JDK 21 & Android 36 Platform Toolchain:** Upgraded build toolchain and GitHub Actions workflows to **OpenJDK 21**, **Checkstyle `14.5.0`**, `compileSdk 36` (`platforms;android-36`), **JUnit `6.1.3`**, **Robolectric `4.18.1`**, **AppCompat `1.8.0`**, **Material `1.14.0`**, **Gson `2.15.0`**, **ArchUnit `1.5.1`**, and **`io.github.ben-manes.versions` `0.67.0`** (zero deprecation warnings).
+
+---
+
 ## [0.1.4] — 2026-12-22
 
 ### Changed
