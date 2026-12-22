@@ -26,35 +26,40 @@
 
 ### 2.1 Individual Practice Match Scorekeeper (APA 8-Ball & 9-Ball)
 - **Scope:** Tracks **individual 1v1 practice matches** only (head-to-head two-player scoring; no team play or multi-match team sheets).
-- **Match Setup:**
-  - Select discipline: **APA 8-Ball** or **APA 9-Ball**.
-  - Enter **Player 1** and **Player 2** names (with quick swap / recent names, plus optional self-practice/ghost labels).
-  - Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets.
-  - Track opening / current rack breaker.
-  - **APA 8-Ball Scoring:**
-    - Rack-by-rack scoreboard tracking games won vs each player's race target.
-    - Track **Innings** (incremented after both players complete a turn), **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` allowed for `SL <= 3`; `1` allowed for `SL >= 4`).
-    - Record special rack outcomes: **Break & Run (B&R)**, **8-on-the-Break (8OB)**, **Early 8-Ball**, and **Scratch on 8-Ball** (with confirmation/clear attribution to the winning player).
-    - **Optional Combined Accu-Stats TPA Tracking:** Toggle **"Track Accu-Stats TPA"** during APA 8-Ball match setup (or use the standalone **TPA** tab separately). When combined:
-      - Each player turn logs the TPA frame (`Break Balls`, `Run Balls`, and end outcome `Won Rack` / `M` / `K` / `S` + fouls `P` / `N` + modifiers `n` / `x` / `q` / Kick-In), automatically updating **both** the APA 8-Ball scoreboard (`S` Safety increments Defensive Shots, completing both turns increments Innings, and winning the rack updates the APA rack score & `B&R` / `8OB` / `Scratch on 8` / `Early 8`) **and** live 3-decimal **TPA** + 5-error totals side by side.
-      - Saving/archiving the match attaches the TPA breakdown and inning scoresheet to **Practice Match History** and links the result into **TPA History & Career TPA Trends** (tagged as `APA 8-Ball + TPA` vs standalone TPA sessions so Career TPA includes both without double-counting).
-    - Compute APA-style match result summary once a player reaches their rack target.
-- **APA 9-Ball Scoring:**
-  - Interactive rack ball tracker (`1–8` = **1 point** each; **9-ball** = **2 points**; **10 points** total per rack).
-  - Mark any ball `1–8` as **Dead Ball** (awards `0` points) and `9`-ball dead/spotted cleanly; enforce/audit that `Player 1 rack points + Player 2 rack points + dead ball points == 10` on rack completion.
-  - Auto-detect or manually mark **9-on-the-Snap (9OS)** (dead balls credited / remaining rack resolved per APA scoring) and **Break & Run (B&R)**.
-  - Track **Innings**, **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` for `SL <= 3`; `1` for `SL >= 4`).
-  - Automatically detect match victory when a player hits their `SL` target (`14, 19, 25, 31, 38, 46, 55, 65, 75`) and display the individual **20-0 APA 9-Ball match point split** (e.g., `20-0`, `15-5`, `12-8`) for practice feedback.
-  - **Skill-Level Step-Up & Continue:** When a player reaches their current `SL` target in APA 9-Ball (and `SL < 9`), prompt whether to **Increase Winner's Skill Level (+1 SL)** to the next point target (e.g., `SL 4 (31)` → `SL 5 (38)`) and continue playing the current match with accumulated points, innings, and rack state intact (or **Finish & Save Match** to Match History). Each time **Continue** is chosen, record a checkpoint remembering **who won at that point**, the scores of both players at that milestone, the `SL` step (`SL X → SL X+1`), and innings so the milestone history is preserved in Match History and exports (and reverts cleanly on Undo). If a player reaches `SL 9` (`75` pts), offer finishing the match or optionally setting a custom extended point target.
-- **Live Match Controls:**
-  - Large touch targets for rack/ball taps, `+1 Inning`, `+Safety`, `Use Timeout` (optionally launching the `60s` timeout timer), and **Undo Last Action** (session undo stack up to 50 actions).
-  - **Screen Wake Lock option:** Keep display awake while a live match or timer is active.
-  - **Crash & Rotation Safety:** Persist the active in-progress match atomically after every scoring action so switching apps or rotating the screen never loses state.
-- **Practice Match History:**
-  - **Automatic Archival:** Automatically save completed practice matches to local **Match History** (`Context.getFilesDir()/billiardtoolbox/`), and allow ending/saving an unfinished practice session early (clearly marked as ended early vs completed).
-  - **Recorded Details:** Store user-editable **Session Date** (defaults to today; editable for backdated matches), timestamp, discipline (`APA 8-Ball` or `APA 9-Ball`), Player 1 & 2 names and Skill Levels (`SL`), final score vs target, APA 9-Ball `20-0` point split, total innings, defensive shots, Break & Runs, `8OB`/`9OS` counts, elapsed match duration, and optional short session notes (`≤ 500` characters).
-  - **Browse, Filter & Review:** View saved practice matches newest-first by Session Date, edit Session Date or notes if needed, filter by **Discipline** (`All`, `APA 8-Ball`, `APA 9-Ball`) or **Player Name**, open a match detail summary (including summary stats across filtered matches such as win/loss record and average innings/points), and delete entries with confirmation.
-  - **Local Export:** Export Match History to **CSV** or **JSON** via Android Storage Access Framework (SAF).
+
+#### Match Setup
+- Select discipline: **APA 8-Ball** or **APA 9-Ball**.
+- Enter **Player 1** and **Player 2** names (with quick swap / recent names, plus optional self-practice/ghost labels).
+- Select each player's **Skill Level** (`SL 2–7` for 8-Ball; `SL 1–9` for 9-Ball), automatically computing APA **race-to racks** (8-Ball) or **ball-point targets** (`14–75` for 9-Ball), with an optional manual target override for custom practice sets.
+- Track opening / current rack breaker.
+
+#### APA 8-Ball Scoring
+- Rack-by-rack scoreboard tracking games won vs each player's race target.
+- Track **Innings** (incremented after both players complete a turn), **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` allowed for `SL <= 3`; `1` allowed for `SL >= 4`).
+- Record special rack outcomes: **Break & Run (B&R)**, **8-on-the-Break (8OB)**, **Early 8-Ball**, and **Scratch on 8-Ball** (with confirmation/clear attribution to the winning player).
+- **Optional Combined Accu-Stats TPA Tracking:** Toggle **"Track Accu-Stats TPA"** during APA 8-Ball match setup (or use the standalone **TPA** tab separately). When combined:
+  - Each player turn logs the TPA frame (`Break Balls`, `Run Balls`, and end outcome `Won Rack` / `M` / `K` / `S` + fouls `P` / `N` + modifiers `n` / `x` / `q` / Kick-In), automatically updating **both** the APA 8-Ball scoreboard (`S` Safety increments Defensive Shots, completing both turns increments Innings, and winning the rack updates the APA rack score & `B&R` / `8OB` / `Scratch on 8` / `Early 8`) **and** live 3-decimal **TPA** + 5-error totals side by side.
+  - Saving/archiving the match attaches the TPA breakdown and inning scoresheet to **Practice Match History** and links the result into **TPA History & Career TPA Trends** (tagged as `APA 8-Ball + TPA` vs standalone TPA sessions so Career TPA includes both without double-counting).
+- Compute APA-style match result summary once a player reaches their rack target.
+
+#### APA 9-Ball Scoring
+- Interactive rack ball tracker (`1–8` = **1 point** each; **9-ball** = **2 points**; **10 points** total per rack).
+- Mark any ball `1–8` as **Dead Ball** (awards `0` points) and `9`-ball dead/spotted cleanly; enforce/audit that `Player 1 rack points + Player 2 rack points + dead ball points == 10` on rack completion.
+- Auto-detect or manually mark **9-on-the-Snap (9OS)** (dead balls credited / remaining rack resolved per APA scoring) and **Break & Run (B&R)**.
+- Track **Innings**, **Defensive Shots (Safeties)** per player, and **Timeouts Used** per rack (`2` for `SL <= 3`; `1` for `SL >= 4`).
+- Automatically detect match victory when a player hits their `SL` target (`14, 19, 25, 31, 38, 46, 55, 65, 75`) and display the individual **20-0 APA 9-Ball match point split** (e.g., `20-0`, `15-5`, `12-8`) for practice feedback.
+- **Skill-Level Step-Up & Continue:** When a player reaches their current `SL` target in APA 9-Ball (and `SL < 9`), prompt whether to **Increase Winner's Skill Level (+1 SL)** to the next point target (e.g., `SL 4 (31)` → `SL 5 (38)`) and continue playing the current match with accumulated points, innings, and rack state intact (or **Finish & Save Match** to Match History). Each time **Continue** is chosen, record a checkpoint remembering **who won at that point**, the scores of both players at that milestone, the `SL` step (`SL X → SL X+1`), and innings so the milestone history is preserved in Match History and exports (and reverts cleanly on Undo). If a player reaches `SL 9` (`75` pts), offer finishing the match or optionally setting a custom extended point target.
+
+#### Live Match Controls
+- Large touch targets for rack/ball taps, `+1 Inning`, `+Safety`, `Use Timeout` (optionally launching the `60s` timeout timer), and **Undo Last Action** (session undo stack up to 50 actions).
+- **Screen Wake Lock option:** Keep display awake while a live match or timer is active.
+- **Crash & Rotation Safety:** Persist the active in-progress match atomically after every scoring action so switching apps or rotating the screen never loses state.
+
+#### Practice Match History
+- **Automatic Archival:** Automatically save completed practice matches to local **Match History** (`Context.getFilesDir()/billiardtoolbox/`), and allow ending/saving an unfinished practice session early (clearly marked as ended early vs completed).
+- **Recorded Details:** Store user-editable **Session Date** (defaults to today; editable for backdated matches), timestamp, discipline (`APA 8-Ball` or `APA 9-Ball`), Player 1 & 2 names and Skill Levels (`SL`), final score vs target, APA 9-Ball `20-0` point split, total innings, defensive shots, Break & Runs, `8OB`/`9OS` counts, elapsed match duration, and optional short session notes (`≤ 500` characters).
+- **Browse, Filter & Review:** View saved practice matches newest-first by Session Date, edit Session Date or notes if needed, filter by **Discipline** (`All`, `APA 8-Ball`, `APA 9-Ball`) or **Player Name**, open a match detail summary (including summary stats across filtered matches such as win/loss record and average innings/points), and delete entries with confirmation.
+- **Local Export:** Export Match History to **CSV** or **JSON** via Android Storage Access Framework (SAF).
 
 ### 2.2 Shot Clock, Timeout & Match Timer
 - **Per-Shot & Timeout Countdowns:**
