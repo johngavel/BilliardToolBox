@@ -226,7 +226,9 @@ public final class UiSupport {
   public static Button makeDateButton(
       Context context, LocalDate initial, Consumer<LocalDate> onChanged) {
     LocalDate[] holder = {initial == null ? LocalDate.now() : initial};
-    MaterialButton btn = makeSecondaryButton(context, "Date: " + holder[0], null);
+    MaterialButton btn =
+        makeSecondaryButton(
+            context, context.getString(R.string.date_button_format, holder[0].toString()), null);
     btn.setOnClickListener(
         v ->
             pickDate(
@@ -234,7 +236,7 @@ public final class UiSupport {
                 holder[0],
                 picked -> {
                   holder[0] = picked;
-                  btn.setText("Date: " + picked);
+                  btn.setText(context.getString(R.string.date_button_format, picked.toString()));
                   onChanged.accept(picked);
                 }));
     return btn;

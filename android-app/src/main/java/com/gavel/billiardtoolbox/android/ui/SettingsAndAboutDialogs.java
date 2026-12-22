@@ -12,6 +12,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
+import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.BuildInfo;
 import com.gavel.billiardtoolbox.core.model.AppSettings;
@@ -51,23 +52,23 @@ public final class SettingsAndAboutDialogs {
     tableSpinner.setSelection(current.defaultTableSize().ordinal());
 
     CheckBox keepAwake = new CheckBox(context);
-    keepAwake.setText("Keep Screen On while scoring or timing");
+    keepAwake.setText(R.string.pref_keep_screen_on);
     keepAwake.setChecked(current.keepScreenOn());
 
     EditText defaultShot =
         UiSupport.makeNumberInput(
             context, "Default shot seconds", String.valueOf(clockCfg.defaultShotSeconds()));
     CheckBox autoReset = new CheckBox(context);
-    autoReset.setText("Auto-reset shot clock on turn change");
+    autoReset.setText(R.string.pref_auto_reset_clock);
     autoReset.setChecked(clockCfg.autoResetOnTurnChange());
     CheckBox unlimitedExt = new CheckBox(context);
-    unlimitedExt.setText("Unlimited practice extensions");
+    unlimitedExt.setText(R.string.pref_unlimited_ext);
     unlimitedExt.setChecked(clockCfg.unlimitedPracticeExtensions());
     CheckBox soundCheck = new CheckBox(context);
-    soundCheck.setText("Warning/expire sound cues");
+    soundCheck.setText(R.string.pref_sound_cues);
     soundCheck.setChecked(clockCfg.soundEnabled());
     CheckBox hapticCheck = new CheckBox(context);
-    hapticCheck.setText("Haptic vibration cues");
+    hapticCheck.setText(R.string.pref_haptic_cues);
     hapticCheck.setChecked(clockCfg.hapticEnabled());
 
     col.addView(UiSupport.makeMutedText(context, "Theme"));
@@ -244,7 +245,7 @@ public final class SettingsAndAboutDialogs {
             "APA 9-Ball SL (1-9)",
             existing == null ? "4" : String.valueOf(existing.nineBallSl()));
     CheckBox primary = new CheckBox(context);
-    primary.setText("Set as Primary User");
+    primary.setText(R.string.pref_primary_user);
     primary.setChecked(existing != null && existing.primaryUser());
 
     col.addView(name);

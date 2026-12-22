@@ -8,7 +8,6 @@ package com.gavel.billiardtoolbox.android.service;
 import android.content.Context;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
@@ -201,10 +200,8 @@ public final class TimerController {
       if (vibrator == null || !vibrator.hasVibrator()) {
         return;
       }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        vibrator.vibrate(
-            VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE));
-      }
+      vibrator.vibrate(
+          VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE));
     } catch (RuntimeException ex) {
       logger.log("WARN", "Haptic cue skipped: " + ex.getMessage());
     }

@@ -172,17 +172,20 @@ public final class ShotClockTabView implements TimerController.Listener {
         snap.alertLevel() == ShotClockAlertLevel.EXPIRED
             ? "TIME EXPIRED"
             : (snap.running() ? "Running" : "Paused");
-    statusLine.setText(runState + "  |  Cue Alerts: " + (cfg.soundEnabled() ? "On" : "Off"));
+    statusLine.setText(
+        context.getString(
+            R.string.clock_status_format, runState, cfg.soundEnabled() ? "On" : "Off"));
     elapsedView.setText(
-        "Match Elapsed: " + UiSupport.formatDurationMillis(snap.matchElapsedMillis()));
+        context.getString(
+            R.string.clock_elapsed_format,
+            UiSupport.formatDurationMillis(snap.matchElapsedMillis())));
     String extLimit = cfg.unlimitedPracticeExtensions() ? "Unlimited" : "1/rack";
     extView.setText(
-        "Extensions ("
-            + extLimit
-            + ") - P1: "
-            + snap.p1ExtensionsUsedThisRack()
-            + " | P2: "
-            + snap.p2ExtensionsUsedThisRack());
+        context.getString(
+            R.string.clock_ext_format,
+            extLimit,
+            snap.p1ExtensionsUsedThisRack(),
+            snap.p2ExtensionsUsedThisRack()));
   }
 
   private void showCustomDurationDialog() {

@@ -2,7 +2,5 @@
 <!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
 <resources>
   <dimen name="card_corner">12dp</dimen>
-  <dimen name="card_padding">12dp</dimen>
   <dimen name="pill_corner">10dp</dimen>
-  <dimen name="ball_icon_size">34dp</dimen>
 </resources>

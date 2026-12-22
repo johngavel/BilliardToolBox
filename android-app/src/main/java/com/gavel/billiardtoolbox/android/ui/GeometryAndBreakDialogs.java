@@ -282,7 +282,7 @@ public final class GeometryAndBreakDialogs {
     EditText ballsInput = UiSupport.makeNumberInput(context, "Balls pocketed on break", "1");
     Spinner controlSpinner = UiSupport.makeSpinner(context, List.of(BreakControl.values()));
     CheckBox moneyCheck = new CheckBox(context);
-    moneyCheck.setText("8-on-Break / 9-on-Snap Win");
+    moneyCheck.setText(R.string.break_instant_win);
     LocalDate[] date = {defaultDate};
     EditText notes = UiSupport.makeInput(context, "Notes", "");
 

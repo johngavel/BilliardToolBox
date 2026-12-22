@@ -126,7 +126,8 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     }
     String mode = snap.timeoutMode() ? "TO" : "Shot";
     String time = UiSupport.formatDurationMillis(snap.remainingMillis() + 999L);
-    compactClockLabel.setText(mode + ": " + time + (snap.running() ? " (Run)" : ""));
+    String suffix = snap.running() ? " (Run)" : "";
+    compactClockLabel.setText(context.getString(R.string.compact_shot_format, mode, time, suffix));
     int fg = UiSupport.color(context, R.color.accent_pill_fg);
     if (snap.alertLevel() == ShotClockAlertLevel.WARNING) {
       fg = UiSupport.color(context, R.color.clock_warn_fg);
@@ -413,7 +414,17 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     int winSide = match.winnerPlayer();
     String winnerName = winSide == 1 ? match.playerOneName() : match.playerTwoName();
     int curSl = winSide == 1 ? match.playerOneSkillLevel() : match.playerTwoSkillLevel();
-    card.addView(UiSupport.makeSectionTitle(context, "Race Complete: " + winnerName + " Wins!"));
+    LinearLayout winHeader = UiSupport.makeRow(context);
+    ImageView nineIcon = new ImageView(context);
+    nineIcon.setImageResource(R.drawable.ic_ball_9);
+    nineIcon.setContentDescription("9-Ball Race Complete");
+    int badgePx = UiSupport.dp(context, 24);
+    winHeader.addView(nineIcon, new LinearLayout.LayoutParams(badgePx, badgePx));
+    TextView winTitle =
+        UiSupport.makeSectionTitle(context, "  Race Complete: " + winnerName + " Wins!");
+    winTitle.setTextColor(UiSupport.color(context, R.color.success_fg));
+    winHeader.addView(winTitle);
+    card.addView(winHeader);
     card.addView(
         UiSupport.makeBodyText(
             context,
@@ -748,16 +759,16 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     card.addView(ballsRow);
 
     CheckBox brCheck = new CheckBox(context);
-    brCheck.setText("Break & Run");
+    brCheck.setText(R.string.tpa_break_and_run);
     Spinner eightBallTagSpinner =
         UiSupport.makeSpinner(
             context, List.of("Standard Rack Win", "8OB", "Early 8", "Scratch on 8"));
     CheckBox preSafetyCheck = new CheckBox(context);
-    preSafetyCheck.setText("Pre-planned Safety");
+    preSafetyCheck.setText(R.string.tpa_preplanned_safety);
     CheckBox easierSpotCheck = new CheckBox(context);
-    easierSpotCheck.setText("Easier than Spot Shot");
+    easierSpotCheck.setText(R.string.tpa_easier_spot);
     CheckBox miscueCheck = new CheckBox(context);
-    miscueCheck.setText("Miscue (e)");
+    miscueCheck.setText(R.string.tpa_miscue_e);
     if (match.discipline() == Discipline.APA_EIGHT_BALL) {
       card.addView(brCheck);
       card.addView(UiSupport.makeMutedText(context, "8-Ball Rack Outcome Tag (when Rack Won)"));

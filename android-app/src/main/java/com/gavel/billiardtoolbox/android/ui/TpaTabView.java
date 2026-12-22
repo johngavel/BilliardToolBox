@@ -250,20 +250,20 @@ public final class TpaTabView {
     card.addView(countsRow);
 
     CheckBox preSafety = new CheckBox(context);
-    preSafety.setText("Pre-planned Safety (x)");
+    preSafety.setText(R.string.tpa_preplanned_safety_x);
     CheckBox soloSafeOk = new CheckBox(context);
-    soloSafeOk.setText("Solo Safety Successful");
+    soloSafeOk.setText(R.string.tpa_solo_safety_ok);
     soloSafeOk.setChecked(true);
     CheckBox easierSpot = new CheckBox(context);
-    easierSpot.setText("Easier than Spot Shot (n)");
+    easierSpot.setText(R.string.tpa_easier_spot_n);
     CheckBox pushOut = new CheckBox(context);
-    pushOut.setText("Push Out (p)");
+    pushOut.setText(R.string.tpa_push_out_p);
     CheckBox miscue = new CheckBox(context);
-    miscue.setText("Miscue (q)");
+    miscue.setText(R.string.tpa_miscue_q);
     CheckBox kickFirst = new CheckBox(context);
-    kickFirst.setText("Kick-In First Ball");
+    kickFirst.setText(R.string.tpa_kick_first);
     CheckBox kickMid = new CheckBox(context);
-    kickMid.setText("Kick-In Mid-Run");
+    kickMid.setText(R.string.tpa_kick_mid);
 
     card.addView(preSafety);
     if (session.soloMode()) {

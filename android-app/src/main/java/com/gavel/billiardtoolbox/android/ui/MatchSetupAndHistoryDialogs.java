@@ -13,6 +13,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
+import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
@@ -145,7 +146,7 @@ public final class MatchSetupAndHistoryDialogs {
     Spinner breakerSpinner =
         UiSupport.makeSpinner(context, List.of("Player 1 Breaks", "Player 2 Breaks"));
     CheckBox tpaCheck = new CheckBox(context);
-    tpaCheck.setText("Include Accu-Stats TPA Tracking");
+    tpaCheck.setText(R.string.setup_include_tpa);
     LocalDate[] selectedDate = {LocalDate.now(app.clock())};
     form.addView(breakerSpinner);
     form.addView(tpaCheck);

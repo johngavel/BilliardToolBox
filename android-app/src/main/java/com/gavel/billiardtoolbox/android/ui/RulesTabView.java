@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
+import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.model.ApaRaceCharts;
 import com.gavel.billiardtoolbox.core.model.RuleEntry;
@@ -154,16 +155,15 @@ public final class RulesTabView {
               int s1 = (Integer) p1Sl8.getSelectedItem();
               int s2 = (Integer) p2Sl8.getSelectedItem();
               int[] race = ApaRaceCharts.eightBallRace(s1, s2);
-              raceOut8.setText(
-                  "SL "
-                      + s1
-                      + " needs "
-                      + race[0]
-                      + " racks  |  SL "
-                      + s2
-                      + " needs "
-                      + race[1]
-                      + " racks");
+              String p1Text =
+                  context
+                      .getResources()
+                      .getQuantityString(R.plurals.rules_sl_race, race[0], s1, race[0]);
+              String p2Text =
+                  context
+                      .getResources()
+                      .getQuantityString(R.plurals.rules_sl_race, race[1], s2, race[1]);
+              raceOut8.setText(context.getString(R.string.pair_separator, p1Text, p2Text));
             }));
     col.addView(UiSupport.verticalSpacer(context, 12));
 
@@ -195,16 +195,13 @@ public final class RulesTabView {
               }
               int[] split = ApaRaceCharts.nineBallMatchPoints(sl, pts);
               result9.setText(
-                  "SL "
-                      + sl
-                      + " Target: "
-                      + target
-                      + " pts | "
-                      + pts
-                      + " loser pts -> Winner "
-                      + split[0]
-                      + " / Loser "
-                      + split[1]);
+                  context.getString(
+                      R.string.rules_nine_ball_format,
+                      String.valueOf(sl),
+                      target,
+                      pts,
+                      split[0],
+                      split[1]));
             }));
 
     new MaterialAlertDialogBuilder(context)
