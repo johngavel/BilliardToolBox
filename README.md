@@ -35,6 +35,7 @@ Outputs are written to `dist/billiardtoolbox-android.apk`.
   - `docs/AS-inst.pdf` — Accu-Stats Scoresheet Instructions & TPA computation reference
   - `docs/REQUIREMENTS.md` — Functional and non-functional requirements
   - `docs/DESIGN.md` — Module architecture, APA scoring domain model, local storage, and Android UI design
+  - `docs/TRACEABILITY_MATRIX.md` — End-to-end Requirements → Design → Code → Test traceability matrix
   - `docs/CODING_STANDARDS.md` — Java, Android, formatting, testing, and security standards
   - `docs/IMPLEMENTATION_PLAN.md` — Phased plan covering tooling, CI/CD, coding, testing, and release
   - `docs/TEST_PLAN.md` — Manual end-to-end device acceptance checklist
