@@ -33,11 +33,11 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 ### 3.2 Shot Clock & Match Timer
 - [ ] **Countdown & Alerts:** Start a 30s shot clock, confirm smooth countdown, amber transition at `10s`, red warning at `5s`, and audio/vibration alert at `0s`.
-- [ ] **Extension & Timeout Controls:** Tap **Extension** and **`60s` Coaching Timeout**, test **Pause/Resume**, **Reset**, and elapsed match timer accuracy.
+- [ ] **Extension & Timeout Controls:** Tap **Extension** and **`60s` Coaching Timeout**, verify the default `1`-extension/player/rack limit resets on new rack and unlocks when **Unlimited Practice Extensions** is enabled in Settings, and test **Pause/Resume**, **Reset**, and elapsed match timer accuracy.
 - [ ] **Wake Lock:** With *Keep screen on* enabled in Settings, confirm screen remains awake while a match or clock is actively running.
 
 ### 3.3 Accu-Stats TPA Match Tracker & History (`AS-inst.pdf`)
-- [ ] **Inning Entry & 5-Error Math:** Log a multi-inning match testing `M`, `M^n` (2 errors), `K`, `K+N` (Kick error), `Break+P` (Break error), `S` followed by opponent ball/easy-miss (Safety error) vs immediate kick-in (no Safety error), and `Position` errors (`5a` scratch & `5b` incomplete run with `n`/`x`/circled kick-in exemptions), verifying TPA updates live cleanly (`Balls / (Balls + Errors)`).
+- [ ] **Inning Entry, Solo Safety & 5-Error Math:** Log a multi-inning 2-player match testing `M`, `M^n` (2 errors), `K`, `K+N` (Kick error), `Break+P` (Break error), `S` followed by opponent ball/easy-miss (Safety error) vs immediate kick-in (no Safety error), and `Position` errors (`5a` scratch & `5b` incomplete run with `n`/`x`/circled kick-in exemptions), plus a **1-Player Solo TPA** session marking a Safety as Successful (`0` err) vs Unsuccessful (`1` Safety Error), verifying TPA updates live cleanly (`Balls / (Balls + Errors)`).
 - [ ] **Undo, Save, Analytics Dashboard & Lifetime TPA History:** Test Undo on an inning, save/archive to **TPA History**, start a second TPA session, filter **TPA History** by Player Name, Source (`All`, `Standalone`, `APA 8-Ball + TPA`, `APA 9-Ball + TPA`), and Date Range to verify **Lifetime / Filtered Career TPA**, **Practice Analytics / Equalizer Trends** (`Avg Innings/Rack`, `Points/Inning`, `Ghost Run-Out %`, `Break Wet/Scratch %`, 5-error category shares), and match-by-match progression across all sessions, then export TPA history to CSV/JSON via SAF.
 
 ### 3.4 Practice Drills, Break Log & Geometry Calculator
@@ -45,11 +45,11 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 - [ ] **Break Performance Log:** Log break shots with balls made, cue-ball control (`Center Park`, `Drift`, `Scratch`), and `8OB`/`9OS`, confirming Wet Break %, Center-Park %, and Scratch % update accurately.
 - [ ] **Diamond & Cut-Angle Calculator:** Verify **Corner-5** / **Mirror** / **Plus-2** bank-kick inputs produce accurate aim diamonds and inspect **Cut-Angle / Tangent-Line (`90°`/`30°`)** visual guides.
 - [ ] **Custom Drill & Analytics:** Create a custom drill, log 2 sessions, confirm success % and personal best update accurately, then delete custom drill with confirmation.
-- [ ] **CSV / JSON Export & Full Backup Restore:** Export drill sessions via SAF, then in **Settings** export a **Full Backup (`.json`)**, clear local storage (or delete test items), and **Restore Backup** (verifying both Replace and Merge-by-ID preserve full Match, TPA, Break, and Drill histories cleanly).
+- [ ] **CSV / JSON Export & Full Backup Restore:** Export drill sessions via SAF, then in **Settings** export a **Full Backup (`.json`)**, clear local storage (or edit/delete test items with different timestamps), and **Restore Backup** (verifying Replace and Merge-by-ID with **newer `updatedAt` wins** preserve full Match, TPA, Break, Player Profile, and Drill histories cleanly).
 
 ### 3.5 Rules & Foul Quick Reference, Player Profiles & Share
 - [ ] **Filter, Search & Interactive APA Lookup:** Switch topic chips (`APA 8-Ball`, `APA 9-Ball`, `Fouls & BIH`, `Scoring & Timeouts`, `TPA Reference`), test the **Interactive APA Race & `20-0` Lookup Card**, search keywords (e.g., `"8 on the break"`, `"dead ball"`, `"timeout"`, `"ball in hand"`), and verify offline rule cards expand/collapse smoothly with Airplane Mode enabled.
-- [ ] **Player Profiles, Table Size Filters & Text Summary Share:** Create/select **Saved Player Profiles** (`7ft/8ft/9ft` table tags), filter **Analytics / Match History** by Table Size and Player, and tap **Copy / Share Summary** both mid-match and on finished Match/Ghost/TPA cards to verify the formatted recap includes the accurate **rack-by-rack summary of the current score**.
+- [ ] **Player Profiles (Dynamic Rename), Table Size Filters & Text Summary Share:** Create/select **Saved Player Profiles** (`7ft/8ft/9ft` table tags), log matches/TPA sessions, **rename** a Saved Player Profile and confirm past Match History, TPA History, and Analytics dynamically reflect the new name, filter by Table Size and Player, and tap **Copy / Share Summary** both mid-match and on finished Match/Ghost/TPA cards to verify the formatted recap includes the accurate **rack-by-rack summary of the current score**.
 
 ---
 

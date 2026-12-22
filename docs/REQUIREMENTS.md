@@ -77,7 +77,7 @@
   - Large high-contrast countdown readout visible at arm's length on a table rail.
 - **Warnings & Controls:**
   - Visual color transition + optional audio cue and vibration at **10 seconds** (amber) and **5 seconds** (red) remaining, plus expiration alert (`0s`).
-  - **Extension Button:** Grants extra seconds (configurable, default `+25s` / `+30s`) with per-rack tracking.
+  - **Extension Button:** Grants extra seconds (configurable, default `+25s` / `+30s`); enforces **1 extension per player per rack** by default (resetting each rack), with a Settings toggle to allow **unlimited practice extensions**.
   - Controls for **Start**, **Pause**, **Reset Shot**, **Next Turn / Swap Player**, **Timeout Timer**, and overall **Elapsed Match Timer** (standalone tab or compact bar inside Scorekeeper).
 
 ### 2.3 Practice Drills & Session Stats
@@ -108,7 +108,7 @@
   - **1. Miss Error:** `1` error for a standard miss (`M`); **`2` errors** when marked easier than a spot shot (`M^n`).
   - **2. Break Error:** `1` error when breaking and scratching or jumping the cue ball off the table (`Break + P`).
   - **3. Kick Error:** `1` error when forced to kick/massé/jump (`K`) and failing to make a legal hit (`N`).
-  - **4. Safety Error:** `1` error when a player plays a safety (`S`) and on the opponent's immediate next turn the opponent pockets a ball OR misses a shot easier than a spot shot (`M^n`) — **exempt** if the opponent immediately kicks the first ball in without scratching.
+  - **4. Safety Error:** In 2-player matches, `1` error when a player plays a safety (`S`) and on the opponent's immediate next turn the opponent pockets a ball OR misses a shot easier than a spot shot (`M^n`) — **exempt** if the opponent immediately kicks the first ball in without scratching. In **1-Player Solo TPA** (where there is no opponent turn), the user marks the safety directly as **Successful (`0` errors)** or **Unsuccessful (`1` Safety Error)**.
   - **5. Position Error:**
     - **5a:** `1` error when scratching (`P`), excluding kicks (`K`) and break shots.
     - **5b:** `1` error when pocketing at least one non-break ball and failing to win the rack — **exempt** when `n` (easier than spot shot), `x` (preplanned safety), or first-shot circled `kick-in` applies.
@@ -136,11 +136,11 @@
   - Open an **Interactive APA Race & `20-0` Lookup Card** showing the full APA 8-Ball `SL 2–7 × SL 2–7` race chart and APA 9-Ball `SL 1–9` `20-0` point split thresholds interactively.
 
 ### 2.6 General App Capabilities
-- **Saved Player Profiles:** Create, edit, and delete local player profiles (`Name`, default 8-Ball `SL`, default 9-Ball `SL`, `isPrimaryUser`) for 1-tap setup and consistent spelling across history and Career TPA.
+- **Saved Player Profiles:** Create, edit, and delete local player profiles (`Name`, default 8-Ball `SL`, default 9-Ball `SL`, `isPrimaryUser`) for 1-tap setup and consistent spelling across history and Career TPA. Matches, TPA sessions, and Break Logs selected from a Saved Player Profile store its `profileId` alongside a fallback name snapshot so **renaming a profile always updates dynamically across past history and Career TPA** (while falling back cleanly to the saved name snapshot if the profile is deleted).
 - **One-Tap Summary Share (`Copy / Share Summary`):** Copy or share a formatted plain-text recap of any **in-progress** or **finished** Match, Play-the-Ghost, or TPA session (directly from the live scoreboard or history detail views), including overall current/final scores vs targets, `StepUpMilestone` checkpoints, `TPA` / `B&R` / error totals when tracked, and a **rack-by-rack summary of the current score** (each completed rack's winner/points/special tag and running match score, plus any in-progress rack points so far).
 - **Custom Session Dates Across All History Tools:** Match History, Drill Session History, Break Logs, and TPA Match History all default **Session Date** to Today (`LocalDate`) while allowing users to input or pick a custom date (at creation, save, or later edit in history) and sorting history newest-first by Session Date.
 - **Help / About:** Displays app name (`Billiard ToolBox`), version + build number (`v<version>+<buildNumber>`), copyright & MIT license, GitHub repository link, open-source license notices, quick-help tips, and rotating diagnostic log viewer/share (`logs/billiardtoolbox.log`).
-- **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, **Full Local Backup & Restore** (export a single timestamped `.json` archive bundle of all local stores — Match History, TPA History, Drills & Sessions, Break Logs, and Settings — via SAF, and restore with schema validation either replacing existing data or merging without duplicates by ID), and local clear-data controls.
+- **Settings:** Light / Dark / System theme toggle, Keep Screen On toggle during Match/Shot Clock, shot clock sound/vibration toggles, default shot-clock preset, optional **Unlimited Practice Shot-Clock Extensions** toggle (off by default = 1/rack), **Full Local Backup & Restore** (export a single timestamped `.json` archive bundle of all local stores — Match History, TPA History, Drills & Sessions, Break Logs, Player Profiles, and Settings — via SAF, and restore with schema validation either replacing existing data or merging by ID with **newer `updatedAt` timestamp wins**), and local clear-data controls.
 
 ## 3. Non-Functional Requirements & Platform Constraints
 - **Platform:** Android only (`minSdk 26` / Android 8.0+, `targetSdk 34` / Android 14).
