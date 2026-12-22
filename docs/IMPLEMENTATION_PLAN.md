@@ -106,10 +106,10 @@ Phased execution plan from environment & CI/CD setup through core logic, Android
 
 ---
 
-## Phase 4 — Physical Device Acceptance & `v1.0.0` GitHub Release — **In Progress (`v0.1.1` Test Release Published)**
+## Phase 4 — Physical Device Acceptance & `v1.0.0` GitHub Release — **In Progress (`v0.1.2` Test Release Published)**
 **Goal:** Verify all features on a physical Android device and publish the first official release APK.
 
-1. **Test Release Baseline (`v0.1.0`–`v0.1.1`) — *Completed*:** Tagged and pushed `v0.1.1` (`appVersion=0.1.1`, `versionCode=2`, `CHANGELOG.md`) triggering `.github/workflows/release.yml` for GitHub Release testing.
+1. **Test Release Baseline (`v0.1.0`–`v0.1.2`) — *Completed*:** Tagged and pushed `v0.1.2` (`appVersion=0.1.2`, `versionCode=3`, `CHANGELOG.md`) triggering `.github/workflows/release.yml` for signed GitHub Release testing.
 2. Complete `docs/TEST_PLAN.md` on a physical Android device (`adb install -r dist/billiardtoolbox-android.apk`).
 3. Bump `appVersion` (`1.0.0`) & `versionCode` in `gradle.properties`, update `CHANGELOG.md`, commit & push (`ci.yml` green).
 4. Tag `v1.0.0` and push to trigger `.github/workflows/release.yml` publishing `billiardtoolbox-android.apk`.

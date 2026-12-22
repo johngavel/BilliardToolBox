@@ -13,6 +13,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.2] — 2026-12-22
+
+### Changed
+- **Match Setup Simplification:** Removed **Custom Target P1 / P2** fields from **New Practice Match** setup so targets always use the APA Skill Level race/point charts (synced with `docs/REQUIREMENTS.md` and `docs/TRACEABILITY_MATRIX.md`).
+- **Signed GitHub Release:** Published using the repository release keystore secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`) matching local `dist/` signing.
+
+---
+
 ## [0.1.1] — 2026-12-22
 
 ### Changed
