@@ -6,12 +6,14 @@
 package com.gavel.billiardtoolbox.android.ui;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -25,18 +27,30 @@ import com.gavel.billiardtoolbox.core.model.ApaRaceCharts;
 import com.gavel.billiardtoolbox.core.model.RuleEntry;
 import com.gavel.billiardtoolbox.core.model.RuleTopic;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * Offline APA & Accu-Stats Rules Quick-Reference tab with topic filters, search, and race chart.
+ * Offline APA & Accu-Stats Rules Quick-Reference tab with topic filter chips, search, expandable
+ * rule cards, and direct APA Race & 20-0 Charts dialog.
  */
 public final class RulesTabView {
+
+  private static final int CHART_CELL_H_PAD = 7;
+  private static final int CHART_CELL_V_PAD = 5;
 
   private final Context context;
   private final BilliardToolBoxApp app;
   private final ScrollView root;
   private final LinearLayout resultsContainer;
+  private final Map<RuleTopic, MaterialButton> topicChips = new LinkedHashMap<>();
+  private final Set<String> expandedIds = new HashSet<>();
+  private MaterialButton allChip;
   private RuleTopic selectedTopic = null;
   private String searchQuery = "";
 
@@ -45,16 +59,24 @@ public final class RulesTabView {
     this.app = app;
     this.root = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
-    int pad = UiSupport.dp(context, 14);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
     col.setPadding(pad, pad, pad, pad);
     root.addView(col);
 
+    col.addView(buildHeaderCard());
+    resultsContainer = UiSupport.makeColumn(context);
+    col.addView(resultsContainer);
+    updateChipHighlights();
+    renderResults();
+  }
+
+  private LinearLayout buildHeaderCard() {
     LinearLayout headerCard = UiSupport.makeCard(context);
     headerCard.addView(UiSupport.makeSectionTitle(context, "Offline APA & TPA Rules Reference"));
     headerCard.addView(
         UiSupport.makeSecondaryButton(
             context, "APA Race & 20-0 Charts", v -> showApaChartDialog(context)));
-    headerCard.addView(UiSupport.verticalSpacer(context, 8));
+    headerCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
 
     EditText searchInput =
         UiSupport.makeInput(context, "Search rules, fouls, timeouts, TPA...", "");
@@ -73,39 +95,65 @@ public final class RulesTabView {
           public void afterTextChanged(Editable s) {}
         });
     headerCard.addView(searchInput);
-    headerCard.addView(UiSupport.verticalSpacer(context, 8));
+    headerCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+    headerCard.addView(buildChipBar());
+    return headerCard;
+  }
 
+  private HorizontalScrollView buildChipBar() {
     HorizontalScrollView chipScroll = new HorizontalScrollView(context);
-    LinearLayout chipRow = UiSupport.makeRow(context);
-    chipRow.addView(
+    LinearLayout chipRow = new LinearLayout(context);
+    chipRow.setOrientation(LinearLayout.HORIZONTAL);
+    chipRow.setLayoutParams(
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    allChip =
         UiSupport.makeSmallButton(
             context,
             "All",
             v -> {
               selectedTopic = null;
+              updateChipHighlights();
               renderResults();
-            }),
-        UiSupport.weightedParams(context, 4));
+            });
+    chipRow.addView(allChip);
+    chipRow.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_XS));
+
     for (RuleTopic topic : RuleTopic.values()) {
-      chipRow.addView(
+      MaterialButton chip =
           UiSupport.makeSmallButton(
               context,
               topic.label(),
               v -> {
                 selectedTopic = topic;
+                updateChipHighlights();
                 renderResults();
-              }));
-      View sp = new View(context);
-      sp.setLayoutParams(new LinearLayout.LayoutParams(UiSupport.dp(context, 4), 1));
-      chipRow.addView(sp);
+              });
+      topicChips.put(topic, chip);
+      chipRow.addView(chip);
+      chipRow.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_XS));
     }
     chipScroll.addView(chipRow);
-    headerCard.addView(chipScroll);
-    col.addView(headerCard);
+    return chipScroll;
+  }
 
-    resultsContainer = UiSupport.makeColumn(context);
-    col.addView(resultsContainer);
-    renderResults();
+  private void updateChipHighlights() {
+    styleChip(allChip, selectedTopic == null);
+    for (Map.Entry<RuleTopic, MaterialButton> entry : topicChips.entrySet()) {
+      styleChip(entry.getValue(), entry.getKey() == selectedTopic);
+    }
+  }
+
+  private void styleChip(MaterialButton chip, boolean selected) {
+    if (selected) {
+      chip.setBackgroundTintList(ColorStateList.valueOf(UiSupport.color(context, R.color.accent)));
+      chip.setTextColor(UiSupport.color(context, android.R.color.white));
+    } else {
+      chip.setBackgroundTintList(
+          ColorStateList.valueOf(UiSupport.color(context, android.R.color.transparent)));
+      chip.setTextColor(UiSupport.color(context, R.color.accent_pill_fg));
+    }
   }
 
   public View view() {
@@ -119,36 +167,63 @@ public final class RulesTabView {
       resultsContainer.addView(UiSupport.makeMutedText(context, "No matching rule cards found."));
       return;
     }
+    boolean forceExpand = !searchQuery.isBlank();
     for (RuleEntry entry : entries) {
-      LinearLayout card = UiSupport.makeCard(context);
-      card.addView(UiSupport.makePill(context, entry.topic().label(), true));
-      card.addView(UiSupport.verticalSpacer(context, 4));
-      card.addView(UiSupport.makeSectionTitle(context, entry.title()));
-      card.addView(UiSupport.makeBodyText(context, entry.summary()));
-      resultsContainer.addView(card);
+      resultsContainer.addView(buildRuleCard(entry, forceExpand));
     }
+  }
+
+  private LinearLayout buildRuleCard(RuleEntry entry, boolean forceExpand) {
+    LinearLayout card = UiSupport.makeCard(context);
+    boolean isExpanded = forceExpand || expandedIds.contains(entry.id());
+
+    LinearLayout topRow = UiSupport.makeRow(context);
+    topRow.addView(UiSupport.makePill(context, entry.topic().label(), true));
+    topRow.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_MD));
+    TextView toggleHint =
+        UiSupport.makeMutedText(context, isExpanded ? "Tap to collapse" : "Tap to expand");
+    topRow.addView(toggleHint);
+    card.addView(topRow);
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_XS));
+    card.addView(UiSupport.makeSectionTitle(context, entry.title()));
+
+    TextView body = UiSupport.makeBodyText(context, entry.summary());
+    body.setVisibility(isExpanded ? View.VISIBLE : View.GONE);
+    card.addView(body);
+    card.setOnClickListener(
+        v -> {
+          boolean nowVisible = body.getVisibility() != View.VISIBLE;
+          body.setVisibility(nowVisible ? View.VISIBLE : View.GONE);
+          toggleHint.setText(nowVisible ? "Tap to collapse" : "Tap to expand");
+          if (nowVisible) {
+            expandedIds.add(entry.id());
+          } else {
+            expandedIds.remove(entry.id());
+          }
+        });
+    return card;
   }
 
   public static void showApaChartDialog(Context context) {
     ScrollView scroll = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
-    int pad = UiSupport.dp(context, 14);
-    col.setPadding(pad, UiSupport.dp(context, 8), pad, 0);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
     scroll.addView(col);
 
     col.addView(UiSupport.makeSectionTitle(context, "APA 8-Ball Race Chart (SL 2-7)"));
     col.addView(
         UiSupport.makeMutedText(
             context, "Row = Player 1 SL | Column = Player 2 SL (shows P1-P2 racks to win)"));
-    col.addView(UiSupport.verticalSpacer(context, 6));
+    col.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     col.addView(buildEightBallChart(context));
-    col.addView(UiSupport.verticalSpacer(context, 14));
+    col.addView(UiSupport.verticalSpacer(context, UiSupport.PAD_CARD));
 
     col.addView(UiSupport.makeSectionTitle(context, "APA 9-Ball Targets & 20-0 Chart (SL 1-9)"));
     col.addView(
         UiSupport.makeMutedText(
             context, "Loser's ball points determine the 20-0 match split (winner-loser)"));
-    col.addView(UiSupport.verticalSpacer(context, 6));
+    col.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     col.addView(buildNineBallChart(context));
 
     new MaterialAlertDialogBuilder(context)
@@ -221,10 +296,10 @@ public final class RulesTabView {
   private static TextView makeChartCell(Context context, String text, boolean header) {
     TextView tv = new TextView(context);
     tv.setText(text);
-    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, UiSupport.SP_SMALL);
     tv.setGravity(Gravity.CENTER);
-    int hPad = UiSupport.dp(context, 7);
-    int vPad = UiSupport.dp(context, 5);
+    int hPad = UiSupport.dp(context, CHART_CELL_H_PAD);
+    int vPad = UiSupport.dp(context, CHART_CELL_V_PAD);
     tv.setPadding(hPad, vPad, hPad, vPad);
     if (header) {
       tv.setTypeface(Typeface.DEFAULT_BOLD);

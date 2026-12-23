@@ -26,6 +26,8 @@ public record TpaMatchRecord(
     String playerTwoName,
     int playerOneScore,
     int playerTwoScore,
+    Integer raceTarget,
+    int startingBreakerPlayer,
     int activePlayer,
     int currentRackNumber,
     int currentInningNumber,
@@ -54,6 +56,13 @@ public record TpaMatchRecord(
     }
     playerOneScore = ValidationUtils.requireNonNegative(playerOneScore, "playerOneScore");
     playerTwoScore = ValidationUtils.requireNonNegative(playerTwoScore, "playerTwoScore");
+    if (raceTarget != null) {
+      raceTarget = ValidationUtils.requirePositive(raceTarget, "raceTarget");
+    }
+    startingBreakerPlayer =
+        startingBreakerPlayer == 0
+            ? 1
+            : ValidationUtils.requirePlayerNumber(startingBreakerPlayer, "startingBreakerPlayer");
     activePlayer = ValidationUtils.requirePlayerNumber(activePlayer, "activePlayer");
     currentRackNumber = ValidationUtils.requirePositive(currentRackNumber, "currentRackNumber");
     currentInningNumber =
@@ -77,6 +86,7 @@ public record TpaMatchRecord(
         match.discipline() == Discipline.APA_EIGHT_BALL
             ? TpaSourceType.APA_EIGHT_BALL
             : TpaSourceType.APA_NINE_BALL;
+    int starter = match.lagWinnerPlayer() == 2 ? 2 : 1;
     return new TpaMatchRecord(
         "tpa-" + match.id(),
         match.id(),
@@ -89,6 +99,8 @@ public record TpaMatchRecord(
         match.playerTwoName(),
         match.playerOneScore(),
         match.playerTwoScore(),
+        null,
+        starter,
         match.activePlayer(),
         match.currentRackNumber(),
         Math.max(1, match.inningCount()),

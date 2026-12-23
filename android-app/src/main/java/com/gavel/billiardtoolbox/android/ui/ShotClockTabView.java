@@ -25,6 +25,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 /** Shot Clock & Elapsed Match Timer tab supporting presets, 60s APA timeouts, and extensions. */
 public final class ShotClockTabView implements TimerController.Listener {
 
+  private static final int[] SHOT_PRESETS = {20, 30, 45, 60};
+  private static final long ROUND_UP_MS = 999L;
+
   private final Context context;
   private final BilliardToolBoxApp app;
   private final ScrollView root;
@@ -40,7 +43,7 @@ public final class ShotClockTabView implements TimerController.Listener {
     this.app = app;
     this.root = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
-    int pad = UiSupport.dp(context, 14);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
     col.setPadding(pad, pad, pad, pad);
     root.addView(col);
 
@@ -48,7 +51,7 @@ public final class ShotClockTabView implements TimerController.Listener {
     clockCard.setGravity(Gravity.CENTER_HORIZONTAL);
     modeLabel = UiSupport.makePill(context, "SHOT CLOCK", true);
     countdownView = UiSupport.makeSectionTitle(context, "00:30");
-    countdownView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 64);
+    countdownView.setTextSize(TypedValue.COMPLEX_UNIT_SP, UiSupport.SP_CLOCK);
     countdownView.setGravity(Gravity.CENTER);
     statusLine = UiSupport.makeBodyText(context, "Paused - Ready");
     statusLine.setGravity(Gravity.CENTER);
@@ -57,76 +60,107 @@ public final class ShotClockTabView implements TimerController.Listener {
     extView = UiSupport.makeMutedText(context, "P1 Ext: 0 | P2 Ext: 0");
     extView.setGravity(Gravity.CENTER);
 
+    buildDisplayCard(col);
+    buildControlsCard(col);
+    buildPresetsCard(col);
+    renderSnapshot(app.timerController().snapshot());
+  }
+
+  private void buildDisplayCard(LinearLayout col) {
     clockCard.addView(modeLabel);
-    clockCard.addView(UiSupport.verticalSpacer(context, 8));
+    clockCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
     clockCard.addView(countdownView);
     clockCard.addView(statusLine);
-    clockCard.addView(UiSupport.verticalSpacer(context, 6));
+    clockCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     clockCard.addView(elapsedView);
     clockCard.addView(extView);
     col.addView(clockCard);
+  }
 
+  private void buildControlsCard(LinearLayout col) {
     LinearLayout controlCard = UiSupport.makeCard(context);
     controlCard.addView(UiSupport.makeSectionTitle(context, "Clock Controls"));
     LinearLayout mainRow = UiSupport.makeRow(context);
     mainRow.addView(
         UiSupport.makePrimaryButton(
             context, "Start / Pause", v -> app.timerController().toggleStartPause()),
-        UiSupport.weightedParams(context, 6));
+        UiSupport.weightedParams(context, UiSupport.GAP_SM));
     mainRow.addView(
         UiSupport.makeSecondaryButton(
             context, "Reset Shot", v -> app.timerController().resetShot()),
         UiSupport.weightedParams(context, 0));
     controlCard.addView(mainRow);
-    controlCard.addView(UiSupport.verticalSpacer(context, 8));
+    controlCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+    controlCard.addView(buildAuxClockRow());
+    controlCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    controlCard.addView(buildResetRow());
+    col.addView(controlCard);
+  }
 
+  private LinearLayout buildAuxClockRow() {
     LinearLayout auxRow = UiSupport.makeRow(context);
     auxRow.addView(
         UiSupport.makeSecondaryButton(
             context, "60s Timeout", v -> app.timerController().startCoachingTimeout()),
-        UiSupport.weightedParams(context, 4));
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
     auxRow.addView(
-        UiSupport.makeSecondaryButton(
-            context,
-            "+Extension",
-            v -> {
-              try {
-                app.timerController().grantExtension();
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Extension Unavailable", ex);
-              }
-            }),
-        UiSupport.weightedParams(context, 4));
+        UiSupport.makeSecondaryButton(context, "+Extension", v -> handleExtensionClick()),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
     auxRow.addView(
         UiSupport.makeSecondaryButton(
             context, "Next Turn", v -> app.timerController().onTurnAdvanced()),
         UiSupport.weightedParams(context, 0));
-    controlCard.addView(auxRow);
-    controlCard.addView(UiSupport.verticalSpacer(context, 6));
-    controlCard.addView(
-        UiSupport.makeSecondaryButton(
-            context, "New Rack (Reset Extensions)", v -> app.timerController().onNewRack()));
-    col.addView(controlCard);
+    return auxRow;
+  }
 
+  private LinearLayout buildResetRow() {
+    LinearLayout resetRow = UiSupport.makeRow(context);
+    resetRow.addView(
+        UiSupport.makeSecondaryButton(
+            context, "New Rack (Reset Ext)", v -> app.timerController().onNewRack()),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    resetRow.addView(
+        UiSupport.makeSecondaryButton(
+            context,
+            "Reset Match Timer",
+            v -> {
+              app.timerController().resetMatchTimer();
+              UiSupport.showToast(context, "Reset elapsed match timer");
+            }),
+        UiSupport.weightedParams(context, 0));
+    return resetRow;
+  }
+
+  private void buildPresetsCard(LinearLayout col) {
     LinearLayout presetCard = UiSupport.makeCard(context);
     presetCard.addView(UiSupport.makeSectionTitle(context, "Shot Duration Presets"));
     LinearLayout presetRow = UiSupport.makeRow(context);
-    int[] presets = {20, 30, 45, 60};
-    for (int i = 0; i < presets.length; i++) {
-      final int sec = presets[i];
+    for (int i = 0; i < SHOT_PRESETS.length; i++) {
+      final int sec = SHOT_PRESETS[i];
+      int gap = i < SHOT_PRESETS.length - 1 ? UiSupport.GAP_XS : 0;
       presetRow.addView(
           UiSupport.makeSmallButton(
               context, sec + "s", v -> app.timerController().setShotDurationSeconds(sec)),
-          UiSupport.weightedParams(context, i < presets.length - 1 ? 4 : 0));
+          UiSupport.weightedParams(context, gap));
     }
     presetCard.addView(presetRow);
-    presetCard.addView(UiSupport.verticalSpacer(context, 6));
+    presetCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     presetCard.addView(
         UiSupport.makeSmallButton(
             context, "Custom Duration (10-180s)", v -> showCustomDurationDialog()));
     col.addView(presetCard);
+  }
 
-    renderSnapshot(app.timerController().snapshot());
+  private void handleExtensionClick() {
+    ShotClockStateMachine.Snapshot before = app.timerController().snapshot();
+    boolean granted = app.timerController().grantExtension();
+    if (!granted) {
+      String reason =
+          before.timeoutMode()
+              ? "Extensions are unavailable during a 60s coaching timeout"
+              : "Extension already used this rack (enable Unlimited in Settings)";
+      UiSupport.showToast(context, reason);
+    }
   }
 
   public View view() {
@@ -150,23 +184,8 @@ public final class ShotClockTabView implements TimerController.Listener {
     ShotClockConfig cfg = app.timerController().config();
     modeLabel.setText(
         snap.timeoutMode() ? "60s COACHING TIMEOUT" : "SHOT CLOCK - PLAYER " + snap.activePlayer());
-    countdownView.setText(UiSupport.formatDurationMillis(snap.remainingMillis() + 999L));
-
-    int bgColor = UiSupport.color(context, R.color.card_bg);
-    int fgColor = UiSupport.color(context, R.color.clock_normal_fg);
-    if (snap.alertLevel() == ShotClockAlertLevel.WARNING) {
-      bgColor = UiSupport.color(context, R.color.clock_warn_bg);
-      fgColor = UiSupport.color(context, R.color.clock_warn_fg);
-    } else if (snap.alertLevel() == ShotClockAlertLevel.CRITICAL) {
-      bgColor = UiSupport.color(context, R.color.clock_crit_bg);
-      fgColor = UiSupport.color(context, R.color.clock_crit_fg);
-    } else if (snap.alertLevel() == ShotClockAlertLevel.EXPIRED) {
-      bgColor = UiSupport.color(context, R.color.clock_expired_bg);
-      fgColor = UiSupport.color(context, R.color.clock_expired_fg);
-    }
-    clockCard.setBackgroundColor(bgColor);
-    countdownView.setTextColor(fgColor);
-    countdownView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+    countdownView.setText(UiSupport.formatDurationMillis(snap.remainingMillis() + ROUND_UP_MS));
+    applyAlertColors(snap.alertLevel());
 
     String runState =
         snap.alertLevel() == ShotClockAlertLevel.EXPIRED
@@ -188,10 +207,28 @@ public final class ShotClockTabView implements TimerController.Listener {
             snap.p2ExtensionsUsedThisRack()));
   }
 
+  private void applyAlertColors(ShotClockAlertLevel level) {
+    int bgRes = R.color.card_bg;
+    int fgRes = R.color.clock_normal_fg;
+    if (level == ShotClockAlertLevel.WARNING) {
+      bgRes = R.color.clock_warn_bg;
+      fgRes = R.color.clock_warn_fg;
+    } else if (level == ShotClockAlertLevel.CRITICAL) {
+      bgRes = R.color.clock_crit_bg;
+      fgRes = R.color.clock_crit_fg;
+    } else if (level == ShotClockAlertLevel.EXPIRED) {
+      bgRes = R.color.clock_expired_bg;
+      fgRes = R.color.clock_expired_fg;
+    }
+    UiSupport.applyTintedCard(context, clockCard, bgRes);
+    countdownView.setTextColor(UiSupport.color(context, fgRes));
+    countdownView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+  }
+
   private void showCustomDurationDialog() {
     LinearLayout col = UiSupport.makeColumn(context);
-    int pad = UiSupport.dp(context, 16);
-    col.setPadding(pad, UiSupport.dp(context, 8), pad, 0);
+    int pad = UiSupport.dp(context, UiSupport.PAD_DIALOG);
+    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
     EditText input = UiSupport.makeNumberInput(context, "Seconds (10-180)", "35");
     UiSupport.addLabeledField(col, context, "Shot Clock Seconds (10-180)", input);
     new MaterialAlertDialogBuilder(context)

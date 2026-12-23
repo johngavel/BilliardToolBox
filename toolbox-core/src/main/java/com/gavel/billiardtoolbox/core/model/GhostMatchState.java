@@ -12,6 +12,7 @@ public record GhostMatchState(
     int ghostRacksWon,
     int targetRacks,
     int breakAndRuns,
+    int snapWins,
     int breakScratches,
     double runOutPercent) {
 
@@ -27,6 +28,7 @@ public record GhostMatchState(
     ghostRacksWon = ValidationUtils.requireNonNegative(ghostRacksWon, "ghostRacksWon");
     targetRacks = ValidationUtils.requirePositive(targetRacks, "targetRacks");
     breakAndRuns = ValidationUtils.requireNonNegative(breakAndRuns, "breakAndRuns");
+    snapWins = ValidationUtils.requireNonNegative(snapWins, "snapWins");
     breakScratches = ValidationUtils.requireNonNegative(breakScratches, "breakScratches");
   }
 }

@@ -12,6 +12,7 @@ import com.gavel.billiardtoolbox.core.model.Drill;
 import com.gavel.billiardtoolbox.core.model.DrillSession;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
+import com.gavel.billiardtoolbox.core.model.ShotClockPersistedState;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaAction;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
@@ -173,6 +174,33 @@ public final class LocalRepository {
    */
   public void saveTpaHistory(List<TpaMatchRecord> records) throws IOException {
     jsonStore.writeList(resolve(ToolboxConstants.TPA_HISTORY_FILE), records, TpaMatchRecord.class);
+  }
+
+  /**
+   * Loads persisted shot-clock and elapsed match timer state, or null when none saved.
+   *
+   * @return persisted timer state or null
+   * @throws IOException if storage cannot be read
+   */
+  public ShotClockPersistedState loadTimerState() throws IOException {
+    return jsonStore.readObject(
+        resolve(ToolboxConstants.TIMER_STATE_FILE), ShotClockPersistedState.class, null);
+  }
+
+  /**
+   * Atomically persists or clears shot-clock and elapsed match timer state.
+   *
+   * @param state persisted timer snapshot (null deletes saved timer state)
+   * @throws IOException if storage fails
+   */
+  public void saveTimerState(ShotClockPersistedState state) throws IOException {
+    Path path = resolve(ToolboxConstants.TIMER_STATE_FILE);
+    if (state == null) {
+      java.nio.file.Files.deleteIfExists(path);
+      java.nio.file.Files.deleteIfExists(path.resolveSibling(path.getFileName() + ".bak"));
+      return;
+    }
+    jsonStore.writeObject(path, state, ShotClockPersistedState.class);
   }
 
   /**

@@ -50,6 +50,7 @@ public final class ToolboxConstants {
   public static final String MATCH_HISTORY_FILE = "match-history.json";
   public static final String TPA_ACTIVE_FILE = "tpa-active.json";
   public static final String TPA_HISTORY_FILE = "tpa-history.json";
+  public static final String TIMER_STATE_FILE = "timer-state.json";
   public static final String BREAK_LOGS_FILE = "break-logs.json";
   public static final String DRILLS_FILE = "drills.json";
   public static final String DRILL_SESSIONS_FILE = "drill-sessions.json";

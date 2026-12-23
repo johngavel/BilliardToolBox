@@ -189,6 +189,142 @@ class ApaRaceChartsAndScoringTest {
     assertEquals(0, reverted.lagWinnerPlayer());
   }
 
+  @Test
+  void combinedNineBallRackWin_persistsTurnStartAcrossReload_andRecordsBreakRunSplit()
+      throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir.resolve("nb-tpa"));
+    MatchScoringService svc = new MatchScoringService(repo, FIXED_CLOCK);
+    svc.startApaMatch(setupTpa(Discipline.APA_NINE_BALL, 4, 4, 1));
+    svc.setNineBallStatus(1, BallStatus.PLAYER_ONE, "");
+    svc.setNineBallStatus(2, BallStatus.PLAYER_ONE, "");
+    svc.setNineBallStatus(3, BallStatus.PLAYER_ONE, "");
+
+    MatchScoringService reloaded = new MatchScoringService(repo, FIXED_CLOCK);
+    assertEquals(3, reloaded.previewCurrentNineBallTurnBalls());
+    assertTrue(reloaded.isBreakTurnOfCurrentRack());
+    reloaded.undoLastAction();
+    assertEquals(2, reloaded.previewCurrentNineBallTurnBalls());
+
+    MatchRecord afterWin =
+        reloaded.completeNineBallRackWithTpa(
+            new MatchScoringService.NineBallRackWinTpa(
+                BallStatus.PLAYER_ONE, "B&R", 1, false, false));
+    assertEquals(2, afterWin.currentRackNumber());
+    assertEquals(1, afterWin.tpaInnings().size());
+    assertEquals(1, afterWin.tpaInnings().get(0).rackNumber());
+    assertEquals(1, afterWin.tpaInnings().get(0).breakBallsMade());
+    assertEquals(2, afterWin.tpaInnings().get(0).runBallsCredited());
+    assertTrue(afterWin.tpaInnings().get(0).rackWon());
+  }
+
+  @Test
+  void lagWinnerP2_incrementsInningOnP1Turn_andEightBallLossCreditsOpponent() throws IOException {
+    MatchScoringService svc =
+        new MatchScoringService(new LocalRepository(tempDir.resolve("lag2")), FIXED_CLOCK);
+    svc.startApaMatch(setupTpa(Discipline.APA_EIGHT_BALL, 2, 2, 2));
+    svc.advanceTurn();
+    assertEquals(0, svc.getActiveMatch().inningCount());
+    svc.advanceTurn();
+    assertEquals(1, svc.getActiveMatch().inningCount());
+
+    MatchRecord afterEarly8 =
+        svc.recordCombinedTpaTurn(
+            new ApaEightBallEngine.CombinedEightBallTurn(
+                TpaTurnRequest.basic(2, 0, 2, false, TpaEndCategory.MISS), false, true, "Early 8"));
+    assertEquals(1, afterEarly8.playerOneScore());
+    assertEquals(0, afterEarly8.playerTwoScore());
+    assertFalse(afterEarly8.tpaInnings().get(0).rackWon());
+
+    svc.recordRackOutcome(1, false, "");
+    assertTrue(svc.getActiveMatch().completed());
+    assertThrows(IllegalStateException.class, () -> svc.recordRackOutcome(1, false, ""));
+    assertThrows(IllegalStateException.class, svc::advanceTurn);
+  }
+
+  @Test
+  void nineBallStepUpAfterNineBallWin_advancesRack_andMidRackIncludesFinalInSummary()
+      throws IOException {
+    MatchScoringService svc =
+        new MatchScoringService(new LocalRepository(tempDir.resolve("step")), FIXED_CLOCK);
+    playNineBallTo14(svc);
+    MatchRecord stepped = svc.promoteNineBallWinnerAndContinue(1);
+    assertEquals(3, stepped.currentRackNumber());
+
+    MatchScoringService midSvc =
+        new MatchScoringService(new LocalRepository(tempDir.resolve("mid")), FIXED_CLOCK);
+    midSvc.startApaMatch(setup(Discipline.APA_NINE_BALL, 1, 2));
+    for (int b = 1; b <= 9; b++) {
+      midSvc.setNineBallStatus(b, BallStatus.PLAYER_ONE, "");
+    }
+    for (int b = 1; b <= 4; b++) {
+      midSvc.setNineBallStatus(b, BallStatus.PLAYER_ONE, "");
+    }
+    assertTrue(midSvc.getActiveMatch().completed());
+    String summary = MatchSummaryFormatter.formatMatchSummary(midSvc.getActiveMatch());
+    assertTrue(summary.contains("R2 (Final): P1 +4"));
+  }
+
+  @Test
+  void ghostValidationAndSummary_separatesBreakScratchesFromDefenses_andRejectsDuplicateProfile()
+      throws IOException {
+    MatchScoringService svc =
+        new MatchScoringService(new LocalRepository(tempDir.resolve("gh")), FIXED_CLOCK);
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            svc.startGhostMatch(
+                new GhostMatchEngine.GhostSetupRequest(
+                    7, 3, TableSize.NINE_FOOT, null, "Al", TODAY, "")));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new MatchSetupRequest(
+                Discipline.APA_EIGHT_BALL,
+                null,
+                TableSize.SEVEN_FOOT,
+                "same-id",
+                "same-id",
+                "A",
+                "B",
+                4,
+                4,
+                null,
+                null,
+                1,
+                false,
+                TODAY,
+                ""));
+    svc.startGhostMatch(
+        new GhostMatchEngine.GhostSetupRequest(9, 3, TableSize.NINE_FOOT, null, "Al", TODAY, ""));
+    svc.recordRackOutcome(1, false, "Snap");
+    MatchRecord rec = svc.recordRackOutcome(2, false, "Break Scratch");
+    assertEquals(1, rec.ghostBreakScratches());
+    assertEquals(0, rec.playerTwoDefenses());
+    assertEquals(1, GhostMatchEngine.summarize(rec).snapWins());
+    String recap = MatchSummaryFormatter.formatMatchSummary(rec);
+    assertTrue(recap.contains("Break Scratches: 1"));
+    assertFalse(recap.contains("Defenses:"));
+  }
+
+  private static MatchSetupRequest setupTpa(Discipline disc, int sl1, int sl2, int lagWinner) {
+    return new MatchSetupRequest(
+        disc,
+        null,
+        TableSize.SEVEN_FOOT,
+        null,
+        null,
+        "Max",
+        "Opp",
+        sl1,
+        sl2,
+        null,
+        null,
+        lagWinner,
+        true,
+        TODAY,
+        "");
+  }
+
   private static MatchSetupRequest setup(Discipline disc, int sl1, int sl2) {
     return new MatchSetupRequest(
         disc,

@@ -9,7 +9,6 @@ import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializer;
-import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import com.google.gson.reflect.TypeToken;
@@ -146,7 +145,7 @@ public final class JsonStore {
     if (Files.exists(path)) {
       try {
         return decodeFile(path, targetType);
-      } catch (IOException | JsonParseException primaryFailure) {
+      } catch (IOException primaryFailure) {
         Path backup = backupPath(path);
         if (Files.exists(backup)) {
           return decodeFile(backup, targetType);
@@ -166,7 +165,11 @@ public final class JsonStore {
     if (raw.isBlank()) {
       throw new IOException("Empty JSON file: " + file);
     }
-    return gson.fromJson(raw, targetType);
+    try {
+      return gson.fromJson(raw, targetType);
+    } catch (RuntimeException ex) {
+      throw new IOException("Invalid JSON content in " + file + ": " + ex.getMessage(), ex);
+    }
   }
 
   private void writeAtomic(Path path, String json) throws IOException {

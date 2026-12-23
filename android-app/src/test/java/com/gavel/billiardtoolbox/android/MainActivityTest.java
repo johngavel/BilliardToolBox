@@ -18,7 +18,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
-import com.gavel.billiardtoolbox.android.ui.SettingsAndAboutDialogs;
+import com.gavel.billiardtoolbox.android.ui.PlayerProfilesDialog;
 import com.gavel.billiardtoolbox.core.BuildInfo;
 import com.gavel.billiardtoolbox.core.model.BallStatus;
 import com.gavel.billiardtoolbox.core.model.BreakControl;
@@ -75,7 +75,23 @@ public class MainActivityTest {
     MainActivity activity =
         Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
     BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
+    MatchRecord match = startNineBallTpaMatch(app);
+    app.matchService().setNineBallStatus(1, BallStatus.PLAYER_ONE, "");
+    app.matchService().setNineBallStatus(2, BallStatus.PLAYER_ONE, "");
+    assertEquals(2, app.matchService().previewCurrentNineBallTurnBalls());
+    assertTrue(app.matchService().canUndo());
 
+    seedSoloTpaAndBreak(app, match.id());
+    BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
+    nav.setSelectedItemId(R.id.nav_tpa);
+    nav.setSelectedItemId(R.id.nav_drills);
+    nav.setSelectedItemId(R.id.nav_scorekeeper);
+
+    assertEquals(1, app.breakLogService().listLogs().size());
+    assertFalse(app.drillService().listDrills().isEmpty());
+  }
+
+  private static MatchRecord startNineBallTpaMatch(BilliardToolBoxApp app) throws Exception {
     MatchRecord match =
         app.matchService()
             .startApaMatch(
@@ -96,12 +112,10 @@ public class MainActivityTest {
                     LocalDate.of(2026, 12, 22),
                     "Practice Night"));
     assertNotNull(match);
+    return match;
+  }
 
-    app.matchService().setNineBallStatus(1, BallStatus.PLAYER_ONE, "");
-    app.matchService().setNineBallStatus(2, BallStatus.PLAYER_ONE, "");
-    assertEquals(2, app.matchService().previewCurrentNineBallTurnBalls());
-    assertTrue(app.matchService().canUndo());
-
+  private static void seedSoloTpaAndBreak(BilliardToolBoxApp app, String matchId) throws Exception {
     app.tpaService()
         .startSession(
             new TpaSessionService.TpaSetupRequest(
@@ -116,11 +130,10 @@ public class MainActivityTest {
                 LocalDate.of(2026, 12, 22),
                 ""));
     app.tpaService().recordTurn(TpaTurnRequest.basic(1, 1, 5, true, TpaEndCategory.WON_RACK));
-
     app.breakLogService()
         .logBreak(
             new BreakLogService.BreakLogRequest(
-                match.id(),
+                matchId,
                 null,
                 "Alex",
                 Discipline.APA_NINE_BALL,
@@ -130,14 +143,6 @@ public class MainActivityTest {
                 BreakControl.CENTER_PARK,
                 "Controlled",
                 LocalDate.of(2026, 12, 22)));
-
-    BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
-    nav.setSelectedItemId(R.id.nav_tpa);
-    nav.setSelectedItemId(R.id.nav_drills);
-    nav.setSelectedItemId(R.id.nav_scorekeeper);
-
-    assertEquals(1, app.breakLogService().listLogs().size());
-    assertFalse(app.drillService().listDrills().isEmpty());
   }
 
   @Test
@@ -163,24 +168,17 @@ public class MainActivityTest {
                 false,
                 LocalDate.of(2026, 12, 22),
                 ""));
-
     BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
     nav.setSelectedItemId(R.id.nav_scorekeeper);
     FrameLayout container = activity.findViewById(R.id.tab_container);
 
-    Button plusInning = findButtonByText(container, "+1 Inn");
-    assertNotNull(plusInning);
-    plusInning.performClick();
+    findButtonByText(container, "+1 Inn").performClick();
     assertEquals(1, app.matchService().getActiveMatch().inningCount());
-
-    Button undoBtn = findButtonByText(container, "Undo");
-    assertNotNull(undoBtn);
-    undoBtn.performClick();
+    findButtonByText(container, "Undo").performClick();
     assertEquals(0, app.matchService().getActiveMatch().inningCount());
 
     assertNotNull(findTextContaining(container, "Shot: "));
     Button startPause = findButtonByText(container, "Start/Pause");
-    assertNotNull(startPause);
     startPause.performClick();
     assertTrue(app.timerController().snapshot().running());
     startPause.performClick();
@@ -193,7 +191,7 @@ public class MainActivityTest {
         Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
     BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
 
-    SettingsAndAboutDialogs.showPlayerProfilesDialog(activity, app);
+    PlayerProfilesDialog.show(activity, app, null);
     View profilesDecor = ShadowDialog.getLatestDialog().getWindow().getDecorView();
     Button addBtn = findButtonByText(profilesDecor, "+ Add Player Profile");
     assertNotNull(addBtn);

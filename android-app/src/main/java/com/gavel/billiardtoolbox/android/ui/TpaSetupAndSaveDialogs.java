@@ -1,0 +1,257 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.gavel.billiardtoolbox.android.ui;
+
+import android.content.Context;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
+import com.gavel.billiardtoolbox.core.model.TableSize;
+import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
+import com.gavel.billiardtoolbox.core.service.TpaSessionService;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Standalone Accu-Stats TPA setup and archive/save-early dialogs. */
+final class TpaSetupAndSaveDialogs {
+
+  private record SetupForm(
+      boolean soloMode,
+      EditText discInput,
+      Spinner tableSpinner,
+      String[] p1ProfileId,
+      String[] p2ProfileId,
+      EditText p1Name,
+      EditText p2Name,
+      Spinner starterSpinner,
+      EditText raceTargetInput,
+      LocalDate[] date,
+      EditText notes) {}
+
+  private record ArchiveInput(boolean endedEarly, LocalDate date, String notes) {}
+
+  private TpaSetupAndSaveDialogs() {}
+
+  static void showNewDialog(
+      Context context, BilliardToolBoxApp app, boolean soloMode, Runnable onCreated) {
+    List<PlayerProfile> profiles = loadProfilesQuietly(app);
+    ScrollView scroll = new ScrollView(context);
+    LinearLayout form = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    form.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(form);
+
+    SetupForm fields = buildSetupForm(context, app, soloMode, profiles, form);
+    new MaterialAlertDialogBuilder(context)
+        .setTitle(soloMode ? "New 1P Solo TPA Session" : "New 2P 1v1 TPA Session")
+        .setView(scroll)
+        .setPositiveButton("Start", (d, w) -> startSession(context, app, fields, onCreated))
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+
+  private static SetupForm buildSetupForm(
+      Context context,
+      BilliardToolBoxApp app,
+      boolean soloMode,
+      List<PlayerProfile> profiles,
+      LinearLayout form) {
+    EditText discInput = UiSupport.makeInput(context, "Discipline label", "9-Ball Practice");
+    Spinner tableSpinner = UiSupport.makeSpinner(context, List.of(TableSize.values()));
+    tableSpinner.setSelection(app.settings().defaultTableSize().ordinal());
+    List<String> profNames = buildProfileLabels(profiles);
+    Spinner p1Spinner = UiSupport.makeSpinner(context, profNames);
+    Spinner p2Spinner = UiSupport.makeSpinner(context, profNames);
+    EditText p1Name = UiSupport.makeInput(context, "Player 1 Name", "Player 1");
+    EditText p2Name = UiSupport.makeInput(context, "Player 2 Name", "Player 2");
+    String[] p1Id = {null};
+    String[] p2Id = {null};
+    bindProfileSpinner(p1Spinner, p1Name, profiles, p1Id);
+    bindProfileSpinner(p2Spinner, p2Name, profiles, p2Id);
+    if (!profiles.isEmpty()) {
+      p1Spinner.setSelection(1);
+    }
+    SetupForm fields =
+        new SetupForm(
+            soloMode,
+            discInput,
+            tableSpinner,
+            p1Id,
+            p2Id,
+            p1Name,
+            p2Name,
+            UiSupport.makeSpinner(context, List.of("Player 1 Breaks 1st", "Player 2 Breaks 1st")),
+            UiSupport.makeNumberInput(context, "Optional Race Target (blank = open)", ""),
+            new LocalDate[] {LocalDate.now(app.clock())},
+            UiSupport.makeInput(context, "Session notes", ""));
+    attachSetupFields(context, form, fields, new Spinner[] {p1Spinner, p2Spinner});
+    return fields;
+  }
+
+  private static void attachSetupFields(
+      Context context, LinearLayout form, SetupForm f, Spinner[] profileSpinners) {
+    UiSupport.addLabeledField(form, context, "Discipline Label", f.discInput());
+    UiSupport.addLabeledField(form, context, "Table Size", f.tableSpinner());
+    UiSupport.addLabeledField(form, context, "Player 1 Profile (Optional)", profileSpinners[0]);
+    UiSupport.addLabeledField(form, context, "Player 1 Name", f.p1Name());
+    if (!f.soloMode()) {
+      UiSupport.addLabeledField(form, context, "Player 2 Profile (Optional)", profileSpinners[1]);
+      UiSupport.addLabeledField(form, context, "Player 2 Name", f.p2Name());
+      UiSupport.addLabeledField(form, context, "Starting Breaker", f.starterSpinner());
+    }
+    UiSupport.addLabeledField(
+        form, context, "Race-to Target Racks (Optional)", f.raceTargetInput());
+    form.addView(UiSupport.makeDateButton(context, f.date()[0], d -> f.date()[0] = d));
+    UiSupport.addLabeledField(form, context, "Session Notes (Optional)", f.notes());
+  }
+
+  private static void startSession(
+      Context context, BilliardToolBoxApp app, SetupForm f, Runnable onCreated) {
+    try {
+      int starter = f.soloMode() ? 1 : f.starterSpinner().getSelectedItemPosition() + 1;
+      Integer raceTarget = parseOptionalPositive(f.raceTargetInput().getText().toString());
+      app.tpaService()
+          .startSession(
+              new TpaSessionService.TpaSetupRequest(
+                  f.soloMode(),
+                  f.discInput().getText().toString(),
+                  (TableSize) f.tableSpinner().getSelectedItem(),
+                  f.p1ProfileId()[0],
+                  f.soloMode() ? null : f.p2ProfileId()[0],
+                  f.p1Name().getText().toString(),
+                  f.soloMode() ? "" : f.p2Name().getText().toString(),
+                  starter,
+                  raceTarget,
+                  f.date()[0],
+                  f.notes().getText().toString()));
+      onCreated.run();
+    } catch (Exception ex) {
+      UiSupport.showError(context, "Unable to Start TPA Session", ex);
+    }
+  }
+
+  static void showSaveDialog(
+      Context context, BilliardToolBoxApp app, TpaMatchRecord session, Runnable onSaved) {
+    LinearLayout col = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    LocalDate[] date = {session.sessionDate()};
+    col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
+    EditText notes = UiSupport.makeInput(context, "Session notes", session.notes());
+    UiSupport.addLabeledField(col, context, "Session Notes", notes);
+
+    new MaterialAlertDialogBuilder(context)
+        .setTitle("Archive TPA Session")
+        .setView(col)
+        .setPositiveButton(
+            "Save Completed",
+            (d, w) ->
+                archiveSession(
+                    context,
+                    app,
+                    new ArchiveInput(false, date[0], notes.getText().toString()),
+                    onSaved))
+        .setNeutralButton(
+            "Save Early",
+            (d, w) ->
+                archiveSession(
+                    context,
+                    app,
+                    new ArchiveInput(true, date[0], notes.getText().toString()),
+                    onSaved))
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+
+  private static void archiveSession(
+      Context context, BilliardToolBoxApp app, ArchiveInput in, Runnable onSaved) {
+    try {
+      app.tpaService().saveAndArchive(in.endedEarly(), in.date(), in.notes());
+      onSaved.run();
+      UiSupport.showToast(
+          context, in.endedEarly() ? "Saved early TPA session" : "Saved TPA session to history");
+    } catch (Exception ex) {
+      UiSupport.showError(context, "Save Failed", ex);
+    }
+  }
+
+  private static List<String> buildProfileLabels(List<PlayerProfile> profiles) {
+    List<String> profNames = new ArrayList<>();
+    profNames.add("(Custom Player)");
+    for (PlayerProfile p : profiles) {
+      profNames.add(p.name());
+    }
+    return profNames;
+  }
+
+  private static void bindProfileSpinner(
+      Spinner spinner, EditText nameInput, List<PlayerProfile> profiles, String[] idRef) {
+    boolean[] programmatic = {false};
+    spinner.setOnItemSelectedListener(
+        new AdapterView.OnItemSelectedListener() {
+          @Override
+          public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+            if (pos > 0) {
+              PlayerProfile p = profiles.get(pos - 1);
+              idRef[0] = p.id();
+              programmatic[0] = true;
+              nameInput.setText(p.name());
+              programmatic[0] = false;
+            } else {
+              idRef[0] = null;
+            }
+          }
+
+          @Override
+          public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    nameInput.addTextChangedListener(
+        new TextWatcher() {
+          @Override
+          public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+          @Override
+          public void onTextChanged(CharSequence s, int start, int before, int count) {
+            if (!programmatic[0]) {
+              idRef[0] = null;
+            }
+          }
+
+          @Override
+          public void afterTextChanged(Editable s) {}
+        });
+  }
+
+  private static Integer parseOptionalPositive(String raw) {
+    String trimmed = raw == null ? "" : raw.trim();
+    if (trimmed.isEmpty()) {
+      return null;
+    }
+    int parsed = Integer.parseInt(trimmed);
+    if (parsed < 1) {
+      throw new IllegalArgumentException("Race target must be at least 1");
+    }
+    return parsed;
+  }
+
+  private static List<PlayerProfile> loadProfilesQuietly(BilliardToolBoxApp app) {
+    try {
+      return app.playerService().listProfiles();
+    } catch (IOException ex) {
+      return List.of();
+    }
+  }
+}

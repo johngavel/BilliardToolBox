@@ -10,14 +10,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.gavel.billiardtoolbox.core.model.AnalyticsDisciplineFilter;
 import com.gavel.billiardtoolbox.core.model.BreakControl;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.Drill;
+import com.gavel.billiardtoolbox.core.model.DrillSession;
 import com.gavel.billiardtoolbox.core.model.RuleEntry;
 import com.gavel.billiardtoolbox.core.model.RuleTopic;
 import com.gavel.billiardtoolbox.core.model.ShotClockAlertLevel;
 import com.gavel.billiardtoolbox.core.model.ShotClockConfig;
+import com.gavel.billiardtoolbox.core.model.ShotClockPersistedState;
+import com.gavel.billiardtoolbox.core.model.StartupTab;
 import com.gavel.billiardtoolbox.core.model.TableSize;
+import com.gavel.billiardtoolbox.core.model.ThemePreference;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -117,6 +122,64 @@ class ClockDrillsGeometryRulesTest {
         IllegalArgumentException.class,
         () -> drills.updateCustomDrill(builtIn.id(), "Hack", "Area", "Desc", 5));
     assertFalse(new RulesCatalog().search(RuleTopic.TPA_REFERENCE, "Safety").isEmpty());
+  }
+
+  @Test
+  void shotClockPersistence_tracksElapsedWhilePaused_andResetsMatchTimer() throws IOException {
+    MutableClock clock = new MutableClock(Instant.parse("2026-12-22T15:00:00Z"));
+    LocalRepository repo = new LocalRepository(tempDir.resolve("clk"));
+    ShotClockStateMachine m1 = new ShotClockStateMachine(clock, ShotClockConfig.defaults());
+    m1.start();
+    clock.advanceSeconds(10);
+    m1.pause();
+    assertTrue(m1.snapshot().matchTimerRunning());
+    clock.advanceSeconds(20);
+    assertEquals(30_000L, m1.snapshot().matchElapsedMillis());
+
+    repo.saveTimerState(m1.toPersistedState());
+    clock.advanceSeconds(15);
+    ShotClockPersistedState loaded = repo.loadTimerState();
+    ShotClockStateMachine m2 = new ShotClockStateMachine(clock, ShotClockConfig.defaults());
+    m2.restore(loaded);
+    assertEquals(45_000L, m2.snapshot().matchElapsedMillis());
+    assertEquals(20, m2.snapshot().remainingSeconds());
+
+    m2.resetMatchTimer();
+    assertEquals(0L, m2.snapshot().matchElapsedMillis());
+    assertFalse(m2.snapshot().matchTimerRunning());
+  }
+
+  @Test
+  void cutAngleFormula_drillInvariants_rulesCoverage_andEnumLabels_matchSpec() {
+    assertEquals(
+        100.0, GeometryCalculatorService.calculateCutAngleGuide(0.0).hitFractionPercent(), 0.01);
+    assertEquals(
+        50.0, GeometryCalculatorService.calculateCutAngleGuide(30.0).hitFractionPercent(), 0.01);
+    assertEquals(
+        0.0, GeometryCalculatorService.calculateCutAngleGuide(90.0).hitFractionPercent(), 0.01);
+
+    Instant now = Instant.parse("2026-12-22T15:00:00Z");
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new DrillSession(
+                "s1", "d1", "Test", 4, 10, 5, "", LocalDate.of(2026, 12, 22), now, now));
+
+    RulesCatalog rules = new RulesCatalog();
+    assertFalse(rules.search(RuleTopic.FOULS_AND_BIH, "frozen").isEmpty());
+    assertFalse(rules.search(RuleTopic.FOULS_AND_BIH, "jump").isEmpty());
+    assertFalse(rules.search(RuleTopic.APA_NINE_BALL, "push out").isEmpty());
+    assertFalse(rules.search(RuleTopic.SCORING_AND_TIMEOUTS, "etiquette").isEmpty());
+    assertFalse(rules.search(RuleTopic.TPA_REFERENCE, "miscue").isEmpty());
+
+    assertEquals(Discipline.APA_EIGHT_BALL.label(), Discipline.APA_EIGHT_BALL.toString());
+    assertEquals(TableSize.NINE_FOOT.label(), TableSize.NINE_FOOT.toString());
+    assertEquals(ThemePreference.DARK.label(), ThemePreference.DARK.toString());
+    assertEquals(StartupTab.SCOREKEEPER.label(), StartupTab.SCOREKEEPER.toString());
+    assertEquals(BreakControl.CENTER_PARK.label(), BreakControl.CENTER_PARK.toString());
+    assertEquals(
+        AnalyticsDisciplineFilter.STANDALONE_TPA.label(),
+        AnalyticsDisciplineFilter.STANDALONE_TPA.toString());
   }
 
   private static final class MutableClock extends Clock {

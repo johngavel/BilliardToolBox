@@ -5,6 +5,7 @@
 
 package com.gavel.billiardtoolbox.core.service;
 
+import com.gavel.billiardtoolbox.core.model.ActiveMatchState;
 import com.gavel.billiardtoolbox.core.model.AppSettings;
 import com.gavel.billiardtoolbox.core.model.BackupBundle;
 import com.gavel.billiardtoolbox.core.model.BackupRestoreMode;
@@ -14,18 +15,19 @@ import com.gavel.billiardtoolbox.core.model.DrillSession;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
+import com.gavel.billiardtoolbox.core.model.TpaAction;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.storage.JsonStore;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import com.gavel.billiardtoolbox.core.storage.SchemaVersionException;
 import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -87,8 +89,8 @@ public final class BackupRestoreService {
     final BackupBundle bundle;
     try {
       bundle = GSON.fromJson(json, BackupBundle.class);
-    } catch (JsonParseException ex) {
-      throw new IOException("Invalid backup archive JSON", ex);
+    } catch (RuntimeException ex) {
+      throw new IOException("Invalid backup archive JSON: " + ex.getMessage(), ex);
     }
     return validateBundle(bundle);
   }
@@ -104,12 +106,16 @@ public final class BackupRestoreService {
   }
 
   private BackupBundle.BackupRestoreResult applyReplace(BackupBundle incoming) throws IOException {
+    repository.saveActiveMatch(ActiveMatchState.empty());
+    repository.saveActiveTpa(TpaAction.ActiveTpaState.empty());
+    repository.saveTimerState(null);
     repository.saveMatchHistory(incoming.matchHistory());
     repository.saveTpaHistory(incoming.tpaHistory());
     repository.saveBreakLogs(incoming.breakLogs());
     repository.saveDrills(incoming.drills());
     repository.saveDrillSessions(incoming.drillSessions());
-    repository.savePlayers(incoming.players());
+    List<PlayerProfile> normalizedPlayers = normalizePlayers(incoming.players());
+    repository.savePlayers(normalizedPlayers);
     repository.saveSettings(incoming.appSettings());
     return new BackupBundle.BackupRestoreResult(
         incoming.matchHistory().size(),
@@ -117,7 +123,7 @@ public final class BackupRestoreService {
         incoming.breakLogs().size(),
         incoming.drills().size(),
         incoming.drillSessions().size(),
-        incoming.players().size());
+        normalizedPlayers.size());
   }
 
   private BackupBundle.BackupRestoreResult applyMerge(BackupBundle incoming, Instant now)
@@ -158,11 +164,12 @@ public final class BackupRestoreService {
             DrillSession::id,
             DrillSession::updatedAt);
     List<PlayerProfile> players =
-        mergeById(
-            repository.loadPlayers(),
-            incoming.players(),
-            PlayerProfile::id,
-            PlayerProfile::updatedAt);
+        normalizePlayers(
+            mergeById(
+                repository.loadPlayers(),
+                incoming.players(),
+                PlayerProfile::id,
+                PlayerProfile::updatedAt));
     AppSettings currentSettings = repository.loadSettings(now);
     AppSettings mergedSettings =
         incoming.appSettings().updatedAt().isAfter(currentSettings.updatedAt())
@@ -174,6 +181,43 @@ public final class BackupRestoreService {
     repository.saveSettings(mergedSettings);
     return new BackupBundle.BackupRestoreResult(
         matchCount, tpaCount, breakCount, drills.size(), drillSessions.size(), players.size());
+  }
+
+  private static List<PlayerProfile> normalizePlayers(List<PlayerProfile> merged) {
+    Map<String, PlayerProfile> byLowerName = new LinkedHashMap<>();
+    for (PlayerProfile p : merged) {
+      String key = p.name().toLowerCase(Locale.ROOT);
+      PlayerProfile existing = byLowerName.get(key);
+      if (existing == null || p.updatedAt().isAfter(existing.updatedAt())) {
+        byLowerName.put(key, p);
+      }
+    }
+    return enforceSinglePrimary(new ArrayList<>(byLowerName.values()));
+  }
+
+  private static List<PlayerProfile> enforceSinglePrimary(List<PlayerProfile> profiles) {
+    PlayerProfile newestPrimary = null;
+    for (PlayerProfile p : profiles) {
+      if (p.primaryUser()
+          && (newestPrimary == null || p.updatedAt().isAfter(newestPrimary.updatedAt()))) {
+        newestPrimary = p;
+      }
+    }
+    if (newestPrimary == null) {
+      return profiles;
+    }
+    String keepId = newestPrimary.id();
+    List<PlayerProfile> out = new ArrayList<>(profiles.size());
+    for (PlayerProfile p : profiles) {
+      if (p.primaryUser() && !p.id().equals(keepId)) {
+        out.add(
+            new PlayerProfile(
+                p.id(), p.name(), p.eightBallSl(), p.nineBallSl(), false, p.updatedAt()));
+      } else {
+        out.add(p);
+      }
+    }
+    return out;
   }
 
   private static <T> List<T> mergeById(

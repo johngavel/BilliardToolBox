@@ -35,19 +35,14 @@ public final class GhostMatchEngine {
       String notes) {}
 
   /**
-   * Starts a new Solo Play-the-Ghost match (`Player` vs `The Ghost`).
+   * Starts a new Solo Play-the-Ghost match ({@code Player} vs {@code The Ghost}).
    *
    * @param request ghost match setup
    * @param now creation timestamp
    * @return initial {@link MatchRecord}
    */
   public static MatchRecord createMatch(GhostSetupRequest request, Instant now) {
-    int balls =
-        ValidationUtils.requireRange(
-            request.ghostBallCount(),
-            ToolboxConstants.MIN_GHOST_BALLS,
-            ToolboxConstants.MAX_GHOST_BALLS,
-            "ghostBallCount");
+    int balls = validateGhostBallCount(request.ghostBallCount());
     int target = ValidationUtils.requirePositive(request.raceTarget(), "raceTarget");
     PlayerSlot p1 =
         new PlayerSlot(
@@ -58,6 +53,7 @@ public final class GhostMatchEngine {
         UUID.randomUUID().toString(),
         Discipline.PLAY_THE_GHOST,
         balls,
+        0,
         request.tableSize(),
         p1,
         p2,
@@ -83,11 +79,13 @@ public final class GhostMatchEngine {
   }
 
   /**
-   * Records a rack outcome for Play-the-Ghost (`winner == 1` Player win, `winner == 2` Ghost win).
+   * Records a rack outcome for Play-the-Ghost ({@code winner == 1} Player win, {@code winner == 2}
+   * Ghost win).
    *
    * @param match active Ghost match
-   * @param winner winning side (`1` Player, `2` Ghost)
-   * @param outcomeTag tag (`B&R`, `Snap`, `Break Scratch`, or empty)
+   * @param winner winning side ({@code 1} Player, {@code 2} Ghost)
+   * @param outcomeTag tag ({@code Run-Out}, {@code B&R}, {@code Snap}, {@code Break Scratch}, or
+   *     empty)
    * @param now action timestamp
    * @return updated {@link MatchRecord}
    */
@@ -98,23 +96,37 @@ public final class GhostMatchEngine {
     }
     int winSide = ValidationUtils.requirePlayerNumber(winner, "winner");
     String cleanTag = outcomeTag == null ? "" : outcomeTag.trim();
-
     PlayerSlot nextP1 = updatedPlayerSlot(match.playerOne(), winSide == 1, cleanTag);
-    PlayerSlot nextP2 = updatedGhostSlot(match.playerTwo(), winSide == 2, cleanTag);
+    PlayerSlot nextP2 =
+        winSide == 2
+            ? match.playerTwo().advanceRackWin(match.playerTwoScore() + 1, 0, 0, false)
+            : match.playerTwo();
+    int nextBreakScratches =
+        match.ghostBreakScratches() + ("Break Scratch".equalsIgnoreCase(cleanTag) ? 1 : 0);
     List<RackRecord> history =
         appendRack(match, new int[] {nextP1.score(), nextP2.score()}, winSide, cleanTag, now);
+    return buildOutcomeRecord(
+        match, new PlayerSlot[] {nextP1, nextP2}, nextBreakScratches, history, now);
+  }
 
-    boolean wonMatch = nextP1.score() >= nextP1.target() || nextP2.score() >= nextP2.target();
-    int matchWinner = wonMatch ? (nextP1.score() >= nextP1.target() ? 1 : 2) : 0;
+  private static MatchRecord buildOutcomeRecord(
+      MatchRecord match,
+      PlayerSlot[] slots,
+      int breakScratches,
+      List<RackRecord> history,
+      Instant now) {
+    boolean wonMatch =
+        slots[0].score() >= slots[0].target() || slots[1].score() >= slots[1].target();
+    int matchWinner = wonMatch ? (slots[0].score() >= slots[0].target() ? 1 : 2) : 0;
     int nextRack = wonMatch ? match.currentRackNumber() : match.currentRackNumber() + 1;
-
     return new MatchRecord(
         match.id(),
         match.discipline(),
         match.ghostBallCount(),
+        breakScratches,
         match.tableSize(),
-        nextP1,
-        nextP2,
+        slots[0],
+        slots[1],
         1,
         1,
         match.lagWinnerPlayer(),
@@ -156,8 +168,21 @@ public final class GhostMatchEngine {
         match.playerTwoScore(),
         match.playerOneTarget(),
         match.playerOneBreakAndRuns(),
-        match.playerTwoDefenses(),
+        match.playerOneSnapWins(),
+        match.ghostBreakScratches(),
         runOutPct);
+  }
+
+  private static int validateGhostBallCount(int count) {
+    boolean valid =
+        count == ToolboxConstants.MIN_GHOST_BALLS
+            || count == ToolboxConstants.EIGHT_BALL_MAX_OBJECT
+            || count == ToolboxConstants.NINE_BALL_NUMBER
+            || count == ToolboxConstants.TEN_BALL_NUMBER;
+    if (!valid) {
+      throw new IllegalArgumentException("Ghost ball count must be 6, 8, 9, or 10; got " + count);
+    }
+    return count;
   }
 
   private static PlayerSlot updatedPlayerSlot(PlayerSlot slot, boolean won, String tag) {
@@ -167,11 +192,6 @@ public final class GhostMatchEngine {
     int addBnr = "B&R".equalsIgnoreCase(tag) ? 1 : 0;
     int addSnap = "Snap".equalsIgnoreCase(tag) ? 1 : 0;
     return slot.advanceRackWin(slot.score() + 1, addBnr, addSnap, false);
-  }
-
-  private static PlayerSlot updatedGhostSlot(PlayerSlot ghost, boolean won, String tag) {
-    PlayerSlot next = won ? ghost.advanceRackWin(ghost.score() + 1, 0, 0, false) : ghost;
-    return "Break Scratch".equalsIgnoreCase(tag) ? next.incrementDefenses() : next;
   }
 
   private static List<RackRecord> appendRack(

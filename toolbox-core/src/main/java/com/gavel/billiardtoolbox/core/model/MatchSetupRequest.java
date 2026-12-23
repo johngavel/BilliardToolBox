@@ -32,6 +32,12 @@ public record MatchSetupRequest(
   /** Validates match setup values cleanly at boundary. */
   public MatchSetupRequest {
     discipline = Objects.requireNonNull(discipline, "discipline");
+    if (discipline != Discipline.PLAY_THE_GHOST
+        && playerOneProfileId != null
+        && playerOneProfileId.equals(playerTwoProfileId)) {
+      throw new IllegalArgumentException(
+          "Player 1 and Player 2 cannot use the same saved player profile");
+    }
     playerOneName =
         ValidationUtils.requireSingleLine(
             playerOneName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerOneName");
@@ -61,6 +67,7 @@ public record MatchSetupRequest(
         UUID.randomUUID().toString(),
         discipline,
         null,
+        0,
         tableSize,
         p1,
         p2,

@@ -19,8 +19,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -40,8 +38,36 @@ public final class TpaSessionService {
       String playerOneName,
       String playerTwoName,
       int startingPlayer,
+      Integer raceTarget,
       LocalDate sessionDate,
-      String notes) {}
+      String notes) {
+
+    /** Convenience constructor for open-ended standalone sessions without a race target. */
+    public TpaSetupRequest(
+        boolean soloMode,
+        String disciplineLabel,
+        TableSize tableSize,
+        String playerOneProfileId,
+        String playerTwoProfileId,
+        String playerOneName,
+        String playerTwoName,
+        int startingPlayer,
+        LocalDate sessionDate,
+        String notes) {
+      this(
+          soloMode,
+          disciplineLabel,
+          tableSize,
+          playerOneProfileId,
+          playerTwoProfileId,
+          playerOneName,
+          playerTwoName,
+          startingPlayer,
+          null,
+          sessionDate,
+          notes);
+    }
+  }
 
   /** Filter criteria for unified TPA History queries. */
   public record TpaFilter(
@@ -53,7 +79,7 @@ public final class TpaSessionService {
 
   private final LocalRepository repository;
   private final Clock clock;
-  private final PlayerProfileService profileService;
+  private final TpaHistoryHelper historyHelper;
   private TpaAction.ActiveTpaState activeState;
 
   /**
@@ -66,7 +92,8 @@ public final class TpaSessionService {
   public TpaSessionService(LocalRepository repository, Clock clock) throws IOException {
     this.repository = Objects.requireNonNull(repository, "repository");
     this.clock = Objects.requireNonNull(clock, "clock");
-    this.profileService = new PlayerProfileService(repository, clock);
+    this.historyHelper =
+        new TpaHistoryHelper(repository, new PlayerProfileService(repository, clock));
     this.activeState = repository.loadActiveTpa();
   }
 
@@ -82,9 +109,16 @@ public final class TpaSessionService {
 
   /** Starts a new standalone 1-Player Solo or 2-Player 1v1 TPA session. */
   public TpaMatchRecord startSession(TpaSetupRequest request) throws IOException {
+    if (!request.soloMode()
+        && request.playerOneProfileId() != null
+        && request.playerOneProfileId().equals(request.playerTwoProfileId())) {
+      throw new IllegalArgumentException(
+          "Player 1 and Player 2 cannot use the same saved player profile");
+    }
     Instant now = clock.instant();
     TpaSourceType source =
         request.soloMode() ? TpaSourceType.STANDALONE_SOLO : TpaSourceType.STANDALONE_1V1;
+    int starter = request.soloMode() ? 1 : request.startingPlayer();
     TpaMatchRecord session =
         new TpaMatchRecord(
             UUID.randomUUID().toString(),
@@ -98,7 +132,9 @@ public final class TpaSessionService {
             request.soloMode() ? "" : request.playerTwoName(),
             0,
             0,
-            request.soloMode() ? 1 : request.startingPlayer(),
+            request.raceTarget(),
+            starter,
+            starter,
             1,
             1,
             List.of(),
@@ -116,43 +152,58 @@ public final class TpaSessionService {
   /** Logs an inning frame inside the active standalone TPA session and updates undo atomically. */
   public TpaMatchRecord recordTurn(TpaTurnRequest turn) throws IOException {
     TpaMatchRecord active = requireActive();
+    if (active.completed()) {
+      throw new IllegalStateException("TPA session reached race target; undo or save/archive");
+    }
+    TpaMatchRecord updated = buildRecordAfterTurn(active, turn, clock.instant());
+    pushUndoAndPersist(active, updated);
+    return updated;
+  }
+
+  private static TpaMatchRecord buildRecordAfterTurn(
+      TpaMatchRecord active, TpaTurnRequest turn, Instant now) {
     int shooter = active.soloMode() ? 1 : turn.player();
     List<TpaInningEntry> innings = new ArrayList<>(active.innings());
     innings.add(buildEntry(active, shooter, turn));
 
     int p1Score = active.playerOneScore() + (shooter == 1 && turn.rackWon() ? 1 : 0);
     int p2Score = active.playerTwoScore() + (shooter == 2 && turn.rackWon() ? 1 : 0);
-    int nextRack = turn.rackWon() ? active.currentRackNumber() + 1 : active.currentRackNumber();
+    boolean targetHit = isTargetReached(active.raceTarget(), p1Score, p2Score);
+    int nextRack =
+        (turn.rackWon() && !targetHit)
+            ? active.currentRackNumber() + 1
+            : active.currentRackNumber();
     int nextActive = resolveNextActive(active, shooter, turn.rackWon());
-    int nextInning = resolveNextInning(active, shooter, turn.rackWon());
+    int nextInning = resolveNextInning(active, shooter, turn.rackWon(), targetHit);
+    return new TpaMatchRecord(
+        active.id(),
+        null,
+        active.sourceType(),
+        active.disciplineLabel(),
+        active.tableSize(),
+        active.playerOneProfileId(),
+        active.playerTwoProfileId(),
+        active.playerOneName(),
+        active.playerTwoName(),
+        p1Score,
+        p2Score,
+        active.raceTarget(),
+        active.startingBreakerPlayer(),
+        nextActive,
+        nextRack,
+        nextInning,
+        innings,
+        active.soloMode(),
+        false,
+        targetHit,
+        active.notes(),
+        active.sessionDate(),
+        active.startedAt(),
+        now);
+  }
 
-    TpaMatchRecord updated =
-        new TpaMatchRecord(
-            active.id(),
-            null,
-            active.sourceType(),
-            active.disciplineLabel(),
-            active.tableSize(),
-            active.playerOneProfileId(),
-            active.playerTwoProfileId(),
-            active.playerOneName(),
-            active.playerTwoName(),
-            p1Score,
-            p2Score,
-            nextActive,
-            nextRack,
-            nextInning,
-            innings,
-            active.soloMode(),
-            false,
-            false,
-            active.notes(),
-            active.sessionDate(),
-            active.startedAt(),
-            clock.instant());
-
-    pushUndoAndPersist(active, updated);
-    return updated;
+  private static boolean isTargetReached(Integer raceTarget, int p1Score, int p2Score) {
+    return raceTarget != null && (p1Score >= raceTarget || p2Score >= raceTarget);
   }
 
   /** Reverts the last TPA turn from the 50-entry undo stack. */
@@ -183,6 +234,8 @@ public final class TpaSessionService {
             active.playerTwoName(),
             active.playerOneScore(),
             active.playerTwoScore(),
+            active.raceTarget(),
+            active.startingBreakerPlayer(),
             active.activePlayer(),
             active.currentRackNumber(),
             active.currentInningNumber(),
@@ -208,37 +261,21 @@ public final class TpaSessionService {
 
   /** Lists unified TPA history (standalone + combined APA matches) with profile name resolution. */
   public List<TpaMatchRecord> listHistory(TpaFilter filter) throws IOException {
-    Map<String, String> names = profileService.nameMap();
-    List<TpaMatchRecord> out = new ArrayList<>();
-    for (TpaMatchRecord r : repository.loadTpaHistory()) {
-      TpaMatchRecord resolved = resolveNames(r, names);
-      if (matchesFilter(resolved, filter)) {
-        out.add(resolved);
-      }
-    }
-    return out;
+    return historyHelper.listHistory(filter);
   }
 
-  /** Updates editable {@code sessionDate} and {@code notes} on a saved TPA session. */
+  /**
+   * Updates editable {@code sessionDate} and {@code notes} on a saved TPA session (and syncs back
+   * to the parent match record when linked).
+   */
   public TpaMatchRecord updateMetadata(String id, LocalDate sessionDate, String notes)
       throws IOException {
-    List<TpaMatchRecord> history = new ArrayList<>(repository.loadTpaHistory());
-    for (int i = 0; i < history.size(); i++) {
-      TpaMatchRecord r = history.get(i);
-      if (r.id().equals(id)) {
-        TpaMatchRecord updated = copyMeta(r, sessionDate, notes);
-        history.set(i, updated);
-        repository.saveTpaHistory(history);
-        return updated;
-      }
-    }
-    throw new IllegalArgumentException("TPA session not found: " + id);
+    return historyHelper.updateMetadata(id, sessionDate, notes, clock.instant());
   }
 
-  /** Deletes a saved TPA session by ID. */
+  /** Deletes a saved TPA session by ID, detaching any linked parent match record. */
   public void deleteSession(String id) throws IOException {
-    repository.saveTpaHistory(
-        repository.loadTpaHistory().stream().filter(r -> !r.id().equals(id)).toList());
+    historyHelper.deleteSession(id, clock.instant());
   }
 
   private void pushUndoAndPersist(TpaMatchRecord prev, TpaMatchRecord next) throws IOException {
@@ -262,32 +299,6 @@ public final class TpaSessionService {
     return activeState.activeSession();
   }
 
-  private TpaMatchRecord copyMeta(TpaMatchRecord r, LocalDate date, String notes) {
-    return new TpaMatchRecord(
-        r.id(),
-        r.linkedMatchId(),
-        r.sourceType(),
-        r.disciplineLabel(),
-        r.tableSize(),
-        r.playerOneProfileId(),
-        r.playerTwoProfileId(),
-        r.playerOneName(),
-        r.playerTwoName(),
-        r.playerOneScore(),
-        r.playerTwoScore(),
-        r.activePlayer(),
-        r.currentRackNumber(),
-        r.currentInningNumber(),
-        r.innings(),
-        r.soloMode(),
-        r.endedEarly(),
-        r.completed(),
-        notes,
-        date,
-        r.startedAt(),
-        clock.instant());
-  }
-
   private static TpaInningEntry buildEntry(
       TpaMatchRecord active, int shooter, TpaTurnRequest turn) {
     return new TpaInningEntry(
@@ -302,7 +313,7 @@ public final class TpaSessionService {
         active.soloMode() ? turn.soloSafetySuccessful() : null,
         turn.easierThanSpotShot(),
         turn.preplannedSafety(),
-        turn.pushOut(),
+        !active.soloMode() && turn.pushOut(),
         turn.miscue(),
         turn.kickInFirstBall(),
         turn.kickInMidRun());
@@ -315,74 +326,15 @@ public final class TpaSessionService {
     return rackWon ? shooter : (shooter == 1 ? 2 : 1);
   }
 
-  private static int resolveNextInning(TpaMatchRecord active, int shooter, boolean rackWon) {
-    if (rackWon) {
+  private static int resolveNextInning(
+      TpaMatchRecord active, int shooter, boolean rackWon, boolean targetHit) {
+    if (targetHit) {
       return active.currentInningNumber();
     }
-    if (active.soloMode() || shooter == 2) {
+    int secondShooter = active.startingBreakerPlayer() == 2 ? 1 : 2;
+    if (rackWon || active.soloMode() || shooter == secondShooter) {
       return active.currentInningNumber() + 1;
     }
     return active.currentInningNumber();
-  }
-
-  private static TpaMatchRecord resolveNames(TpaMatchRecord r, Map<String, String> names) {
-    String p1 = PlayerProfileService.resolveName(names, r.playerOneProfileId(), r.playerOneName());
-    String p2 =
-        r.soloMode()
-            ? ""
-            : PlayerProfileService.resolveName(names, r.playerTwoProfileId(), r.playerTwoName());
-    if (p1.equals(r.playerOneName()) && p2.equals(r.playerTwoName())) {
-      return r;
-    }
-    return new TpaMatchRecord(
-        r.id(),
-        r.linkedMatchId(),
-        r.sourceType(),
-        r.disciplineLabel(),
-        r.tableSize(),
-        r.playerOneProfileId(),
-        r.playerTwoProfileId(),
-        p1,
-        p2,
-        r.playerOneScore(),
-        r.playerTwoScore(),
-        r.activePlayer(),
-        r.currentRackNumber(),
-        r.currentInningNumber(),
-        r.innings(),
-        r.soloMode(),
-        r.endedEarly(),
-        r.completed(),
-        r.notes(),
-        r.sessionDate(),
-        r.startedAt(),
-        r.updatedAt());
-  }
-
-  private static boolean matchesFilter(TpaMatchRecord r, TpaFilter f) {
-    if (f == null) {
-      return true;
-    }
-    boolean scopeOk =
-        (f.sourceType() == null || r.sourceType() == f.sourceType())
-            && (f.tableSize() == null || r.tableSize() == f.tableSize());
-    return scopeOk
-        && matchesDateRange(r.sessionDate(), f.fromDate(), f.toDate())
-        && matchesPlayer(r, f.playerQuery());
-  }
-
-  private static boolean matchesDateRange(LocalDate date, LocalDate from, LocalDate to) {
-    boolean afterFrom = from == null || !date.isBefore(from);
-    boolean beforeTo = to == null || !date.isAfter(to);
-    return afterFrom && beforeTo;
-  }
-
-  private static boolean matchesPlayer(TpaMatchRecord r, String query) {
-    if (query == null || query.isBlank()) {
-      return true;
-    }
-    String q = query.trim().toLowerCase(Locale.ROOT);
-    return r.playerOneName().toLowerCase(Locale.ROOT).contains(q)
-        || r.playerTwoName().toLowerCase(Locale.ROOT).contains(q);
   }
 }

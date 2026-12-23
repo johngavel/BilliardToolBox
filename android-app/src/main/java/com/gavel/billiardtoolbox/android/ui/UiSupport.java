@@ -27,15 +27,44 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.content.ContextCompat;
 import com.gavel.billiardtoolbox.R;
+import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** Shared UI styling, date picking, clipboard/share helpers, and Material widget factories. */
+/** Shared UI styling, date picking, confirmation, clipboard/share, and Material widget helpers. */
 public final class UiSupport {
+
+  public static final int GAP_XS = 4;
+  public static final int GAP_SM = 6;
+  public static final int GAP_MD = 8;
+  public static final int GAP_LG = 12;
+  public static final int PAD_CARD = 14;
+  public static final int PAD_DIALOG = 16;
+  public static final int PAD_COMPACT = 10;
+  public static final int SP_SMALL = 12;
+  public static final int SP_MUTED = 13;
+  public static final int SP_BODY = 14;
+  public static final int SP_TITLE = 17;
+  public static final int SP_SCORE = 22;
+  public static final int SP_TPA = 24;
+  public static final int SP_CLOCK = 64;
+
+  private static final int PILL_CORNER_DP = 999;
+  private static final int MIN_TOUCH_TARGET_DP = 48;
+  private static final int COMPACT_BUTTON_DP = 40;
+  private static final long MS_PER_SECOND = 1000L;
+  private static final long SECONDS_PER_HOUR = 3600L;
+  private static final long SECONDS_PER_MINUTE = 60L;
+  private static final double TPA_SCALE = 1000.0;
+  private static final DateTimeFormatter BACKUP_TS_FORMAT =
+      DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.US);
 
   private UiSupport() {}
 
@@ -72,30 +101,38 @@ public final class UiSupport {
     LinearLayout card = new LinearLayout(context);
     card.setOrientation(LinearLayout.VERTICAL);
     card.setBackgroundResource(R.drawable.bg_card);
-    int pad = dp(context, 14);
+    int pad = dp(context, PAD_CARD);
     card.setPadding(pad, pad, pad, pad);
     LinearLayout.LayoutParams params =
         new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-    params.bottomMargin = dp(context, 12);
+    params.bottomMargin = dp(context, GAP_LG);
     card.setLayoutParams(params);
     return card;
+  }
+
+  public static void applyTintedCard(Context context, View card, int fillColorResId) {
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(color(context, fillColorResId));
+    bg.setCornerRadius(dp(context, GAP_LG));
+    bg.setStroke(1, color(context, R.color.card_border));
+    card.setBackground(bg);
   }
 
   public static TextView makeSectionTitle(Context context, String text) {
     TextView tv = new TextView(context);
     tv.setText(text);
-    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, SP_TITLE);
     tv.setTypeface(Typeface.DEFAULT_BOLD);
     tv.setTextColor(color(context, R.color.text_primary));
-    tv.setPadding(0, 0, 0, dp(context, 6));
+    tv.setPadding(0, 0, 0, dp(context, GAP_SM));
     return tv;
   }
 
   public static TextView makeBodyText(Context context, String text) {
     TextView tv = new TextView(context);
     tv.setText(text);
-    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, SP_BODY);
     tv.setTextColor(color(context, R.color.text_primary));
     return tv;
   }
@@ -103,7 +140,7 @@ public final class UiSupport {
   public static TextView makeMutedText(Context context, String text) {
     TextView tv = new TextView(context);
     tv.setText(text);
-    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, SP_MUTED);
     tv.setTextColor(color(context, R.color.text_muted));
     return tv;
   }
@@ -111,7 +148,7 @@ public final class UiSupport {
   public static TextView makePill(Context context, String text, boolean accentStyle) {
     TextView tv = new TextView(context);
     tv.setText(text);
-    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, SP_SMALL);
     tv.setTypeface(Typeface.DEFAULT_BOLD);
     if (accentStyle) {
       tv.setBackgroundResource(R.drawable.bg_accent_pill);
@@ -119,12 +156,12 @@ public final class UiSupport {
     } else {
       GradientDrawable bg = new GradientDrawable();
       bg.setColor(color(context, R.color.chip_bg));
-      bg.setCornerRadius(dp(context, 999));
+      bg.setCornerRadius(dp(context, PILL_CORNER_DP));
       tv.setBackground(bg);
       tv.setTextColor(color(context, R.color.chip_fg));
     }
-    int h = dp(context, 10);
-    int v = dp(context, 4);
+    int h = dp(context, PAD_COMPACT);
+    int v = dp(context, GAP_XS);
     tv.setPadding(h, v, h, v);
     return tv;
   }
@@ -134,6 +171,8 @@ public final class UiSupport {
     MaterialButton btn = new MaterialButton(context);
     btn.setText(text);
     btn.setAllCaps(false);
+    btn.setMinHeight(dp(context, MIN_TOUCH_TARGET_DP));
+    btn.setMinimumHeight(dp(context, MIN_TOUCH_TARGET_DP));
     btn.setBackgroundTintList(ColorStateList.valueOf(color(context, R.color.accent)));
     btn.setTextColor(color(context, android.R.color.white));
     btn.setOnClickListener(onClick);
@@ -147,7 +186,9 @@ public final class UiSupport {
             context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
     btn.setText(text);
     btn.setAllCaps(false);
-    btn.setTextColor(color(context, R.color.accent));
+    btn.setMinHeight(dp(context, MIN_TOUCH_TARGET_DP));
+    btn.setMinimumHeight(dp(context, MIN_TOUCH_TARGET_DP));
+    btn.setTextColor(color(context, R.color.accent_pill_fg));
     btn.setStrokeColor(ColorStateList.valueOf(color(context, R.color.accent)));
     btn.setOnClickListener(onClick);
     return btn;
@@ -156,12 +197,12 @@ public final class UiSupport {
   public static MaterialButton makeSmallButton(
       Context context, String text, View.OnClickListener onClick) {
     MaterialButton btn = makeSecondaryButton(context, text, onClick);
-    btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-    int h = dp(context, 10);
-    int v = dp(context, 4);
+    btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, SP_SMALL);
+    int h = dp(context, PAD_COMPACT);
+    int v = dp(context, GAP_XS);
     btn.setPadding(h, v, h, v);
-    btn.setMinHeight(dp(context, 36));
-    btn.setMinimumHeight(dp(context, 36));
+    btn.setMinHeight(dp(context, COMPACT_BUTTON_DP));
+    btn.setMinimumHeight(dp(context, COMPACT_BUTTON_DP));
     return btn;
   }
 
@@ -176,6 +217,12 @@ public final class UiSupport {
     View spacer = new View(context);
     spacer.setLayoutParams(
         new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, heightDp)));
+    return spacer;
+  }
+
+  public static View horizontalSpacer(Context context, int widthDp) {
+    View spacer = new View(context);
+    spacer.setLayoutParams(new LinearLayout.LayoutParams(dp(context, widthDp), 1));
     return spacer;
   }
 
@@ -203,7 +250,7 @@ public final class UiSupport {
 
   public static TextView makeFieldLabel(Context context, String label) {
     TextView tv = makeMutedText(context, label);
-    tv.setPadding(0, dp(context, 6), 0, 0);
+    tv.setPadding(0, dp(context, GAP_SM), 0, 0);
     return tv;
   }
 
@@ -273,12 +320,46 @@ public final class UiSupport {
         .show();
   }
 
+  public static void confirmDelete(
+      Context context, String title, String message, Runnable onConfirm) {
+    new MaterialAlertDialogBuilder(context)
+        .setTitle(title)
+        .setMessage(message)
+        .setPositiveButton("Delete", (d, w) -> onConfirm.run())
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+
+  public static String tableLabel(TableSize tableSize) {
+    return tableSize == null ? "Not specified" : tableSize.label();
+  }
+
+  public static String formatTpa(double tpa) {
+    if (tpa >= 1.0) {
+      return "1.000";
+    }
+    return String.format(Locale.US, ".%03d", Math.round(Math.max(0.0, tpa) * TPA_SCALE));
+  }
+
+  public static String timestampedBackupName(Clock clock) {
+    return "billiardtoolbox-backup-" + BACKUP_TS_FORMAT.format(ZonedDateTime.now(clock)) + ".json";
+  }
+
+  public static void copyToClipboard(Context context, String label, String text) {
+    ClipboardManager clipboard =
+        (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+    if (clipboard != null) {
+      clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
+      showToast(context, "Copied to clipboard");
+    }
+  }
+
   public static void showShareSummaryDialog(Context context, String title, String summary) {
     TextView preview = makeBodyText(context, summary);
     preview.setTypeface(Typeface.MONOSPACE);
-    preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-    int pad = dp(context, 16);
-    preview.setPadding(pad, dp(context, 10), pad, dp(context, 4));
+    preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, SP_SMALL);
+    int pad = dp(context, PAD_DIALOG);
+    preview.setPadding(pad, dp(context, PAD_COMPACT), pad, dp(context, GAP_XS));
     preview.setTextIsSelectable(true);
 
     new MaterialAlertDialogBuilder(context)
@@ -293,25 +374,16 @@ public final class UiSupport {
               intent.putExtra(Intent.EXTRA_TEXT, summary);
               context.startActivity(Intent.createChooser(intent, title));
             })
-        .setNeutralButton(
-            "Copy Summary",
-            (d, w) -> {
-              ClipboardManager clipboard =
-                  (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-              if (clipboard != null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText(title, summary));
-                showToast(context, "Copied summary to clipboard");
-              }
-            })
+        .setNeutralButton("Copy Summary", (d, w) -> copyToClipboard(context, title, summary))
         .setNegativeButton("Close", null)
         .show();
   }
 
   public static String formatDurationMillis(long millis) {
-    long totalSeconds = Math.max(0L, millis / 1000L);
-    long hours = totalSeconds / 3600L;
-    long minutes = (totalSeconds % 3600L) / 60L;
-    long seconds = totalSeconds % 60L;
+    long totalSeconds = Math.max(0L, millis / MS_PER_SECOND);
+    long hours = totalSeconds / SECONDS_PER_HOUR;
+    long minutes = (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE;
+    long seconds = totalSeconds % SECONDS_PER_MINUTE;
     if (hours > 0) {
       return String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds);
     }

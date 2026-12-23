@@ -15,6 +15,7 @@ public record MatchRecord(
     String id,
     Discipline discipline,
     Integer ghostBallCount,
+    int ghostBreakScratches,
     TableSize tableSize,
     PlayerSlot playerOne,
     PlayerSlot playerTwo,
@@ -42,6 +43,8 @@ public record MatchRecord(
   public MatchRecord {
     id = ValidationUtils.requireId(id, "MatchRecord.id");
     discipline = Objects.requireNonNull(discipline, "discipline");
+    ghostBreakScratches =
+        ValidationUtils.requireNonNegative(ghostBreakScratches, "ghostBreakScratches");
     playerOne = Objects.requireNonNull(playerOne, "playerOne");
     playerTwo = Objects.requireNonNull(playerTwo, "playerTwo");
     activePlayer = ValidationUtils.requirePlayerNumber(activePlayer, "activePlayer");
@@ -159,10 +162,15 @@ public record MatchRecord(
     return playerTwo.timeoutsUsedThisRack();
   }
 
+  /** Returns the bottom-of-inning player (the lag loser; defaults to Player 2). */
+  public int bottomInningPlayer() {
+    return lagWinnerPlayer == 2 ? 1 : 2;
+  }
+
   /**
-   * Resolves the opening lag winner (`1` or `2`), setting who breaks and shoots first in Rack 1.
+   * Resolves the opening lag winner ({@code 1} or {@code 2}), setting who breaks first in Rack 1.
    *
-   * @param winner player closest to the head rail (`1` or `2`)
+   * @param winner player closest to the head rail ({@code 1} or {@code 2})
    * @param now timestamp
    * @return updated match ready for Rack 1
    */
@@ -172,6 +180,7 @@ public record MatchRecord(
         id,
         discipline,
         ghostBallCount,
+        ghostBreakScratches,
         tableSize,
         playerOne,
         playerTwo,
@@ -196,22 +205,14 @@ public record MatchRecord(
         now);
   }
 
-  /**
-   * Returns a copy with updated player slots, active turn, and timestamp.
-   *
-   * @param nextP1 updated Player 1 slot
-   * @param nextP2 updated Player 2 slot
-   * @param nextActive updated active player
-   * @param nextInnings updated inning count
-   * @param now timestamp
-   * @return updated record
-   */
+  /** Returns a copy with updated player slots, active turn, innings, and timestamp. */
   public MatchRecord withPlayersAndTurns(
       PlayerSlot nextP1, PlayerSlot nextP2, int nextActive, int nextInnings, Instant now) {
     return new MatchRecord(
         id,
         discipline,
         ghostBallCount,
+        ghostBreakScratches,
         tableSize,
         nextP1,
         nextP2,
@@ -236,20 +237,13 @@ public record MatchRecord(
         now);
   }
 
-  /**
-   * Returns a copy with updated metadata and elapsed milliseconds.
-   *
-   * @param elapsed updated elapsed millis
-   * @param date updated session date
-   * @param newNotes updated notes
-   * @param now timestamp
-   * @return updated record
-   */
+  /** Returns a copy with updated elapsed millis, session date, and notes. */
   public MatchRecord withMetadata(long elapsed, LocalDate date, String newNotes, Instant now) {
     return new MatchRecord(
         id,
         discipline,
         ghostBallCount,
+        ghostBreakScratches,
         tableSize,
         playerOne,
         playerTwo,
@@ -274,21 +268,18 @@ public record MatchRecord(
         now);
   }
 
-  /**
-   * Returns a copy after promoting a 9-Ball winner's skill level (+1 SL) and logging the milestone.
-   *
-   * @param nextP1 updated Player 1 slot
-   * @param nextP2 updated Player 2 slot
-   * @param milestones updated step-up milestones
-   * @param now timestamp
-   * @return resumed active match record
-   */
+  /** Returns a copy after promoting a 9-Ball winner's SL (+1) and logging the milestone. */
   public MatchRecord withStepUp(
-      PlayerSlot nextP1, PlayerSlot nextP2, List<StepUpMilestone> milestones, Instant now) {
+      PlayerSlot nextP1,
+      PlayerSlot nextP2,
+      int nextRackNumber,
+      List<StepUpMilestone> milestones,
+      Instant now) {
     return new MatchRecord(
         id,
         discipline,
         ghostBallCount,
+        ghostBreakScratches,
         tableSize,
         nextP1,
         nextP2,
@@ -296,7 +287,7 @@ public record MatchRecord(
         breakerPlayer,
         lagWinnerPlayer,
         lagPending,
-        currentRackNumber,
+        nextRackNumber,
         inningCount,
         nineBallRackState,
         rackHistory,
@@ -313,22 +304,16 @@ public record MatchRecord(
         now);
   }
 
-  /**
-   * Returns a copy archived (completed or saved early) with updated metadata.
-   *
-   * @param date final session date
-   * @param newNotes final notes
-   * @param isCompleted completed flag
-   * @param isEarly ended early flag
-   * @param now timestamp
-   * @return finalized match record
-   */
+  /** Returns a copy archived (completed or saved early) with updated metadata. */
   public MatchRecord withArchiveStatus(
       LocalDate date, String newNotes, boolean isCompleted, boolean isEarly, Instant now) {
+    boolean finalCompleted = !isEarly && isCompleted;
+    int finalWinner = isEarly ? 0 : winnerPlayer;
     return new MatchRecord(
         id,
         discipline,
         ghostBallCount,
+        ghostBreakScratches,
         tableSize,
         playerOne,
         playerTwo,
@@ -344,11 +329,42 @@ public record MatchRecord(
         tpaEnabled,
         tpaInnings,
         elapsedMillis,
-        isCompleted,
+        finalCompleted,
         isEarly,
-        winnerPlayer,
+        finalWinner,
         newNotes,
         date,
+        startedAt,
+        now);
+  }
+
+  /** Returns a copy with linked TPA detached after the linked TPA record was deleted. */
+  public MatchRecord withTpaDetached(Instant now) {
+    return new MatchRecord(
+        id,
+        discipline,
+        ghostBallCount,
+        ghostBreakScratches,
+        tableSize,
+        playerOne,
+        playerTwo,
+        activePlayer,
+        breakerPlayer,
+        lagWinnerPlayer,
+        lagPending,
+        currentRackNumber,
+        inningCount,
+        nineBallRackState,
+        rackHistory,
+        stepUpMilestones,
+        false,
+        List.of(),
+        elapsedMillis,
+        completed,
+        endedEarly,
+        winnerPlayer,
+        notes,
+        sessionDate,
         startedAt,
         now);
   }

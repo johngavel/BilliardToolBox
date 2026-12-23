@@ -6,6 +6,7 @@
 package com.gavel.billiardtoolbox.core.service;
 
 import com.gavel.billiardtoolbox.core.model.BreakLogEntry;
+import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.DrillSession;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
@@ -25,25 +26,25 @@ public final class StatsExporter {
 
   private StatsExporter() {}
 
-  /** Exports matches to flat 1-row-per-match CSV with formatted rack summaries. */
+  /** Exports matches to flat 1-row-per-match CSV with formatted rack and step-up summaries. */
   public static String exportMatchesCsv(List<MatchRecord> matches) {
     StringBuilder sb =
         new StringBuilder(
             "SessionDate,Discipline,TableSize,Player1,P1SL,P1Score,P1Target,Player2,P2SL,P2Score,"
-                + "P2Target,MatchPoints,Innings,Defenses,BreakAndRuns,Snaps,Winner,EndedEarly,"
-                + "RacksSummary,Notes\n");
+                + "P2Target,MatchPoints,Innings,Defenses,BreakAndRuns,Snaps,GhostBreakScratches,"
+                + "Winner,EndedEarly,RacksSummary,StepUpMilestones,Notes\n");
     for (MatchRecord m : matches) {
       appendMatchRow(sb, m);
     }
     return sb.toString();
   }
 
-  /** Exports TPA sessions to flat 1-row-per-session CSV. */
+  /** Exports TPA sessions to flat 1-row-per-session CSV including per-rack summary column. */
   public static String exportTpaCsv(List<TpaMatchRecord> sessions) {
     StringBuilder sb =
         new StringBuilder(
             "SessionDate,Source,Discipline,TableSize,Player1,P1Score,P1Balls,P1Errors,P1TPA,"
-                + "Player2,P2Score,P2Balls,P2Errors,P2TPA,EndedEarly,Notes\n");
+                + "Player2,P2Score,P2Balls,P2Errors,P2TPA,EndedEarly,RacksSummary,Notes\n");
     for (TpaMatchRecord s : sessions) {
       appendTpaRow(sb, s);
     }
@@ -132,22 +133,30 @@ public final class StatsExporter {
   }
 
   private static void appendMatchTrailingColumns(StringBuilder sb, MatchRecord m) {
+    String defensesCol =
+        m.discipline() == Discipline.PLAY_THE_GHOST
+            ? ""
+            : m.playerOneDefenses() + "-" + m.playerTwoDefenses();
     sb.append(',')
         .append(csv(m.playerOneMatchPoints() + "-" + m.playerTwoMatchPoints()))
         .append(',')
         .append(m.inningCount())
         .append(',')
-        .append(csv(m.playerOneDefenses() + "-" + m.playerTwoDefenses()))
+        .append(csv(defensesCol))
         .append(',')
         .append(csv(m.playerOneBreakAndRuns() + "-" + m.playerTwoBreakAndRuns()))
         .append(',')
         .append(csv(m.playerOneSnapWins() + "-" + m.playerTwoSnapWins()))
+        .append(',')
+        .append(m.ghostBreakScratches())
         .append(',')
         .append(m.winnerPlayer())
         .append(',')
         .append(m.endedEarly())
         .append(',')
         .append(csv(MatchSummaryFormatter.formatRackColumn(m.rackHistory())))
+        .append(',')
+        .append(csv(MatchSummaryFormatter.formatMilestonesColumn(m.stepUpMilestones())))
         .append(',')
         .append(csv(m.notes()))
         .append('\n');
@@ -187,6 +196,8 @@ public final class StatsExporter {
         .append(csv(s.soloMode() ? "" : p2.formattedTpa()))
         .append(',')
         .append(s.endedEarly())
+        .append(',')
+        .append(csv(MatchSummaryFormatter.formatTpaRackColumn(s)))
         .append(',')
         .append(csv(s.notes()))
         .append('\n');

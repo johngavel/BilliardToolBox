@@ -15,14 +15,17 @@ import android.os.Vibrator;
 import com.gavel.billiardtoolbox.android.app.DiagnosticLogManager;
 import com.gavel.billiardtoolbox.core.model.ShotClockAlertLevel;
 import com.gavel.billiardtoolbox.core.model.ShotClockConfig;
+import com.gavel.billiardtoolbox.core.model.ShotClockPersistedState;
 import com.gavel.billiardtoolbox.core.service.ShotClockStateMachine;
+import com.gavel.billiardtoolbox.core.storage.LocalRepository;
+import java.io.IOException;
 import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Drives {@link ShotClockStateMachine} ticks, non-interrupting audio/haptic threshold alerts, and
- * UI listeners cleanly on the Android main thread.
+ * Drives {@link ShotClockStateMachine} ticks, anchor-timestamped persistence across process death,
+ * non-interrupting audio/haptic threshold alerts, and UI listeners cleanly on the main thread.
  */
 public final class TimerController {
 
@@ -38,6 +41,7 @@ public final class TimerController {
 
   private final Context context;
   private final DiagnosticLogManager logger;
+  private final LocalRepository repository;
   private final ShotClockStateMachine stateMachine;
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final List<Listener> listeners = new CopyOnWriteArrayList<>();
@@ -53,7 +57,7 @@ public final class TimerController {
           ShotClockStateMachine.Snapshot snap = stateMachine.snapshot();
           maybeTriggerCue(snap);
           notifyListeners(snap);
-          if (snap.running()) {
+          if (snap.running() || snap.matchTimerRunning()) {
             handler.postDelayed(this, TICK_INTERVAL_MS);
           }
         }
@@ -61,10 +65,21 @@ public final class TimerController {
 
   public TimerController(
       Context context, Clock clock, ShotClockConfig config, DiagnosticLogManager logger) {
+    this(context, clock, config, null, logger);
+  }
+
+  public TimerController(
+      Context context,
+      Clock clock,
+      ShotClockConfig config,
+      LocalRepository repository,
+      DiagnosticLogManager logger) {
     this.context = context.getApplicationContext();
     this.config = config;
+    this.repository = repository;
     this.logger = logger;
     this.stateMachine = new ShotClockStateMachine(clock, config);
+    restoreFromStorage();
   }
 
   public void addListener(Listener listener) {
@@ -89,14 +104,24 @@ public final class TimerController {
   public void updateConfig(ShotClockConfig updated) {
     this.config = updated;
     stateMachine.updateConfig(updated);
+    persistState();
+    notifyListeners(stateMachine.snapshot());
+  }
+
+  public void reloadFromStorage(ShotClockConfig updated) {
+    this.config = updated;
+    stateMachine.updateConfig(updated);
+    stateMachine.resetMatchTimer();
+    stateMachine.onNewRack();
+    restoreFromStorage();
     notifyListeners(stateMachine.snapshot());
   }
 
   public void setShotDurationSeconds(int seconds) {
     stateMachine.setShotDurationSeconds(seconds);
     lastCueLevel = ShotClockAlertLevel.NORMAL;
-    handler.removeCallbacks(tickRunnable);
-    notifyListeners(stateMachine.snapshot());
+    persistState();
+    syncTickerAndNotify();
   }
 
   public void toggleStartPause() {
@@ -110,48 +135,98 @@ public final class TimerController {
   public void start() {
     stateMachine.start();
     lastCueLevel = stateMachine.snapshot().alertLevel();
-    handler.removeCallbacks(tickRunnable);
-    handler.post(tickRunnable);
+    persistState();
+    syncTickerAndNotify();
   }
 
   public void pause() {
     stateMachine.pause();
-    handler.removeCallbacks(tickRunnable);
-    notifyListeners(stateMachine.snapshot());
+    persistState();
+    syncTickerAndNotify();
   }
 
   public void resetShot() {
     stateMachine.resetShot();
     lastCueLevel = ShotClockAlertLevel.NORMAL;
-    handler.removeCallbacks(tickRunnable);
-    notifyListeners(stateMachine.snapshot());
+    persistState();
+    syncTickerAndNotify();
+  }
+
+  public void resetMatchTimer() {
+    stateMachine.resetMatchTimer();
+    persistState();
+    syncTickerAndNotify();
   }
 
   public void startCoachingTimeout() {
     stateMachine.startCoachingTimeout();
     lastCueLevel = ShotClockAlertLevel.NORMAL;
-    handler.removeCallbacks(tickRunnable);
-    handler.post(tickRunnable);
+    persistState();
+    syncTickerAndNotify();
   }
 
   public boolean grantExtension() {
     boolean ok = stateMachine.grantExtension();
-    notifyListeners(stateMachine.snapshot());
+    if (ok) {
+      lastCueLevel = stateMachine.snapshot().alertLevel();
+      persistState();
+    }
+    syncTickerAndNotify();
     return ok;
   }
 
   public void onTurnAdvanced() {
     stateMachine.onTurnAdvanced();
     lastCueLevel = ShotClockAlertLevel.NORMAL;
-    handler.removeCallbacks(tickRunnable);
-    notifyListeners(stateMachine.snapshot());
+    persistState();
+    syncTickerAndNotify();
   }
 
   public void onNewRack() {
     stateMachine.onNewRack();
     lastCueLevel = ShotClockAlertLevel.NORMAL;
-    handler.removeCallbacks(tickRunnable);
+    persistState();
+    syncTickerAndNotify();
+  }
+
+  private void restoreFromStorage() {
+    if (repository == null) {
+      return;
+    }
+    try {
+      ShotClockPersistedState saved = repository.loadTimerState();
+      if (saved != null) {
+        stateMachine.restore(saved);
+        lastCueLevel = stateMachine.snapshot().alertLevel();
+        syncTicker();
+      }
+    } catch (IOException ex) {
+      logger.log("WARN", "Unable to restore timer state: " + ex.getMessage());
+    }
+  }
+
+  private void persistState() {
+    if (repository == null) {
+      return;
+    }
+    try {
+      repository.saveTimerState(stateMachine.toPersistedState());
+    } catch (IOException ex) {
+      logger.log("WARN", "Unable to persist timer state: " + ex.getMessage());
+    }
+  }
+
+  private void syncTickerAndNotify() {
+    syncTicker();
     notifyListeners(stateMachine.snapshot());
+  }
+
+  private void syncTicker() {
+    handler.removeCallbacks(tickRunnable);
+    ShotClockStateMachine.Snapshot snap = stateMachine.snapshot();
+    if (snap.running() || snap.matchTimerRunning()) {
+      handler.postDelayed(tickRunnable, TICK_INTERVAL_MS);
+    }
   }
 
   private void notifyListeners(ShotClockStateMachine.Snapshot snap) {
@@ -161,6 +236,9 @@ public final class TimerController {
   }
 
   private void maybeTriggerCue(ShotClockStateMachine.Snapshot snap) {
+    if (!snap.running() && snap.alertLevel() != ShotClockAlertLevel.EXPIRED) {
+      return;
+    }
     ShotClockAlertLevel current = snap.alertLevel();
     if (current == lastCueLevel || current == ShotClockAlertLevel.NORMAL) {
       lastCueLevel = current;
@@ -184,8 +262,7 @@ public final class TimerController {
           switch (level) {
             case EXPIRED -> ToneGenerator.TONE_PROP_BEEP2;
             case CRITICAL -> ToneGenerator.TONE_PROP_ACK;
-            case WARNING -> ToneGenerator.TONE_PROP_BEEP;
-            case NORMAL -> ToneGenerator.TONE_PROP_BEEP;
+            case WARNING, NORMAL -> ToneGenerator.TONE_PROP_BEEP;
           };
       int duration = level == ShotClockAlertLevel.EXPIRED ? EXPIRE_TONE_MS : WARN_TONE_MS;
       toneGenerator.startTone(tone, duration);

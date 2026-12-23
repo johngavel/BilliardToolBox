@@ -73,6 +73,10 @@ subprojects { sub ->
     }
   }
 
+  sub.tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked']
+  }
+
   sub.plugins.withType(org.gradle.api.plugins.JavaPlugin) {
     sub.apply plugin: 'checkstyle'
     sub.apply plugin: 'pmd'

@@ -30,6 +30,8 @@ import java.util.List;
 /** Application container wiring local storage, pure-Java services, settings, and timers. */
 public class BilliardToolBoxApp extends Application {
 
+  private static final int MAX_TAB_INDEX = 4;
+
   private final Clock clock = Clock.systemDefaultZone();
   private AndroidPaths paths;
   private DiagnosticLogManager logger;
@@ -44,6 +46,7 @@ public class BilliardToolBoxApp extends Application {
   private RulesCatalog rulesCatalog;
   private TimerController timerController;
   private AppSettings settings;
+  private String pendingExportPayload = "";
 
   @Override
   public void onCreate() {
@@ -77,9 +80,10 @@ public class BilliardToolBoxApp extends Application {
       throw new IllegalStateException("Unable to initialize scoring storage", ex);
     }
     if (timerController == null) {
-      timerController = new TimerController(this, clock, settings.shotClockConfig(), logger);
+      timerController =
+          new TimerController(this, clock, settings.shotClockConfig(), repository, logger);
     } else {
-      timerController.updateConfig(settings.shotClockConfig());
+      timerController.reloadFromStorage(settings.shotClockConfig());
     }
   }
 
@@ -139,6 +143,14 @@ public class BilliardToolBoxApp extends Application {
     return settings;
   }
 
+  public String pendingExportPayload() {
+    return pendingExportPayload;
+  }
+
+  public void setPendingExportPayload(String payload) {
+    this.pendingExportPayload = payload == null ? "" : payload;
+  }
+
   public void updateSettings(AppSettings updated) throws IOException {
     repository.saveSettings(updated);
     this.settings = updated;
@@ -147,7 +159,7 @@ public class BilliardToolBoxApp extends Application {
   }
 
   public void recordLastTabIndex(int index) {
-    int clamped = Math.max(0, Math.min(4, index));
+    int clamped = Math.max(0, Math.min(MAX_TAB_INDEX, index));
     if (settings.lastActiveTabIndex() == clamped) {
       return;
     }
@@ -183,6 +195,7 @@ public class BilliardToolBoxApp extends Application {
     repository.saveDrillSessions(List.of());
     repository.saveDrills(SeedData.builtInDrills(clock.instant()));
     repository.savePlayers(List.of());
+    repository.saveTimerState(null);
     AppSettings defaults = AppSettings.defaults(clock.instant());
     repository.saveSettings(defaults);
     initializeServices();

@@ -19,9 +19,21 @@ import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /** Pure stateless rules engine for individual practice matches under APA 8-Ball scoring. */
 public final class ApaEightBallEngine {
+
+  /** Parameter bundle for combined APA 8-Ball + TPA turn recording (keeps method params <= 5). */
+  public record CombinedEightBallTurn(
+      TpaTurnRequest turn, boolean breakAndRun, boolean opponentWonRack, String specialTag) {
+
+    /** Validates non-null turn request. */
+    public CombinedEightBallTurn {
+      turn = Objects.requireNonNull(turn, "turn");
+      specialTag = specialTag == null ? "" : specialTag.trim();
+    }
+  }
 
   private ApaEightBallEngine() {}
 
@@ -50,12 +62,13 @@ public final class ApaEightBallEngine {
   }
 
   /**
-   * Records a rack win in APA 8-Ball (`Winner Breaks`, resets rack timeouts, checks target).
+   * Records a rack win in APA 8-Ball ({@code Winner Breaks}, resets rack timeouts, checks target).
    *
    * @param match active match
-   * @param winnerPlayer winning player (`1` or `2`)
+   * @param winnerPlayer winning player ({@code 1} or {@code 2})
    * @param breakAndRun whether rack was a Break &amp; Run
-   * @param specialTag optional outcome tag ({@code 8OB}, {@code Early 8}, {@code Scratch on 8})
+   * @param specialTag optional outcome tag ({@code 8OB}, {@code Early 8}, {@code Scratch on 8},
+   *     {@code Wrong Pocket 8}, {@code Scratch on 8OB})
    * @param now action timestamp
    * @return updated {@link MatchRecord}
    */
@@ -76,6 +89,7 @@ public final class ApaEightBallEngine {
         match.id(),
         match.discipline(),
         null,
+        0,
         match.tableSize(),
         nextP1,
         nextP2,
@@ -101,57 +115,117 @@ public final class ApaEightBallEngine {
   }
 
   /**
-   * Records a combined APA 8-Ball + Accu-Stats TPA turn (shooter's group + 8-ball), syncing
-   * defenses, auto-innings on Player 2 non-winning turn ends, and rack wins when {@code rackWon}.
+   * Records a combined APA 8-Ball + Accu-Stats TPA turn (shooter's group + 8-ball), supporting both
+   * shooter rack wins and shooter 8-ball foul losses that credit the opponent.
+   *
+   * @param match active match with {@code tpaEnabled == true}
+   * @param input turn request plus optional rack win/loss flags and special tag
+   * @param now action timestamp
+   * @return updated match
+   */
+  public static MatchRecord recordCombinedTurn(
+      MatchRecord match, CombinedEightBallTurn input, Instant now) {
+    ensureEightBall(match);
+    if (!match.tpaEnabled()) {
+      throw new IllegalStateException("Combined TPA is not enabled for this match");
+    }
+    TpaTurnRequest turn = input.turn();
+    int shooter = turn.player();
+    boolean shooterWon = turn.rackWon() && !input.opponentWonRack();
+    boolean rackEnded = shooterWon || input.opponentWonRack();
+    TpaTurnRequest sanitized = input.opponentWonRack() ? withoutRackWon(turn) : turn;
+
+    List<TpaInningEntry> updatedInnings =
+        TpaCalculatorEngine.appendApaTurnEntry(
+            match.tpaInnings(), match.inningCount() + 1, match.currentRackNumber(), sanitized);
+    PlayerSlot nextP1 = applySafetyIfNeeded(match.playerOne(), shooter == 1, sanitized);
+    PlayerSlot nextP2 = applySafetyIfNeeded(match.playerTwo(), shooter == 2, sanitized);
+    int nextInnings = computeNextInnings(match, shooter, rackEnded);
+    int nextActive = shooterWon ? shooter : opponent(shooter);
+    MatchRecord updated =
+        buildTurnRecord(
+            match,
+            new PlayerSlot[] {nextP1, nextP2},
+            new int[] {nextActive, nextInnings},
+            updatedInnings,
+            now);
+    if (shooterWon) {
+      return recordRackWin(updated, shooter, input.breakAndRun(), input.specialTag(), now);
+    }
+    if (input.opponentWonRack()) {
+      return recordRackWin(updated, opponent(shooter), false, input.specialTag(), now);
+    }
+    return updated;
+  }
+
+  private static MatchRecord buildTurnRecord(
+      MatchRecord match,
+      PlayerSlot[] slots,
+      int[] turnState,
+      List<TpaInningEntry> innings,
+      Instant now) {
+    return new MatchRecord(
+        match.id(),
+        match.discipline(),
+        null,
+        0,
+        match.tableSize(),
+        slots[0],
+        slots[1],
+        turnState[0],
+        match.breakerPlayer(),
+        match.lagWinnerPlayer(),
+        match.lagPending(),
+        match.currentRackNumber(),
+        turnState[1],
+        null,
+        match.rackHistory(),
+        match.stepUpMilestones(),
+        true,
+        innings,
+        match.elapsedMillis(),
+        match.completed(),
+        match.endedEarly(),
+        match.winnerPlayer(),
+        match.notes(),
+        match.sessionDate(),
+        match.startedAt(),
+        now);
+  }
+
+  /**
+   * Convenience overload for standard shooter-win or non-winning combined APA 8-Ball TPA turns.
    *
    * @param match active match with {@code tpaEnabled == true}
    * @param turn turn parameters ({@code pushOut} ignored in APA mode)
    * @param breakAndRun optional B&amp;R modifier on won rack
-   * @param specialTag optional outcome tag ({@code 8OB}, {@code Early 8}, {@code Scratch on 8})
+   * @param specialTag optional outcome tag ({@code 8OB}, etc.)
    * @param now action timestamp
    * @return updated match
    */
   public static MatchRecord recordCombinedTurn(
       MatchRecord match, TpaTurnRequest turn, boolean breakAndRun, String specialTag, Instant now) {
-    ensureEightBall(match);
-    if (!match.tpaEnabled()) {
-      throw new IllegalStateException("Combined TPA is not enabled for this match");
-    }
-    int shooter = turn.player();
-    List<TpaInningEntry> updatedInnings = appendTurnEntry(match, turn);
-    PlayerSlot nextP1 = applySafetyIfNeeded(match.playerOne(), shooter == 1, turn);
-    PlayerSlot nextP2 = applySafetyIfNeeded(match.playerTwo(), shooter == 2, turn);
-    int nextInnings = computeNextInnings(match.inningCount(), shooter, turn.rackWon());
-    int nextActive = turn.rackWon() ? shooter : opponent(shooter);
+    return recordCombinedTurn(
+        match, new CombinedEightBallTurn(turn, breakAndRun, false, specialTag), now);
+  }
 
-    MatchRecord updated =
-        new MatchRecord(
-            match.id(),
-            match.discipline(),
-            null,
-            match.tableSize(),
-            nextP1,
-            nextP2,
-            nextActive,
-            match.breakerPlayer(),
-            match.lagWinnerPlayer(),
-            match.lagPending(),
-            match.currentRackNumber(),
-            nextInnings,
-            null,
-            match.rackHistory(),
-            match.stepUpMilestones(),
-            true,
-            updatedInnings,
-            match.elapsedMillis(),
-            match.completed(),
-            match.endedEarly(),
-            match.winnerPlayer(),
-            match.notes(),
-            match.sessionDate(),
-            match.startedAt(),
-            now);
-    return turn.rackWon() ? recordRackWin(updated, shooter, breakAndRun, specialTag, now) : updated;
+  private static TpaTurnRequest withoutRackWon(TpaTurnRequest t) {
+    TpaEndCategory end =
+        t.endCategory() == TpaEndCategory.WON_RACK ? TpaEndCategory.MISS : t.endCategory();
+    return new TpaTurnRequest(
+        t.player(),
+        t.breakBallsMade(),
+        t.runBallsCredited(),
+        false,
+        end,
+        t.foulCategory(),
+        t.soloSafetySuccessful(),
+        t.easierThanSpotShot(),
+        t.preplannedSafety(),
+        false,
+        t.miscue(),
+        t.kickInFirstBall(),
+        t.kickInMidRun());
   }
 
   private static PlayerSlot updatedRackSlot(
@@ -172,37 +246,16 @@ public final class ApaEightBallEngine {
     return history;
   }
 
-  private static List<TpaInningEntry> appendTurnEntry(MatchRecord match, TpaTurnRequest turn) {
-    TpaInningEntry entry =
-        new TpaInningEntry(
-            match.inningCount() + 1,
-            turn.player(),
-            match.currentRackNumber(),
-            turn.breakBallsMade(),
-            turn.runBallsCredited(),
-            turn.rackWon(),
-            turn.endCategory(),
-            turn.foulCategory(),
-            null,
-            turn.easierThanSpotShot(),
-            turn.preplannedSafety(),
-            false,
-            turn.miscue(),
-            turn.kickInFirstBall(),
-            turn.kickInMidRun());
-    List<TpaInningEntry> list = new ArrayList<>(match.tpaInnings());
-    list.add(entry);
-    return list;
-  }
-
   private static PlayerSlot applySafetyIfNeeded(
       PlayerSlot slot, boolean isShooter, TpaTurnRequest turn) {
     boolean safety = isShooter && turn.endCategory() == TpaEndCategory.SAFETY;
     return safety ? slot.incrementDefenses() : slot;
   }
 
-  private static int computeNextInnings(int innings, int shooter, boolean rackWon) {
-    return (!rackWon && shooter == 2) ? innings + 1 : innings;
+  private static int computeNextInnings(MatchRecord match, int shooter, boolean rackEnded) {
+    return (!rackEnded && shooter == match.bottomInningPlayer())
+        ? match.inningCount() + 1
+        : match.inningCount();
   }
 
   private static int resolveWinner(PlayerSlot p1, PlayerSlot p2) {

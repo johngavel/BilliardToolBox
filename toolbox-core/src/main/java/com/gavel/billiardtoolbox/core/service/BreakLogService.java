@@ -16,10 +16,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Manages break performance logging and aggregate break statistics cleanly. */
+/** Manages break performance logging, profile name resolution, metadata edits, and break stats. */
 public final class BreakLogService {
 
   private static final double PERCENT_SCALE = 100.0;
@@ -47,6 +48,7 @@ public final class BreakLogService {
 
   private final LocalRepository repository;
   private final Clock clock;
+  private final PlayerProfileService profileService;
 
   /**
    * Creates a break log service backed by {@code repository}.
@@ -57,16 +59,24 @@ public final class BreakLogService {
   public BreakLogService(LocalRepository repository, Clock clock) {
     this.repository = Objects.requireNonNull(repository, "repository");
     this.clock = Objects.requireNonNull(clock, "clock");
+    this.profileService = new PlayerProfileService(repository, clock);
   }
 
   /**
-   * Lists all saved break log entries newest-first by session date.
+   * Lists all saved break log entries newest-first by session date with live profile name
+   * resolution.
    *
    * @return immutable break logs list
    * @throws IOException if storage fails
    */
   public List<BreakLogEntry> listLogs() throws IOException {
-    return repository.loadBreakLogs();
+    Map<String, String> names = profileService.nameMap();
+    List<BreakLogEntry> raw = repository.loadBreakLogs();
+    List<BreakLogEntry> resolved = new ArrayList<>(raw.size());
+    for (BreakLogEntry entry : raw) {
+      resolved.add(resolveName(entry, names));
+    }
+    return List.copyOf(resolved);
   }
 
   /**
@@ -99,6 +109,45 @@ public final class BreakLogService {
     all.add(entry);
     repository.saveBreakLogs(all);
     return entry;
+  }
+
+  /**
+   * Updates editable {@code sessionDate} and {@code notes} on a saved break log entry.
+   *
+   * @param entryId entry UUID
+   * @param sessionDate updated session date
+   * @param notes updated notes
+   * @return updated entry
+   * @throws IOException if storage fails
+   */
+  public BreakLogEntry updateMetadata(String entryId, LocalDate sessionDate, String notes)
+      throws IOException {
+    List<BreakLogEntry> all = new ArrayList<>(repository.loadBreakLogs());
+    for (int i = 0; i < all.size(); i++) {
+      BreakLogEntry e = all.get(i);
+      if (e.id().equals(entryId)) {
+        BreakLogEntry updated =
+            new BreakLogEntry(
+                e.id(),
+                e.linkedMatchId(),
+                e.playerProfileId(),
+                e.playerName(),
+                e.discipline(),
+                e.tableSize(),
+                e.ballsMade(),
+                e.wetBreak(),
+                e.instantMoneyBallWin(),
+                e.cueBallControl(),
+                notes,
+                sessionDate,
+                e.recordedAt(),
+                clock.instant());
+        all.set(i, updated);
+        repository.saveBreakLogs(all);
+        return updated;
+      }
+    }
+    throw new IllegalArgumentException("Break log entry not found: " + entryId);
   }
 
   /**
@@ -145,5 +194,27 @@ public final class BreakLogService {
         (double) balls / total,
         (center * PERCENT_SCALE) / total,
         (scratches * PERCENT_SCALE) / total);
+  }
+
+  private static BreakLogEntry resolveName(BreakLogEntry e, Map<String, String> names) {
+    String live = PlayerProfileService.resolveName(names, e.playerProfileId(), e.playerName());
+    if (live.equals(e.playerName())) {
+      return e;
+    }
+    return new BreakLogEntry(
+        e.id(),
+        e.linkedMatchId(),
+        e.playerProfileId(),
+        live,
+        e.discipline(),
+        e.tableSize(),
+        e.ballsMade(),
+        e.wetBreak(),
+        e.instantMoneyBallWin(),
+        e.cueBallControl(),
+        e.notes(),
+        e.sessionDate(),
+        e.recordedAt(),
+        e.updatedAt());
   }
 }

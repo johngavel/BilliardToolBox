@@ -1,0 +1,268 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.gavel.billiardtoolbox.android.ui;
+
+import android.content.Context;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import com.gavel.billiardtoolbox.R;
+import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.core.model.BreakControl;
+import com.gavel.billiardtoolbox.core.model.BreakLogEntry;
+import com.gavel.billiardtoolbox.core.model.Discipline;
+import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
+import com.gavel.billiardtoolbox.core.model.TableSize;
+import com.gavel.billiardtoolbox.core.service.BreakLogService;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Form dialogs for logging new Break shots (with Profile & Match linking) and editing dates. */
+final class BreakLogFormDialog {
+
+  private record BreakForm(
+      String linkedMatchId,
+      String[] profileId,
+      EditText playerInput,
+      Spinner discSpinner,
+      Spinner tableSpinner,
+      EditText ballsInput,
+      Spinner controlSpinner,
+      CheckBox moneyCheck,
+      LocalDate[] date,
+      EditText notes) {}
+
+  private BreakLogFormDialog() {}
+
+  static void showLogDialog(
+      Context context, BilliardToolBoxApp app, MatchRecord activeMatch, Runnable onSaved) {
+    List<PlayerProfile> profiles = loadProfilesQuietly(app);
+    ScrollView scroll = new ScrollView(context);
+    LinearLayout col = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(col);
+
+    BreakForm form = buildForm(context, app, activeMatch, profiles, col);
+    new MaterialAlertDialogBuilder(context)
+        .setTitle("Log Break Shot")
+        .setView(scroll)
+        .setPositiveButton("Save Break", (d, w) -> saveBreak(context, app, form, onSaved))
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+
+  private static BreakForm buildForm(
+      Context context,
+      BilliardToolBoxApp app,
+      MatchRecord activeMatch,
+      List<PlayerProfile> profiles,
+      LinearLayout col) {
+    String[] linkedProfileId = {resolveBreakerProfileId(activeMatch)};
+    Spinner profileSpinner = buildProfileSpinner(context, profiles);
+    EditText playerInput =
+        UiSupport.makeInput(context, "Player Name", resolveBreakerName(activeMatch, profiles));
+    wireProfileBinding(profileSpinner, playerInput, profiles, linkedProfileId);
+
+    Spinner discSpinner = UiSupport.makeSpinner(context, List.of(Discipline.values()));
+    discSpinner.setSelection(
+        (activeMatch != null ? activeMatch.discipline() : Discipline.APA_NINE_BALL).ordinal());
+    Spinner tableSpinner = UiSupport.makeSpinner(context, List.of(TableSize.values()));
+    TableSize defaultTable =
+        activeMatch != null && activeMatch.tableSize() != null
+            ? activeMatch.tableSize()
+            : app.settings().defaultTableSize();
+    tableSpinner.setSelection(defaultTable.ordinal());
+
+    CheckBox moneyCheck = new CheckBox(context);
+    moneyCheck.setText(R.string.break_instant_win);
+    BreakForm form =
+        new BreakForm(
+            activeMatch == null ? null : activeMatch.id(),
+            linkedProfileId,
+            playerInput,
+            discSpinner,
+            tableSpinner,
+            UiSupport.makeNumberInput(context, "Balls pocketed on break", "1"),
+            UiSupport.makeSpinner(context, List.of(BreakControl.values())),
+            moneyCheck,
+            new LocalDate[] {
+              activeMatch != null ? activeMatch.sessionDate() : LocalDate.now(app.clock())
+            },
+            UiSupport.makeInput(context, "Notes", ""));
+    attachFormFields(context, col, profileSpinner, form);
+    return form;
+  }
+
+  private static void attachFormFields(
+      Context context, LinearLayout col, Spinner profileSpinner, BreakForm f) {
+    UiSupport.addLabeledField(col, context, "Saved Player Profile (Optional)", profileSpinner);
+    UiSupport.addLabeledField(col, context, "Player Name", f.playerInput());
+    UiSupport.addLabeledField(col, context, "Discipline", f.discSpinner());
+    UiSupport.addLabeledField(col, context, "Table Size", f.tableSpinner());
+    UiSupport.addLabeledField(col, context, "Balls Pocketed on Break", f.ballsInput());
+    UiSupport.addLabeledField(col, context, "Cue Ball Control", f.controlSpinner());
+    col.addView(f.moneyCheck());
+    col.addView(UiSupport.makeDateButton(context, f.date()[0], d -> f.date()[0] = d));
+    UiSupport.addLabeledField(col, context, "Notes (Optional)", f.notes());
+  }
+
+  private static void saveBreak(
+      Context context, BilliardToolBoxApp app, BreakForm f, Runnable onSaved) {
+    try {
+      int made = Integer.parseInt(f.ballsInput().getText().toString().trim());
+      app.breakLogService()
+          .logBreak(
+              new BreakLogService.BreakLogRequest(
+                  f.linkedMatchId(),
+                  f.profileId()[0],
+                  f.playerInput().getText().toString(),
+                  (Discipline) f.discSpinner().getSelectedItem(),
+                  (TableSize) f.tableSpinner().getSelectedItem(),
+                  made,
+                  f.moneyCheck().isChecked(),
+                  (BreakControl) f.controlSpinner().getSelectedItem(),
+                  f.notes().getText().toString(),
+                  f.date()[0]));
+      UiSupport.showToast(context, "Break shot logged");
+      if (onSaved != null) {
+        onSaved.run();
+      }
+    } catch (Exception ex) {
+      UiSupport.showError(context, "Invalid Break Entry", ex);
+    }
+  }
+
+  static void showEditDateDialog(
+      Context context, BilliardToolBoxApp app, BreakLogEntry entry, Runnable refreshAll) {
+    LinearLayout col = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    LocalDate[] date = {entry.sessionDate()};
+    col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
+    EditText notes = UiSupport.makeInput(context, "Break notes", entry.notes());
+    UiSupport.addLabeledField(col, context, "Notes", notes);
+
+    new MaterialAlertDialogBuilder(context)
+        .setTitle("Edit Break Date & Notes")
+        .setView(col)
+        .setPositiveButton(
+            "Save",
+            (d, w) -> {
+              try {
+                app.breakLogService()
+                    .updateMetadata(entry.id(), date[0], notes.getText().toString());
+                refreshAll.run();
+                UiSupport.showToast(context, "Updated break entry");
+              } catch (Exception ex) {
+                UiSupport.showError(context, "Update Failed", ex);
+              }
+            })
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+
+  private static Spinner buildProfileSpinner(Context context, List<PlayerProfile> profiles) {
+    List<String> labels = new ArrayList<>();
+    labels.add("(Custom Player)");
+    for (PlayerProfile p : profiles) {
+      labels.add(p.name());
+    }
+    return UiSupport.makeSpinner(context, labels);
+  }
+
+  private static void wireProfileBinding(
+      Spinner spinner, EditText input, List<PlayerProfile> profiles, String[] linkedId) {
+    boolean[] updating = {false};
+    int initialPos = findProfilePosition(profiles, linkedId[0]);
+    if (initialPos > 0) {
+      updating[0] = true;
+      spinner.setSelection(initialPos);
+      updating[0] = false;
+    }
+    spinner.setOnItemSelectedListener(
+        new AdapterView.OnItemSelectedListener() {
+          @Override
+          public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+            if (pos > 0) {
+              PlayerProfile prof = profiles.get(pos - 1);
+              linkedId[0] = prof.id();
+              updating[0] = true;
+              input.setText(prof.name());
+              updating[0] = false;
+            } else {
+              linkedId[0] = null;
+            }
+          }
+
+          @Override
+          public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    input.addTextChangedListener(
+        new TextWatcher() {
+          @Override
+          public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+          @Override
+          public void onTextChanged(CharSequence s, int start, int before, int count) {
+            if (!updating[0]) {
+              linkedId[0] = null;
+            }
+          }
+
+          @Override
+          public void afterTextChanged(Editable s) {}
+        });
+  }
+
+  private static int findProfilePosition(List<PlayerProfile> profiles, String id) {
+    if (id == null) {
+      return 0;
+    }
+    for (int i = 0; i < profiles.size(); i++) {
+      if (profiles.get(i).id().equals(id)) {
+        return i + 1;
+      }
+    }
+    return 0;
+  }
+
+  private static String resolveBreakerProfileId(MatchRecord m) {
+    if (m == null) {
+      return null;
+    }
+    return m.breakerPlayer() == 2 && m.discipline() != Discipline.PLAY_THE_GHOST
+        ? m.playerTwoProfileId()
+        : m.playerOneProfileId();
+  }
+
+  private static String resolveBreakerName(MatchRecord m, List<PlayerProfile> profiles) {
+    if (m != null) {
+      return m.breakerPlayer() == 2 && m.discipline() != Discipline.PLAY_THE_GHOST
+          ? m.playerTwoName()
+          : m.playerOneName();
+    }
+    return profiles.isEmpty() ? "Player 1" : profiles.get(0).name();
+  }
+
+  private static List<PlayerProfile> loadProfilesQuietly(BilliardToolBoxApp app) {
+    try {
+      return app.playerService().listProfiles();
+    } catch (IOException ex) {
+      return List.of();
+    }
+  }
+}

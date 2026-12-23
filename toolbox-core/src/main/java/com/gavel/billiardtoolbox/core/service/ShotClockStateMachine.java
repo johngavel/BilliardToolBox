@@ -7,13 +7,16 @@ package com.gavel.billiardtoolbox.core.service;
 
 import com.gavel.billiardtoolbox.core.model.ShotClockAlertLevel;
 import com.gavel.billiardtoolbox.core.model.ShotClockConfig;
+import com.gavel.billiardtoolbox.core.model.ShotClockPersistedState;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Objects;
 
 /**
  * Deterministic pure-Java state machine managing shot countdowns, 60s APA timeouts, per-rack
- * extensions, and elapsed match timing using an injected {@link Clock}.
+ * extensions, elapsed match timing, and process-death snapshot recovery using an injected {@link
+ * Clock}.
  */
 public final class ShotClockStateMachine {
 
@@ -27,7 +30,8 @@ public final class ShotClockStateMachine {
       int activePlayer,
       int p1ExtensionsUsedThisRack,
       int p2ExtensionsUsedThisRack,
-      long matchElapsedMillis) {}
+      long matchElapsedMillis,
+      boolean matchTimerRunning) {}
 
   private final Clock clock;
   private ShotClockConfig config;
@@ -54,6 +58,9 @@ public final class ShotClockStateMachine {
     this.config = Objects.requireNonNull(config, "config");
     this.shotDurationSeconds = config.defaultShotSeconds();
     this.remainingMillis = (long) shotDurationSeconds * ToolboxConstants.MILLIS_PER_SECOND;
+    long now = clock.millis();
+    this.lastTickMillis = now;
+    this.matchLastTickMillis = now;
   }
 
   /**
@@ -71,7 +78,7 @@ public final class ShotClockStateMachine {
   }
 
   /**
-   * Selects a new base shot duration preset (`20/30/45/60` or custom) and resets idle shot clock.
+   * Selects a new base shot duration preset ({@code 20/30/45/60} or custom) and resets shot clock.
    *
    * @param seconds shot duration in seconds ({@code 10..180})
    */
@@ -132,8 +139,8 @@ public final class ShotClockStateMachine {
   }
 
   /**
-   * Grants a shot extension for the active player when permitted (`1/rack` by default or unlimited
-   * practice setting).
+   * Grants a shot extension for the active player when permitted ({@code 1/rack} by default or
+   * unlimited practice setting; disabled during timeout mode).
    *
    * @return true if the extension was applied
    */
@@ -156,8 +163,8 @@ public final class ShotClockStateMachine {
   }
 
   /**
-   * Advances turn to the other player and resets the shot clock when {@code autoResetOnTurnChange}
-   * is enabled.
+   * Advances turn to the other player and resets the shot clock to paused/ready when {@code
+   * autoResetOnTurnChange} is enabled.
    */
   public void onTurnAdvanced() {
     syncTimers();
@@ -181,7 +188,67 @@ public final class ShotClockStateMachine {
   public void resetMatchTimer() {
     this.matchElapsedMillis = 0;
     this.matchTimerRunning = false;
+    this.p1ExtensionsUsed = 0;
+    this.p2ExtensionsUsed = 0;
+    this.activePlayer = 1;
     resetShot();
+  }
+
+  /**
+   * Captures an atomic anchor-timestamped snapshot for persistence across process death.
+   *
+   * @return persisted timer state
+   */
+  public ShotClockPersistedState toPersistedState() {
+    syncTimers();
+    Instant now = clock.instant();
+    return new ShotClockPersistedState(
+        shotDurationSeconds,
+        remainingMillis,
+        running,
+        timeoutMode,
+        now,
+        activePlayer,
+        p1ExtensionsUsed,
+        p2ExtensionsUsed,
+        matchElapsedMillis,
+        matchTimerRunning,
+        now);
+  }
+
+  /**
+   * Restores timer state after process death by applying elapsed delta from UTC anchor timestamps.
+   *
+   * @param saved previously persisted timer state (null is a no-op)
+   */
+  public void restore(ShotClockPersistedState saved) {
+    if (saved == null) {
+      return;
+    }
+    long now = clock.millis();
+    this.shotDurationSeconds = saved.shotDurationSeconds();
+    this.timeoutMode = saved.timeoutMode();
+    this.activePlayer = saved.activePlayer();
+    this.p1ExtensionsUsed = saved.p1ExtensionsUsed();
+    this.p2ExtensionsUsed = saved.p2ExtensionsUsed();
+
+    long shotDelta = Math.max(0L, now - saved.shotAnchorInstant().toEpochMilli());
+    if (saved.running()) {
+      this.remainingMillis = Math.max(0L, saved.remainingMillisAtAnchor() - shotDelta);
+      this.running = this.remainingMillis > 0L;
+    } else {
+      this.remainingMillis = saved.remainingMillisAtAnchor();
+      this.running = false;
+    }
+    this.lastTickMillis = now;
+
+    long matchDelta = Math.max(0L, now - saved.matchAnchorInstant().toEpochMilli());
+    this.matchTimerRunning = saved.matchTimerRunning();
+    this.matchElapsedMillis =
+        saved.matchTimerRunning()
+            ? saved.matchElapsedMillisAtAnchor() + matchDelta
+            : saved.matchElapsedMillisAtAnchor();
+    this.matchLastTickMillis = now;
   }
 
   /**
@@ -202,7 +269,8 @@ public final class ShotClockStateMachine {
         activePlayer,
         p1ExtensionsUsed,
         p2ExtensionsUsed,
-        matchElapsedMillis);
+        matchElapsedMillis,
+        matchTimerRunning);
   }
 
   private void syncTimers() {

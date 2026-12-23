@@ -6,10 +6,13 @@
 package com.gavel.billiardtoolbox.core.service;
 
 import com.gavel.billiardtoolbox.core.model.Discipline;
+import com.gavel.billiardtoolbox.core.model.GhostMatchState;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.NineBallRackState;
 import com.gavel.billiardtoolbox.core.model.RackRecord;
 import com.gavel.billiardtoolbox.core.model.StepUpMilestone;
+import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
+import com.gavel.billiardtoolbox.core.model.TpaFoulCategory;
 import com.gavel.billiardtoolbox.core.model.TpaInningEntry;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.model.TpaPlayerSummary;
@@ -18,7 +21,7 @@ import java.util.Locale;
 
 /**
  * Formats plain-text match recaps for live or saved Match, Ghost, and TPA sessions including a
- * rack-by-rack current score breakdown.
+ * rack-by-rack current score breakdown and CSV summary columns.
  */
 public final class MatchSummaryFormatter {
 
@@ -82,7 +85,10 @@ public final class MatchSummaryFormatter {
         session.playerOneName(),
         session.playerTwoName(),
         session.soloMode());
-    appendTpaRackSummary(sb, session);
+    String rackCol = formatTpaRackColumn(session);
+    if (!rackCol.isEmpty()) {
+      sb.append("Rack Summary: ").append(rackCol).append('\n');
+    }
     if (!session.notes().isBlank()) {
       sb.append("Notes: ").append(session.notes()).append('\n');
     }
@@ -116,6 +122,18 @@ public final class MatchSummaryFormatter {
   }
 
   private static void appendMatchStats(StringBuilder sb, MatchRecord m) {
+    if (m.discipline() == Discipline.PLAY_THE_GHOST) {
+      GhostMatchState ghost = GhostMatchEngine.summarize(m);
+      sb.append(
+          String.format(
+              Locale.US,
+              "Run-Out: %.1f%% | B&R: %d | Snaps: %d | Break Scratches: %d%n",
+              ghost.runOutPercent(),
+              ghost.breakAndRuns(),
+              ghost.snapWins(),
+              ghost.breakScratches()));
+      return;
+    }
     if (m.lagWinnerPlayer() > 0) {
       String lagName = m.lagWinnerPlayer() == 1 ? m.playerOneName() : m.playerTwoName();
       sb.append("Lag Winner: ").append(lagName).append(" (Breaks 1st)\n");
@@ -163,7 +181,7 @@ public final class MatchSummaryFormatter {
   }
 
   private static void appendRackBreakdown(StringBuilder sb, MatchRecord m) {
-    if (m.rackHistory().isEmpty() && m.nineBallRackState() == null) {
+    if (m.rackHistory().isEmpty() && !hasLiveNineBallPoints(m)) {
       return;
     }
     sb.append("Rack-by-Rack Summary:\n");
@@ -188,26 +206,32 @@ public final class MatchSummaryFormatter {
           .append(rack.runningP2Score())
           .append('\n');
     }
-    appendInProgressNineBallRack(sb, m);
+    appendPartialNineBallRack(sb, m);
   }
 
-  private static void appendInProgressNineBallRack(StringBuilder sb, MatchRecord m) {
+  private static boolean hasLiveNineBallPoints(MatchRecord m) {
     NineBallRackState rack = m.nineBallRackState();
-    if (m.completed() || rack == null) {
+    return rack != null
+        && (rack.playerOnePoints() + rack.playerTwoPoints() + rack.deadPoints()) > 0;
+  }
+
+  private static void appendPartialNineBallRack(StringBuilder sb, MatchRecord m) {
+    if (!hasLiveNineBallPoints(m)) {
       return;
     }
-    int live = rack.playerOnePoints() + rack.playerTwoPoints() + rack.deadPoints();
-    if (live > 0) {
-      sb.append("  R")
-          .append(m.currentRackNumber())
-          .append(" (Active): P1 +")
-          .append(rack.playerOnePoints())
-          .append(", P2 +")
-          .append(rack.playerTwoPoints())
-          .append(", Dead ")
-          .append(rack.deadPoints())
-          .append('\n');
-    }
+    NineBallRackState rack = m.nineBallRackState();
+    String phase = m.completed() ? "Final" : "Active";
+    sb.append("  R")
+        .append(m.currentRackNumber())
+        .append(" (")
+        .append(phase)
+        .append("): P1 +")
+        .append(rack.playerOnePoints())
+        .append(", P2 +")
+        .append(rack.playerTwoPoints())
+        .append(", Dead ")
+        .append(rack.deadPoints())
+        .append('\n');
   }
 
   private static void appendTpaLine(
@@ -240,40 +264,22 @@ public final class MatchSummaryFormatter {
     sb.append('\n');
   }
 
-  private static void appendTpaRackSummary(StringBuilder sb, TpaMatchRecord session) {
-    if (session.innings().isEmpty()) {
-      return;
-    }
-    sb.append("Rack Summary: ");
-    int maxRack = session.currentRackNumber();
-    for (int r = 1; r <= maxRack; r++) {
-      int rack = r;
-      int p1Balls = sumBalls(session.innings(), rack, 1);
-      int p2Balls = sumBalls(session.innings(), rack, 2);
-      if (p1Balls == 0 && p2Balls == 0 && r == maxRack) {
-        continue;
-      }
-      sb.append('R').append(r).append('(').append(p1Balls);
-      if (!session.soloMode()) {
-        sb.append('-').append(p2Balls);
-      }
-      sb.append(") ");
-    }
-    sb.append('\n');
-  }
-
-  private static int sumBalls(List<TpaInningEntry> innings, int rack, int player) {
+  private static int sumCreditedBalls(List<TpaInningEntry> innings, int rack, int player) {
     int total = 0;
     for (TpaInningEntry e : innings) {
       if (e.rackNumber() == rack && e.player() == player) {
-        total += e.totalBallsPocketed();
+        boolean breakScratch =
+            e.endCategory() == TpaEndCategory.NONE
+                && e.runBallsCredited() == 0
+                && e.foulCategory() == TpaFoulCategory.POCKET_FOUL;
+        total += breakScratch ? e.runBallsCredited() : e.totalBallsPocketed();
       }
     }
     return total;
   }
 
   /**
-   * Formats a compact rack-summary column string for CSV exports.
+   * Formats a compact rack-summary column string for Match CSV exports.
    *
    * @param racks rack records
    * @return semicolon-delimited rack summary
@@ -298,5 +304,78 @@ public final class MatchSummaryFormatter {
               r.runningP2Score()));
     }
     return sb.toString();
+  }
+
+  /**
+   * Formats a compact SL step-up milestone column for Match CSV exports.
+   *
+   * @param milestones recorded step-up checkpoints
+   * @return semicolon-delimited step-up milestone summary
+   */
+  public static String formatMilestonesColumn(List<StepUpMilestone> milestones) {
+    if (milestones == null || milestones.isEmpty()) {
+      return "";
+    }
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < milestones.size(); i++) {
+      StepUpMilestone m = milestones.get(i);
+      if (i > 0) {
+        sb.append("; ");
+      }
+      sb.append(
+          String.format(
+              Locale.US,
+              "P%d:SL%d->%d(%d-%d@Inn%d)",
+              m.winnerPlayer(),
+              m.fromSl(),
+              m.toSl(),
+              m.p1ScoreAtStepUp(),
+              m.p2ScoreAtStepUp(),
+              m.inningCount()));
+    }
+    return sb.toString();
+  }
+
+  /**
+   * Formats a compact per-rack credited-balls summary column for TPA CSV exports and recaps.
+   *
+   * @param session TPA match record
+   * @return semicolon-delimited rack summary
+   */
+  public static String formatTpaRackColumn(TpaMatchRecord session) {
+    if (session == null || session.innings().isEmpty()) {
+      return "";
+    }
+    int maxRack = maxRackNumber(session);
+    StringBuilder sb = new StringBuilder();
+    for (int r = 1; r <= maxRack; r++) {
+      appendTpaRackEntry(sb, session, r, maxRack);
+    }
+    return sb.toString();
+  }
+
+  private static int maxRackNumber(TpaMatchRecord session) {
+    int maxRack = session.currentRackNumber();
+    for (TpaInningEntry e : session.innings()) {
+      maxRack = Math.max(maxRack, e.rackNumber());
+    }
+    return maxRack;
+  }
+
+  private static void appendTpaRackEntry(
+      StringBuilder sb, TpaMatchRecord session, int rack, int maxRack) {
+    int p1Balls = sumCreditedBalls(session.innings(), rack, 1);
+    int p2Balls = sumCreditedBalls(session.innings(), rack, 2);
+    if (p1Balls == 0 && p2Balls == 0 && rack == maxRack) {
+      return;
+    }
+    if (sb.length() > 0) {
+      sb.append("; ");
+    }
+    sb.append('R').append(rack).append('(').append(p1Balls);
+    if (!session.soloMode()) {
+      sb.append('-').append(p2Balls);
+    }
+    sb.append(')');
   }
 }

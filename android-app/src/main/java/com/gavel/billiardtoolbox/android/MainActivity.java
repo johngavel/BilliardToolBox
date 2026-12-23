@@ -16,10 +16,11 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.android.ui.AboutAndLogsDialog;
 import com.gavel.billiardtoolbox.android.ui.DrillsTabView;
 import com.gavel.billiardtoolbox.android.ui.RulesTabView;
 import com.gavel.billiardtoolbox.android.ui.ScorekeeperTabView;
-import com.gavel.billiardtoolbox.android.ui.SettingsAndAboutDialogs;
+import com.gavel.billiardtoolbox.android.ui.SettingsDialog;
 import com.gavel.billiardtoolbox.android.ui.ShotClockTabView;
 import com.gavel.billiardtoolbox.android.ui.TpaTabView;
 import com.gavel.billiardtoolbox.android.ui.UiSupport;
@@ -38,6 +39,13 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends AppCompatActivity {
 
   private static final String STATE_TAB_INDEX = "tab_index";
+  private static final String STATE_EXPORT_PAYLOAD = "export_payload";
+  private static final int TAB_SCOREKEEPER = 0;
+  private static final int TAB_SHOT_CLOCK = 1;
+  private static final int TAB_TPA = 2;
+  private static final int TAB_DRILLS = 3;
+  private static final int TAB_RULES = 4;
+  private static final int IO_BUFFER_SIZE = 8192;
   private static final int[] NAV_IDS = {
     R.id.nav_scorekeeper, R.id.nav_shot_clock, R.id.nav_tpa, R.id.nav_drills, R.id.nav_rules
   };
@@ -51,8 +59,7 @@ public class MainActivity extends AppCompatActivity {
   private DrillsTabView drillsTab;
   private RulesTabView rulesTab;
 
-  private int currentTabIndex = 0;
-  private String pendingExportPayload = "";
+  private int currentTabIndex = TAB_SCOREKEEPER;
   private ActivityResultLauncher<String> exportLauncher;
   private ActivityResultLauncher<String[]> restoreLauncher;
 
@@ -61,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
     app = BilliardToolBoxApp.from(this);
+    restorePendingExportState(savedInstanceState);
 
     MaterialToolbar toolbar = findViewById(R.id.toolbar);
     setSupportActionBar(toolbar);
@@ -71,17 +79,30 @@ public class MainActivity extends AppCompatActivity {
     initTabViews();
     applyKeepScreenOn();
 
-    int initialIndex =
-        savedInstanceState != null && savedInstanceState.containsKey(STATE_TAB_INDEX)
-            ? savedInstanceState.getInt(STATE_TAB_INDEX, 0)
-            : resolveStartupTabIndex(app.settings().defaultStartupTab());
-
+    int initialIndex = resolveInitialTabIndex(savedInstanceState);
     bottomNav.setOnItemSelectedListener(
         item -> {
           selectTabByMenuId(item.getItemId());
           return true;
         });
-    bottomNav.setSelectedItemId(NAV_IDS[Math.max(0, Math.min(4, initialIndex))]);
+    bottomNav.setSelectedItemId(
+        NAV_IDS[Math.max(TAB_SCOREKEEPER, Math.min(TAB_RULES, initialIndex))]);
+  }
+
+  private void restorePendingExportState(Bundle savedInstanceState) {
+    if (savedInstanceState != null && savedInstanceState.containsKey(STATE_EXPORT_PAYLOAD)) {
+      String staged = savedInstanceState.getString(STATE_EXPORT_PAYLOAD, "");
+      if (!staged.isEmpty() && app.pendingExportPayload().isEmpty()) {
+        app.setPendingExportPayload(staged);
+      }
+    }
+  }
+
+  private int resolveInitialTabIndex(Bundle savedInstanceState) {
+    if (savedInstanceState != null && savedInstanceState.containsKey(STATE_TAB_INDEX)) {
+      return savedInstanceState.getInt(STATE_TAB_INDEX, TAB_SCOREKEEPER);
+    }
+    return resolveStartupTabIndex(app.settings().defaultStartupTab());
   }
 
   private void registerSafLaunchers() {
@@ -106,9 +127,9 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onStart() {
     super.onStart();
-    if (currentTabIndex == 0 && scorekeeperTab != null) {
+    if (currentTabIndex == TAB_SCOREKEEPER && scorekeeperTab != null) {
       scorekeeperTab.onAttached();
-    } else if (currentTabIndex == 1 && shotClockTab != null) {
+    } else if (currentTabIndex == TAB_SHOT_CLOCK && shotClockTab != null) {
       shotClockTab.onAttached();
     }
   }
@@ -128,6 +149,7 @@ public class MainActivity extends AppCompatActivity {
   protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putInt(STATE_TAB_INDEX, currentTabIndex);
+    outState.putString(STATE_EXPORT_PAYLOAD, app.pendingExportPayload());
   }
 
   @Override
@@ -141,14 +163,14 @@ public class MainActivity extends AppCompatActivity {
     MenuItem undo = menu.findItem(R.id.menu_undo);
     if (undo != null) {
       boolean enabled =
-          (currentTabIndex == 0 && scorekeeperTab.canUndo())
-              || (currentTabIndex == 2 && tpaTab.canUndo());
+          (currentTabIndex == TAB_SCOREKEEPER && scorekeeperTab.canUndo())
+              || (currentTabIndex == TAB_TPA && tpaTab.canUndo());
       undo.setEnabled(enabled);
-      undo.setVisible(currentTabIndex == 0 || currentTabIndex == 2);
+      undo.setVisible(currentTabIndex == TAB_SCOREKEEPER || currentTabIndex == TAB_TPA);
     }
     MenuItem share = menu.findItem(R.id.menu_share);
     if (share != null) {
-      share.setVisible(currentTabIndex == 0 || currentTabIndex == 2);
+      share.setVisible(currentTabIndex == TAB_SCOREKEEPER || currentTabIndex == TAB_TPA);
     }
     return super.onPrepareOptionsMenu(menu);
   }
@@ -157,23 +179,15 @@ public class MainActivity extends AppCompatActivity {
   public boolean onOptionsItemSelected(MenuItem item) {
     int id = item.getItemId();
     if (id == R.id.menu_undo) {
-      if (currentTabIndex == 0) {
-        scorekeeperTab.performUndo();
-      } else if (currentTabIndex == 2) {
-        tpaTab.performUndo();
-      }
+      handleToolbarUndo();
       return true;
     }
     if (id == R.id.menu_share) {
-      if (currentTabIndex == 2) {
-        tpaTab.shareActiveSummary();
-      } else {
-        scorekeeperTab.shareActiveSummary();
-      }
+      handleToolbarShare();
       return true;
     }
     if (id == R.id.menu_settings) {
-      SettingsAndAboutDialogs.showSettingsDialog(
+      SettingsDialog.show(
           this,
           app,
           this::launchExport,
@@ -184,69 +198,93 @@ public class MainActivity extends AppCompatActivity {
       return true;
     }
     if (id == R.id.menu_about) {
-      SettingsAndAboutDialogs.showAboutDialog(this, app);
+      AboutAndLogsDialog.show(this, app);
       return true;
     }
     return super.onOptionsItemSelected(item);
   }
 
-  private void selectTabByMenuId(int menuId) {
-    int index = 0;
-    for (int i = 0; i < NAV_IDS.length; i++) {
-      if (NAV_IDS[i] == menuId) {
-        index = i;
-        break;
-      }
+  private void handleToolbarUndo() {
+    if (currentTabIndex == TAB_SCOREKEEPER) {
+      scorekeeperTab.performUndo();
+    } else if (currentTabIndex == TAB_TPA) {
+      tpaTab.performUndo();
     }
+  }
+
+  private void handleToolbarShare() {
+    if (currentTabIndex == TAB_TPA) {
+      tpaTab.shareActiveSummary();
+    } else {
+      scorekeeperTab.shareActiveSummary();
+    }
+  }
+
+  private void selectTabByMenuId(int menuId) {
+    int index = findNavIndex(menuId);
     currentTabIndex = index;
     app.recordLastTabIndex(index);
+    syncTimerListeners(index);
+    mountTabView(index);
+    invalidateOptionsMenu();
+  }
 
-    if (index == 0) {
+  private int findNavIndex(int menuId) {
+    for (int i = 0; i < NAV_IDS.length; i++) {
+      if (NAV_IDS[i] == menuId) {
+        return i;
+      }
+    }
+    return TAB_SCOREKEEPER;
+  }
+
+  private void syncTimerListeners(int index) {
+    if (index == TAB_SCOREKEEPER) {
       scorekeeperTab.onAttached();
       shotClockTab.onDetached();
-    } else if (index == 1) {
+    } else if (index == TAB_SHOT_CLOCK) {
       scorekeeperTab.onDetached();
       shotClockTab.onAttached();
     } else {
       scorekeeperTab.onDetached();
       shotClockTab.onDetached();
     }
+  }
 
+  private void mountTabView(int index) {
     tabContainer.removeAllViews();
     switch (index) {
-      case 0 -> {
-        scorekeeperTab.render();
-        tabContainer.addView(scorekeeperTab.view());
-      }
-      case 1 -> {
+      case TAB_SHOT_CLOCK -> {
         shotClockTab.renderSnapshot(app.timerController().snapshot());
         tabContainer.addView(shotClockTab.view());
       }
-      case 2 -> {
+      case TAB_TPA -> {
         tpaTab.render();
         tabContainer.addView(tpaTab.view());
       }
-      case 3 -> {
+      case TAB_DRILLS -> {
         drillsTab.render();
         tabContainer.addView(drillsTab.view());
       }
-      case 4 -> {
+      case TAB_RULES -> {
         rulesTab.renderResults();
         tabContainer.addView(rulesTab.view());
       }
-      default -> tabContainer.addView(scorekeeperTab.view());
+      default -> {
+        scorekeeperTab.render();
+        tabContainer.addView(scorekeeperTab.view());
+      }
     }
-    invalidateOptionsMenu();
   }
 
   private int resolveStartupTabIndex(StartupTab pref) {
     return switch (pref) {
       case REMEMBER_LAST -> app.settings().lastActiveTabIndex();
-      case SCOREKEEPER -> 0;
-      case SHOT_CLOCK -> 1;
-      case TPA -> 2;
-      case DRILLS -> 3;
-      case RULES -> 4;
+      case SCOREKEEPER -> TAB_SCOREKEEPER;
+      case SHOT_CLOCK -> TAB_SHOT_CLOCK;
+      case TPA -> TAB_TPA;
+      case DRILLS -> TAB_DRILLS;
+      case RULES -> TAB_RULES;
     };
   }
 
@@ -269,7 +307,7 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void launchExport(String suggestedFileName, String payload) {
-    this.pendingExportPayload = payload == null ? "" : payload;
+    app.setPendingExportPayload(payload);
     exportLauncher.launch(suggestedFileName);
   }
 
@@ -279,7 +317,8 @@ public class MainActivity extends AppCompatActivity {
     }
     try (OutputStream out = getContentResolver().openOutputStream(uri)) {
       if (out != null) {
-        out.write(pendingExportPayload.getBytes(StandardCharsets.UTF_8));
+        out.write(app.pendingExportPayload().getBytes(StandardCharsets.UTF_8));
+        app.setPendingExportPayload("");
         UiSupport.showToast(this, "Export saved");
       }
     } catch (Exception ex) {
@@ -291,23 +330,10 @@ public class MainActivity extends AppCompatActivity {
     if (uri == null) {
       return;
     }
-    final String json;
-    try (InputStream in = getContentResolver().openInputStream(uri)) {
-      if (in == null) {
-        return;
-      }
-      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-      byte[] chunk = new byte[8192];
-      int bytesRead;
-      while ((bytesRead = in.read(chunk)) != -1) {
-        buffer.write(chunk, 0, bytesRead);
-      }
-      json = new String(buffer.toByteArray(), StandardCharsets.UTF_8);
-    } catch (Exception ex) {
-      UiSupport.showError(this, "Unable to Read Backup File", ex);
+    String json = readUriText(uri);
+    if (json == null) {
       return;
     }
-
     new MaterialAlertDialogBuilder(this)
         .setTitle("Restore Backup Mode")
         .setMessage("Choose Merge by ID (keep newer records cleanly) or Replace All local history.")
@@ -316,6 +342,24 @@ public class MainActivity extends AppCompatActivity {
         .setNeutralButton("Replace All", (d, w) -> executeRestore(json, BackupRestoreMode.REPLACE))
         .setNegativeButton("Cancel", null)
         .show();
+  }
+
+  private String readUriText(Uri uri) {
+    try (InputStream in = getContentResolver().openInputStream(uri)) {
+      if (in == null) {
+        return null;
+      }
+      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+      byte[] chunk = new byte[IO_BUFFER_SIZE];
+      int bytesRead;
+      while ((bytesRead = in.read(chunk)) != -1) {
+        buffer.write(chunk, 0, bytesRead);
+      }
+      return new String(buffer.toByteArray(), StandardCharsets.UTF_8);
+    } catch (Exception ex) {
+      UiSupport.showError(this, "Unable to Read Backup File", ex);
+      return null;
+    }
   }
 
   private void executeRestore(String json, BackupRestoreMode mode) {

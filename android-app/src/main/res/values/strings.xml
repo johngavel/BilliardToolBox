@@ -14,14 +14,10 @@
   <string name="break_instant_win">8-on-Break / 9-on-Snap Win</string>
   <string name="setup_include_tpa">Include Accu-Stats TPA Tracking</string>
   <string name="compact_shot_format">%1$s: %2$s%3$s</string>
-  <string name="tpa_break_and_run">Break &amp; Run</string>
-  <string name="tpa_preplanned_safety">Pre-planned Safety</string>
   <string name="tpa_preplanned_safety_x">Pre-planned Safety (x)</string>
   <string name="tpa_solo_safety_ok">Solo Safety Successful</string>
-  <string name="tpa_easier_spot">Easier than Spot Shot</string>
   <string name="tpa_easier_spot_n">Easier than Spot Shot (n)</string>
   <string name="tpa_push_out_p">Push Out (p)</string>
-  <string name="tpa_miscue_e">Miscue (e)</string>
   <string name="tpa_miscue_q">Miscue (q)</string>
   <string name="tpa_kick_first">Kick-In First Ball</string>
   <string name="tpa_kick_mid">Kick-In Mid-Run</string>
@@ -35,4 +31,6 @@
   <string name="clock_elapsed_format">Match Elapsed: %1$s</string>
   <string name="clock_ext_format">Extensions (%1$s) - P1: %2$d | P2: %3$d</string>
   <string name="date_button_format">Date: %1$s</string>
+  <string name="date_from_format">From: %1$s</string>
+  <string name="date_to_format">To: %1$s</string>
 </resources>

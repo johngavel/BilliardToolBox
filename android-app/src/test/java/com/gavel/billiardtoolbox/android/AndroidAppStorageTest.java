@@ -6,6 +6,7 @@
 package com.gavel.billiardtoolbox.android;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -14,7 +15,9 @@ import com.gavel.billiardtoolbox.android.app.DiagnosticLogManager;
 import com.gavel.billiardtoolbox.android.service.TimerController;
 import com.gavel.billiardtoolbox.core.model.ShotClockAlertLevel;
 import com.gavel.billiardtoolbox.core.model.ShotClockConfig;
+import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -57,5 +60,26 @@ public class AndroidAppStorageTest {
     controller.startCoachingTimeout();
     assertTrue(controller.snapshot().timeoutMode());
     assertEquals(60, controller.snapshot().remainingSeconds());
+    assertFalse(controller.grantExtension());
+  }
+
+  @Test
+  public void timerControllerPersistsAcrossRecreationAndResetsMatchTimer() throws Exception {
+    Context ctx = RuntimeEnvironment.getApplication();
+    Path tempDir = Files.createTempDirectory("btb-timer-test");
+    LocalRepository repo = new LocalRepository(tempDir);
+    DiagnosticLogManager logger = new DiagnosticLogManager(tempDir.resolve("test.log"));
+    Clock t0 = Clock.fixed(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC);
+    Clock t1 = Clock.fixed(Instant.parse("2026-12-22T12:00:15Z"), ZoneOffset.UTC);
+
+    TimerController first = new TimerController(ctx, t0, ShotClockConfig.defaults(), repo, logger);
+    first.start();
+    TimerController second = new TimerController(ctx, t1, ShotClockConfig.defaults(), repo, logger);
+    assertEquals(15, second.snapshot().remainingSeconds());
+    assertEquals(15_000L, second.snapshot().matchElapsedMillis());
+
+    second.resetMatchTimer();
+    assertEquals(0L, second.snapshot().matchElapsedMillis());
+    assertFalse(second.snapshot().matchTimerRunning());
   }
 }

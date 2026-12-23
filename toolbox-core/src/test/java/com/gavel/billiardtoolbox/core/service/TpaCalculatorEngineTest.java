@@ -6,6 +6,7 @@
 package com.gavel.billiardtoolbox.core.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
@@ -78,6 +79,66 @@ class TpaCalculatorEngineTest {
     assertEquals(7, sum.ballsPocketed());
     assertEquals(0, sum.errorCounts().totalErrors());
     assertEquals("1.000", sum.formattedTpa());
+  }
+
+  @Test
+  void standalone2P_advancesInningOnRackWin_honorsP2Starter_andLocksAtRaceTarget()
+      throws IOException {
+    Clock clock = Clock.fixed(Instant.parse("2026-12-22T15:00:00Z"), ZoneOffset.UTC);
+    TpaSessionService svc =
+        new TpaSessionService(new LocalRepository(tempDir.resolve("2p")), clock);
+    assertThrows(
+        IllegalArgumentException.class, () -> svc.startSession(twoPlayerSetup("dup", "dup", 1)));
+
+    svc.startSession(twoPlayerSetup(null, null, 2));
+    assertEquals(2, svc.getActiveSession().activePlayer());
+    svc.recordTurn(TpaTurnRequest.basic(2, 0, 1, false, TpaEndCategory.MISS));
+    assertEquals(1, svc.getActiveSession().currentInningNumber());
+    svc.recordTurn(TpaTurnRequest.basic(1, 0, 0, false, TpaEndCategory.MISS));
+    assertEquals(2, svc.getActiveSession().currentInningNumber());
+    svc.recordTurn(TpaTurnRequest.basic(2, 0, 3, true, TpaEndCategory.WON_RACK));
+    assertEquals(3, svc.getActiveSession().currentInningNumber());
+    assertEquals(2, svc.getActiveSession().currentRackNumber());
+
+    TpaMatchRecord done =
+        svc.recordTurn(TpaTurnRequest.basic(2, 1, 8, true, TpaEndCategory.WON_RACK));
+    assertTrue(done.completed());
+    assertThrows(
+        IllegalStateException.class,
+        () -> svc.recordTurn(TpaTurnRequest.basic(2, 0, 0, false, TpaEndCategory.MISS)));
+  }
+
+  @Test
+  void combinedEndAndFoulFrames_computeAllFiveAccuStatsErrorCategories() {
+    List<TpaInningEntry> frames =
+        List.of(
+            decodeFrame("1,1,1,2,0,0,N,P,-"),
+            decodeFrame("1,2,1,0,1,0,M,P,-"),
+            decodeFrame("2,1,1,0,0,0,K,N,-"),
+            decodeFrame("2,2,1,0,2,1,W,_,-"));
+    List<TpaPlayerSummary> eval = TpaCalculatorEngine.evaluate(frames, "P1", "P2");
+    assertEquals(0, eval.get(0).ballsPocketed());
+    assertEquals(1, eval.get(0).errorCounts().breakErrors());
+    assertEquals(1, eval.get(0).errorCounts().kickErrors());
+    assertEquals(3, eval.get(1).ballsPocketed());
+    assertEquals(1, eval.get(1).errorCounts().missErrors());
+    assertEquals(2, eval.get(1).errorCounts().positionErrors());
+  }
+
+  private static TpaSessionService.TpaSetupRequest twoPlayerSetup(
+      String p1Id, String p2Id, int starter) {
+    return new TpaSessionService.TpaSetupRequest(
+        false,
+        "9-Ball",
+        null,
+        p1Id,
+        p2Id,
+        "Alice",
+        "Bob",
+        starter,
+        2,
+        LocalDate.of(2026, 12, 22),
+        "");
   }
 
   private static void recordSoloSafetyTurns(TpaSessionService service) throws IOException {

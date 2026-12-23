@@ -90,7 +90,7 @@ public final class GeometryCalculatorService {
    */
   public static CutAngleResult calculateCutAngleGuide(double cutAngleDegrees) {
     double angle = clamp(cutAngleDegrees, MIN_VALUE, RIGHT_ANGLE);
-    double hitFraction = Math.cos(Math.toRadians(angle)) * PERCENT_SCALE;
+    double hitFraction = (1.0 - Math.sin(Math.toRadians(angle))) * PERCENT_SCALE;
     double naturalSeparation = angle < NATURAL_ROLL_ANGLE ? angle : NATURAL_ROLL_ANGLE;
     return new CutAngleResult(angle, hitFraction, RIGHT_ANGLE, naturalSeparation);
   }

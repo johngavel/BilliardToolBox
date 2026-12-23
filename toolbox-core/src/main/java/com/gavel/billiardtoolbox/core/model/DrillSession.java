@@ -35,6 +35,9 @@ public record DrillSession(
       throw new IllegalArgumentException("successCount cannot exceed attemptCount");
     }
     highRun = ValidationUtils.requireNonNegative(highRun, "highRun");
+    if (highRun > successCount) {
+      throw new IllegalArgumentException("highRun cannot exceed successCount");
+    }
     notes = ValidationUtils.normalizeNotes(notes);
     sessionDate = Objects.requireNonNull(sessionDate, "sessionDate");
     completedAt = Objects.requireNonNull(completedAt, "completedAt");

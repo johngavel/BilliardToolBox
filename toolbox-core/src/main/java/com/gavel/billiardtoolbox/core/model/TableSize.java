@@ -25,4 +25,9 @@ public enum TableSize {
   public String label() {
     return label;
   }
+
+  @Override
+  public String toString() {
+    return label;
+  }
 }

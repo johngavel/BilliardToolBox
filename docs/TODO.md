@@ -21,7 +21,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [x] Implement domain models (`Discipline`, `TableSize`, `PlayerProfile`, `ApaRaceCharts`, `MatchRecord`, `RackRecord`, `StepUpMilestone`, `NineBallRackState`, `GhostMatchState`, `BreakLogEntry`, `TpaMatchRecord`, `TpaInningEntry`, `TpaErrorCounts`, `ShotClockConfig`, `Drill`, `DrillSession`, `RuleEntry`, `AppSettings`).
 - [x] Implement `JsonStore` (atomic `*.tmp` + `.bak`), `LocalRepository`, and `SeedData` (default drills + embedded offline APA/TPA rulebook).
 - [x] Implement services (`MatchScoringService`, `ApaEightBallEngine`, `ApaNineBallEngine`, `GhostMatchEngine`, `TpaCalculatorEngine`, `PracticeAnalyticsService`, `GeometryCalculatorService`, `BreakLogService`, `BackupRestoreService`, `MatchSummaryFormatter`, `ShotClockStateMachine`, `DrillStatsService`, `StatsExporter`, `RulesCatalog`) with Javadoc and `Clock` injection.
-- [x] Add full JUnit 5 unit test suite (including `AS-inst.pdf` sample TPA match `.776` / `.563`, Ghost, Break, Diamond math, Backup/Restore Replace & Merge, `@TempDir`, fixed `Clock`) and ArchUnit verification.
+- [x] Add full JUnit 6 unit test suite (including `AS-inst.pdf` sample TPA match `.776` / `.563`, Ghost, Break, Diamond math, Backup/Restore Replace & Merge, `@TempDir`, fixed `Clock`) and ArchUnit verification.
 
 ## Phase 3 — `android-app` (Java 21 + Android Views)
 - [x] Configure Material 3 DayNight Light/Dark theme (`#4682B4` `SteelBlue` `@color/accent`), adaptive **8-Ball + 9-Ball pair** launcher icons, and billiard-ball vector drawables (`8`-ball, `9`-ball, `1–9` rack balls, and tab icons).
@@ -33,7 +33,7 @@ Local task list and backlog for the **Billiard ToolBox** Android project.
 - [x] Build **Settings** (incl. **Saved Player Profiles**, default Table Size, & **Full Local Backup & Restore** via SAF) and **Help / About** (MIT license, version+build, rotating `logs/billiardtoolbox.log` viewer) + Robolectric SDK 34 test suite.
 
 ## Phase 4 — Release & Polish
-- [x] Publish signed prerelease test tags (`v0.1.0`–`v0.1.3`) via `.github/workflows/release.yml` with GitHub Actions signing secrets configured.
+- [x] Publish signed prerelease test tags (`v0.1.0`–`v0.1.5`) via `.github/workflows/release.yml` with GitHub Actions signing secrets configured.
 - [ ] Execute [TEST_PLAN.md](TEST_PLAN.md) on a physical Android device.
 - [ ] Cut `v1.0.0` release tag via `.github/workflows/release.yml` (signed `billiardtoolbox-android.apk`).
 - [ ] *(Optional Public Release)* Publish `.aab` to Google Play Store per [PLAY_STORE_RELEASE.md](PLAY_STORE_RELEASE.md).

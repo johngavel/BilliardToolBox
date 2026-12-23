@@ -1,0 +1,295 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.gavel.billiardtoolbox.android.ui;
+
+import android.content.Context;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.core.model.Discipline;
+import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.TableSize;
+import com.gavel.billiardtoolbox.core.service.MatchScoringService;
+import com.gavel.billiardtoolbox.core.service.MatchSummaryFormatter;
+import com.gavel.billiardtoolbox.core.service.StatsExporter;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+
+/** Match History dialog with discipline/table/player/date filters, summary stats, and exports. */
+public final class MatchHistoryDialog {
+
+  private record FilterBar(
+      Spinner discFilter, Spinner sizeFilter, EditText playerSearch, LocalDate[] dateRange) {}
+
+  private MatchHistoryDialog() {}
+
+  public static void show(
+      Context context,
+      BilliardToolBoxApp app,
+      BiConsumer<String, String> exportHandler,
+      Runnable onUpdated) {
+    ScrollView scroll = new ScrollView(context);
+    LinearLayout root = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    root.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(root);
+
+    LinearLayout listContainer = UiSupport.makeColumn(context);
+    Runnable[] refreshRef = new Runnable[1];
+    FilterBar filters = buildFilters(context, app, root, () -> refreshRef[0].run());
+    Runnable refreshAll =
+        () -> {
+          refreshRef[0].run();
+          if (onUpdated != null) {
+            onUpdated.run();
+          }
+        };
+    refreshRef[0] = () -> populateMatches(context, app, filters, listContainer, refreshAll);
+
+    root.addView(buildActionRow(context, app, exportHandler, () -> refreshRef[0].run()));
+    root.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+    root.addView(listContainer);
+    refreshRef[0].run();
+
+    new MaterialAlertDialogBuilder(context)
+        .setTitle("Match History")
+        .setView(scroll)
+        .setPositiveButton("Close", null)
+        .show();
+  }
+
+  private static FilterBar buildFilters(
+      Context context, BilliardToolBoxApp app, LinearLayout root, Runnable onApply) {
+    List<String> discChoices = new ArrayList<>();
+    discChoices.add("All Disciplines");
+    for (Discipline d : Discipline.values()) {
+      discChoices.add(d.label());
+    }
+    Spinner discFilter = UiSupport.makeSpinner(context, discChoices);
+
+    List<String> sizeChoices = new ArrayList<>();
+    sizeChoices.add("All Tables");
+    for (TableSize t : TableSize.values()) {
+      sizeChoices.add(t.label());
+    }
+    Spinner sizeFilter = UiSupport.makeSpinner(context, sizeChoices);
+    EditText playerSearch = UiSupport.makeInput(context, "Filter player name", "");
+    root.addView(discFilter);
+    root.addView(sizeFilter);
+    root.addView(playerSearch);
+    LocalDate[] dateRange = DateFilterBar.attach(context, app.clock(), root, false, onApply);
+    return new FilterBar(discFilter, sizeFilter, playerSearch, dateRange);
+  }
+
+  private static LinearLayout buildActionRow(
+      Context context,
+      BilliardToolBoxApp app,
+      BiConsumer<String, String> exportHandler,
+      Runnable onApply) {
+    LinearLayout row = UiSupport.makeRow(context);
+    row.addView(
+        UiSupport.makeSmallButton(context, "Apply Filter", v -> onApply.run()),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    row.addView(
+        UiSupport.makeSmallButton(
+            context, "Export CSV", v -> exportMatches(context, app, exportHandler, true)),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    row.addView(
+        UiSupport.makeSmallButton(
+            context, "Export JSON", v -> exportMatches(context, app, exportHandler, false)),
+        UiSupport.weightedParams(context, 0));
+    return row;
+  }
+
+  private static void exportMatches(
+      Context context,
+      BilliardToolBoxApp app,
+      BiConsumer<String, String> exportHandler,
+      boolean csv) {
+    try {
+      List<MatchRecord> all = app.matchService().listMatches(null);
+      if (csv) {
+        exportHandler.accept("billiardtoolbox-matches.csv", StatsExporter.exportMatchesCsv(all));
+      } else {
+        exportHandler.accept("billiardtoolbox-matches.json", StatsExporter.exportJson(all));
+      }
+    } catch (Exception ex) {
+      UiSupport.showError(context, "Export Failed", ex);
+    }
+  }
+
+  private static void populateMatches(
+      Context context,
+      BilliardToolBoxApp app,
+      FilterBar f,
+      LinearLayout listContainer,
+      Runnable refreshAll) {
+    listContainer.removeAllViews();
+    Discipline dFilter =
+        f.discFilter().getSelectedItemPosition() == 0
+            ? null
+            : Discipline.values()[f.discFilter().getSelectedItemPosition() - 1];
+    TableSize tFilter =
+        f.sizeFilter().getSelectedItemPosition() == 0
+            ? null
+            : TableSize.values()[f.sizeFilter().getSelectedItemPosition() - 1];
+    try {
+      List<MatchRecord> matches =
+          app.matchService()
+              .listMatches(
+                  new MatchScoringService.MatchFilter(
+                      dFilter,
+                      tFilter,
+                      f.playerSearch().getText().toString(),
+                      f.dateRange()[0],
+                      f.dateRange()[1]));
+      appendSummaryHeader(context, matches, listContainer);
+      if (matches.isEmpty()) {
+        listContainer.addView(
+            UiSupport.makeMutedText(context, "No saved practice matches match these filters."));
+        return;
+      }
+      for (MatchRecord m : matches) {
+        listContainer.addView(buildMatchCard(context, app, m, refreshAll));
+      }
+    } catch (Exception ex) {
+      UiSupport.showError(context, "Load History Error", ex);
+    }
+  }
+
+  private static void appendSummaryHeader(
+      Context context, List<MatchRecord> matches, LinearLayout listContainer) {
+    int completed = 0;
+    int totalInnings = 0;
+    for (MatchRecord m : matches) {
+      if (m.completed() && !m.endedEarly()) {
+        completed++;
+      }
+      totalInnings += m.inningCount();
+    }
+    double avgInn = matches.isEmpty() ? 0.0 : (double) totalInnings / matches.size();
+    listContainer.addView(
+        UiSupport.makePill(
+            context,
+            String.format(
+                Locale.US,
+                "Matches: %d | Completed: %d | Avg Innings: %.1f",
+                matches.size(),
+                completed,
+                avgInn),
+            true));
+    listContainer.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+  }
+
+  private static LinearLayout buildMatchCard(
+      Context context, BilliardToolBoxApp app, MatchRecord m, Runnable refreshAll) {
+    LinearLayout rowCard = UiSupport.makeCard(context);
+    rowCard.addView(
+        UiSupport.makeBodyText(
+            context,
+            m.sessionDate()
+                + "  |  "
+                + m.discipline().label()
+                + " ("
+                + UiSupport.tableLabel(m.tableSize())
+                + ")"));
+    rowCard.addView(
+        UiSupport.makeMutedText(
+            context,
+            m.playerOneName()
+                + " "
+                + m.playerOneScore()
+                + "/"
+                + m.playerOneTarget()
+                + " vs "
+                + m.playerTwoName()
+                + " "
+                + m.playerTwoScore()
+                + "/"
+                + m.playerTwoTarget()
+                + "  |  "
+                + m.inningCount()
+                + " Inn"
+                + (m.endedEarly() ? " (Ended Early)" : "")));
+    rowCard.addView(buildMatchActions(context, app, m, refreshAll));
+    return rowCard;
+  }
+
+  private static LinearLayout buildMatchActions(
+      Context context, BilliardToolBoxApp app, MatchRecord m, Runnable refreshAll) {
+    LinearLayout actions = UiSupport.makeRow(context);
+    actions.addView(
+        UiSupport.makeSmallButton(
+            context,
+            "Details/Share",
+            v ->
+                UiSupport.showShareSummaryDialog(
+                    context, "Match Summary", MatchSummaryFormatter.formatMatchSummary(m))),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    actions.addView(
+        UiSupport.makeSmallButton(
+            context, "Edit Date", v -> editMatchMetadata(context, app, m, refreshAll)),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    actions.addView(
+        UiSupport.makeSmallButton(
+            context,
+            "Delete",
+            v ->
+                UiSupport.confirmDelete(
+                    context,
+                    "Delete Match?",
+                    "Delete match from " + m.sessionDate() + " (and any linked TPA entry)?",
+                    () -> deleteMatch(context, app, m.id(), refreshAll))),
+        UiSupport.weightedParams(context, 0));
+    return actions;
+  }
+
+  private static void deleteMatch(
+      Context context, BilliardToolBoxApp app, String id, Runnable refreshAll) {
+    try {
+      app.matchService().deleteMatch(id);
+      refreshAll.run();
+      UiSupport.showToast(context, "Deleted match");
+    } catch (Exception ex) {
+      UiSupport.showError(context, "Delete Failed", ex);
+    }
+  }
+
+  private static void editMatchMetadata(
+      Context context, BilliardToolBoxApp app, MatchRecord m, Runnable onDone) {
+    LinearLayout col = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    LocalDate[] date = {m.sessionDate()};
+    col.addView(UiSupport.makeDateButton(context, date[0], picked -> date[0] = picked));
+    EditText notes = UiSupport.makeInput(context, "Session notes", m.notes());
+    UiSupport.addLabeledField(col, context, "Session Notes", notes);
+
+    new MaterialAlertDialogBuilder(context)
+        .setTitle("Edit Session Date & Notes")
+        .setView(col)
+        .setPositiveButton(
+            "Save",
+            (d, w) -> {
+              try {
+                app.matchService()
+                    .updateSavedMatchMetadata(m.id(), date[0], notes.getText().toString());
+                onDone.run();
+                UiSupport.showToast(context, "Updated match metadata");
+              } catch (Exception ex) {
+                UiSupport.showError(context, "Update Failed", ex);
+              }
+            })
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+}

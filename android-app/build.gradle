@@ -5,6 +5,9 @@
 
 plugins {
   id 'com.android.application'
+  id 'checkstyle'
+  id 'pmd'
+  id 'com.github.spotbugs'
 }
 
 def keystorePropsFile = rootProject.file('keystore.properties')
@@ -85,6 +88,89 @@ dependencies {
 
   testImplementation 'junit:junit:4.13.2'
   testImplementation "org.robolectric:robolectric:${rootProject.ext.robolectricVersion}"
+}
+
+checkstyle {
+  toolVersion = '14.5.0'
+  configDirectory = rootProject.file('config/checkstyle')
+  configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+  maxWarnings = 0
+}
+
+pmd {
+  toolVersion = '7.8.0'
+  ruleSetFiles = files(rootProject.file('config/pmd/ruleset.xml'))
+  ruleSets = []
+  consoleOutput = true
+}
+
+spotbugs {
+  effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
+  reportLevel = com.github.spotbugs.snom.Confidence.valueOf('MEDIUM')
+  excludeFilter = rootProject.file('config/spotbugs/exclude.xml')
+}
+
+tasks.register('checkstyleMain', Checkstyle) {
+  source 'src/main/java'
+  include '**/*.java'
+  classpath = files()
+}
+
+tasks.register('checkstyleTest', Checkstyle) {
+  source 'src/test/java'
+  include '**/*.java'
+  classpath = files()
+}
+
+tasks.register('pmdMain', Pmd) {
+  source 'src/main/java'
+  include '**/*.java'
+  ruleSetFiles = files(rootProject.file('config/pmd/ruleset.xml'))
+  ruleSets = []
+}
+
+tasks.register('pmdTest', Pmd) {
+  source 'src/test/java'
+  include '**/*.java'
+  ruleSetFiles = files(rootProject.file('config/pmd/ruleset.xml'))
+  ruleSets = []
+}
+
+tasks.register('spotbugsMain', com.github.spotbugs.snom.SpotBugsTask) {
+  dependsOn 'compileDebugJavaWithJavac'
+  classes = fileTree(layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')) {
+    include 'com/gavel/billiardtoolbox/**'
+    exclude '**/R.class', '**/R$*.class', '**/BuildConfig.class'
+  }
+  sourceDirs = files('src/main/java')
+  auxClassPaths = files(
+      tasks.named('compileDebugJavaWithJavac', JavaCompile).map { it.classpath },
+      androidComponents.sdkComponents.bootClasspath
+  )
+  reports {
+    html.required = true
+    xml.required = false
+  }
+}
+
+tasks.register('spotbugsTest', com.github.spotbugs.snom.SpotBugsTask) {
+  dependsOn 'compileDebugUnitTestJavaWithJavac'
+  classes = fileTree(layout.buildDirectory.dir('intermediates/javac/debugUnitTest/compileDebugUnitTestJavaWithJavac/classes')) {
+    include 'com/gavel/billiardtoolbox/**'
+  }
+  sourceDirs = files('src/test/java')
+  auxClassPaths = files(
+      tasks.named('compileDebugUnitTestJavaWithJavac', JavaCompile).map { it.classpath },
+      androidComponents.sdkComponents.bootClasspath
+  )
+  reports {
+    html.required = true
+    xml.required = false
+  }
+}
+
+tasks.named('check').configure {
+  dependsOn 'checkstyleMain', 'checkstyleTest', 'pmdMain', 'pmdTest', 'spotbugsMain', 'spotbugsTest'
 }
 
 def distDir = rootProject.layout.projectDirectory.dir('dist')

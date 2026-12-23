@@ -21,6 +21,7 @@ import java.util.UUID;
 public final class DrillStatsService {
 
   private static final double PERCENT_SCALE = 100.0;
+  private static final int RECENT_TREND_WINDOW = 5;
 
   /** Aggregated stats for a single drill across logged sessions. */
   public record DrillSummary(
@@ -28,7 +29,8 @@ public final class DrillStatsService {
       int totalAttempts,
       int totalSuccesses,
       double overallPercent,
-      int bestHighRun) {}
+      int bestHighRun,
+      double recentPercent) {}
 
   /** Input payload for logging a drill session. */
   public record DrillSessionRequest(
@@ -236,19 +238,28 @@ public final class DrillStatsService {
    */
   public static DrillSummary summarize(List<DrillSession> sessions) {
     if (sessions == null || sessions.isEmpty()) {
-      return new DrillSummary(0, 0, 0, 0.0, 0);
+      return new DrillSummary(0, 0, 0, 0.0, 0, 0.0);
     }
     int attempts = 0;
     int successes = 0;
     int bestHighRun = 0;
-    for (DrillSession s : sessions) {
+    int recentAttempts = 0;
+    int recentSuccesses = 0;
+    for (int i = 0; i < sessions.size(); i++) {
+      DrillSession s = sessions.get(i);
       attempts += s.attemptCount();
       successes += s.successCount();
       if (s.highRun() > bestHighRun) {
         bestHighRun = s.highRun();
       }
+      if (i < RECENT_TREND_WINDOW) {
+        recentAttempts += s.attemptCount();
+        recentSuccesses += s.successCount();
+      }
     }
     double pct = attempts == 0 ? 0.0 : (successes * PERCENT_SCALE) / attempts;
-    return new DrillSummary(sessions.size(), attempts, successes, pct, bestHighRun);
+    double recentPct =
+        recentAttempts == 0 ? 0.0 : (recentSuccesses * PERCENT_SCALE) / recentAttempts;
+    return new DrillSummary(sessions.size(), attempts, successes, pct, bestHighRun, recentPct);
   }
 }

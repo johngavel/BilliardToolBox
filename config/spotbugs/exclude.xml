@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
 <FindBugsFilter>
-  <!-- Android UI controllers receive shared services via constructor or Activity wiring. -->
+  <!-- Android Application service container and UI view controllers intentionally pass and return shared service and View references. -->
   <Match>
     <Package name="~com\.gavel\.billiardtoolbox\.android.*"/>
-    <Bug pattern="EI_EXPOSE_REP2"/>
+    <Or>
+      <Bug pattern="EI_EXPOSE_REP"/>
+      <Bug pattern="EI_EXPOSE_REP2"/>
+    </Or>
   </Match>
 </FindBugsFilter>

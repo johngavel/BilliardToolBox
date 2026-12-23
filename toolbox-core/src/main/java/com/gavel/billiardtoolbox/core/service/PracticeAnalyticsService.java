@@ -5,10 +5,11 @@
 
 package com.gavel.billiardtoolbox.core.service;
 
+import com.gavel.billiardtoolbox.core.model.AnalyticsDisciplineFilter;
 import com.gavel.billiardtoolbox.core.model.BreakLogEntry;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
-import com.gavel.billiardtoolbox.core.model.PlayerSlot;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaErrorCounts;
@@ -87,6 +88,13 @@ public final class PracticeAnalyticsService {
       BreakLogService.BreakSummary breakSummary,
       CareerTpaSummary careerTpa) {}
 
+  private record QueryScope(
+      String query,
+      AnalyticsDisciplineFilter discipline,
+      TableSize tableSize,
+      LocalDate from,
+      LocalDate to) {}
+
   private final LocalRepository repository;
   private final PlayerProfileService profileService;
 
@@ -103,58 +111,70 @@ public final class PracticeAnalyticsService {
   }
 
   /**
-   * Builds the full Practice Analytics &amp; Equalizer Trends Dashboard across optional player,
-   * table size, and date-range filters.
-   *
-   * @param playerQuery optional player substring filter
-   * @param tableSize optional table size filter
-   * @param fromDate optional inclusive start date
-   * @param toDate optional inclusive end date
-   * @return aggregated {@link EqualizerDashboard}
-   * @throws IOException if storage cannot be read
+   * Builds the full Practice Analytics dashboard across all disciplines with optional player, table
+   * size, and date-range filters.
    */
   public EqualizerDashboard computeDashboard(
       String playerQuery, TableSize tableSize, LocalDate fromDate, LocalDate toDate)
       throws IOException {
-    Map<String, String> names = profileService.nameMap();
-    String query = normalizeQuery(playerQuery);
-    List<MatchRecord> matches = loadFilteredMatches(names, query, tableSize, fromDate, toDate);
-    List<TpaMatchRecord> tpaRecords =
-        repository.loadTpaHistory().stream()
-            .filter(t -> tableSize == null || t.tableSize() == tableSize)
-            .filter(t -> inDateRange(t.sessionDate(), fromDate, toDate))
-            .toList();
-    List<BreakLogEntry> breaks =
-        repository.loadBreakLogs().stream()
-            .filter(b -> tableSize == null || b.tableSize() == tableSize)
-            .filter(b -> inDateRange(b.sessionDate(), fromDate, toDate))
-            .filter(b -> matchesPlayer(names, b.playerProfileId(), b.playerName(), query))
-            .toList();
+    return computeDashboard(
+        playerQuery, AnalyticsDisciplineFilter.ALL, tableSize, fromDate, toDate);
+  }
 
-    EightBallStats eight = computeEightBallStats(matches, names, query);
-    NineBallStats nine = computeNineBallStats(matches, names, query);
+  /**
+   * Builds the Practice Analytics &amp; Equalizer Trends Dashboard across optional player,
+   * discipline, table size, and date-range filters.
+   */
+  public EqualizerDashboard computeDashboard(
+      String playerQuery,
+      AnalyticsDisciplineFilter disciplineFilter,
+      TableSize tableSize,
+      LocalDate fromDate,
+      LocalDate toDate)
+      throws IOException {
+    QueryScope scope =
+        new QueryScope(
+            normalizeQuery(playerQuery),
+            disciplineFilter == null ? AnalyticsDisciplineFilter.ALL : disciplineFilter,
+            tableSize,
+            fromDate,
+            toDate);
+    Map<String, String> names = profileService.nameMap();
+    String primaryId = findPrimaryProfileId();
+
+    List<MatchRecord> matches = loadFilteredMatches(names, scope);
+    List<TpaMatchRecord> tpaRecords = loadFilteredTpa(scope);
+    List<BreakLogEntry> breaks = loadFilteredBreaks(names, scope);
+
+    EightBallStats eight =
+        EqualizerMetricsHelper.computeEightBallStats(matches, names, scope.query(), primaryId);
+    NineBallStats nine =
+        EqualizerMetricsHelper.computeNineBallStats(matches, names, scope.query(), primaryId);
     List<MatchRecord> ghosts =
         matches.stream().filter(m -> m.discipline() == Discipline.PLAY_THE_GHOST).toList();
     return new EqualizerDashboard(
         eight,
         nine,
         ghosts.size(),
-        computeGhostRunOut(ghosts),
+        EqualizerMetricsHelper.computeGhostRunOut(ghosts),
         BreakLogService.summarize(breaks),
-        computeCareerTpa(tpaRecords, query, names));
+        computeCareerTpa(tpaRecords, scope.query(), names, primaryId));
   }
 
   /**
-   * Aggregates Career TPA (`sum(Balls) / (sum(Balls) + sum(Errors))`) cleanly across {@code
-   * tpaSessions} without duplicate counting.
-   *
-   * @param tpaSessions filtered TPA history records
-   * @param playerQuery optional player filter
-   * @param names live profile names lookup
-   * @return cumulative {@link CareerTpaSummary}
+   * Aggregates Career TPA cleanly without duplicate counting (defaults primary profile to null).
    */
   public static CareerTpaSummary computeCareerTpa(
       List<TpaMatchRecord> tpaSessions, String playerQuery, Map<String, String> names) {
+    return computeCareerTpa(tpaSessions, playerQuery, names, null);
+  }
+
+  /** Aggregates Career TPA cleanly across {@code tpaSessions} with optional primary-user side. */
+  public static CareerTpaSummary computeCareerTpa(
+      List<TpaMatchRecord> tpaSessions,
+      String playerQuery,
+      Map<String, String> names,
+      String primaryProfileId) {
     String q = normalizeQuery(playerQuery);
     List<TpaMatchRecord> chronological =
         tpaSessions.stream()
@@ -167,7 +187,7 @@ public final class PracticeAnalyticsService {
     TpaErrorCounts totalErrors = TpaErrorCounts.zero();
     List<TpaProgressionPoint> progression = new ArrayList<>();
     for (TpaMatchRecord session : chronological) {
-      TpaPlayerSummary summary = pickMatchingPlayerSummary(session, q, names);
+      TpaPlayerSummary summary = pickMatchingPlayerSummary(session, q, names, primaryProfileId);
       if (summary == null) {
         continue;
       }
@@ -178,16 +198,48 @@ public final class PracticeAnalyticsService {
     return buildCareerSummary(progression.size(), totalBalls, totalErrors, progression);
   }
 
-  private List<MatchRecord> loadFilteredMatches(
-      Map<String, String> names, String query, TableSize tableSize, LocalDate from, LocalDate to)
+  private String findPrimaryProfileId() throws IOException {
+    for (PlayerProfile profile : profileService.listProfiles()) {
+      if (profile.primaryUser()) {
+        return profile.id();
+      }
+    }
+    return null;
+  }
+
+  private List<MatchRecord> loadFilteredMatches(Map<String, String> names, QueryScope s)
       throws IOException {
     return repository.loadMatchHistory().stream()
-        .filter(m -> tableSize == null || m.tableSize() == tableSize)
-        .filter(m -> inDateRange(m.sessionDate(), from, to))
+        .filter(m -> EqualizerMetricsHelper.matchesDisciplineMatch(m, s.discipline()))
+        .filter(m -> s.tableSize() == null || m.tableSize() == s.tableSize())
+        .filter(m -> EqualizerMetricsHelper.inDateRange(m.sessionDate(), s.from(), s.to()))
         .filter(
             m ->
-                matchesPlayer(names, m.playerOneProfileId(), m.playerOneName(), query)
-                    || matchesPlayer(names, m.playerTwoProfileId(), m.playerTwoName(), query))
+                EqualizerMetricsHelper.matchesPlayer(
+                        names, m.playerOneProfileId(), m.playerOneName(), s.query())
+                    || EqualizerMetricsHelper.matchesPlayer(
+                        names, m.playerTwoProfileId(), m.playerTwoName(), s.query()))
+        .toList();
+  }
+
+  private List<TpaMatchRecord> loadFilteredTpa(QueryScope s) throws IOException {
+    return repository.loadTpaHistory().stream()
+        .filter(t -> EqualizerMetricsHelper.matchesDisciplineTpa(t, s.discipline()))
+        .filter(t -> s.tableSize() == null || t.tableSize() == s.tableSize())
+        .filter(t -> EqualizerMetricsHelper.inDateRange(t.sessionDate(), s.from(), s.to()))
+        .toList();
+  }
+
+  private List<BreakLogEntry> loadFilteredBreaks(Map<String, String> names, QueryScope s)
+      throws IOException {
+    return repository.loadBreakLogs().stream()
+        .filter(b -> EqualizerMetricsHelper.matchesDisciplineBreak(b, s.discipline()))
+        .filter(b -> s.tableSize() == null || b.tableSize() == s.tableSize())
+        .filter(b -> EqualizerMetricsHelper.inDateRange(b.sessionDate(), s.from(), s.to()))
+        .filter(
+            b ->
+                EqualizerMetricsHelper.matchesPlayer(
+                    names, b.playerProfileId(), b.playerName(), s.query()))
         .toList();
   }
 
@@ -217,80 +269,8 @@ public final class PracticeAnalyticsService {
         points);
   }
 
-  private static EightBallStats computeEightBallStats(
-      List<MatchRecord> matches, Map<String, String> names, String query) {
-    int count = 0;
-    int wins = 0;
-    int racks = 0;
-    int innings = 0;
-    int defs = 0;
-    int bnr = 0;
-    int eightOb = 0;
-    for (MatchRecord m : matches) {
-      if (m.discipline() != Discipline.APA_EIGHT_BALL) {
-        continue;
-      }
-      int side = targetSide(m, names, query);
-      PlayerSlot slot = side == 1 ? m.playerOne() : m.playerTwo();
-      count++;
-      wins += (m.completed() && m.winnerPlayer() == side) ? 1 : 0;
-      racks += m.playerOneScore() + m.playerTwoScore();
-      innings += m.inningCount();
-      defs += slot.defenses();
-      bnr += slot.breakAndRuns();
-      eightOb += slot.snapWins();
-    }
-    return new EightBallStats(
-        count, pct(wins, count), ratio(innings, racks), ratio(defs, count), bnr, eightOb);
-  }
-
-  private static NineBallStats computeNineBallStats(
-      List<MatchRecord> matches, Map<String, String> names, String query) {
-    int count = 0;
-    int wins = 0;
-    int points = 0;
-    int innings = 0;
-    int matchPts = 0;
-    int defs = 0;
-    int bnr = 0;
-    int nineOs = 0;
-    for (MatchRecord m : matches) {
-      if (m.discipline() != Discipline.APA_NINE_BALL) {
-        continue;
-      }
-      int side = targetSide(m, names, query);
-      PlayerSlot slot = side == 1 ? m.playerOne() : m.playerTwo();
-      count++;
-      wins += (m.completed() && m.winnerPlayer() == side) ? 1 : 0;
-      points += slot.score();
-      innings += m.inningCount();
-      matchPts += slot.matchPoints();
-      defs += slot.defenses();
-      bnr += slot.breakAndRuns();
-      nineOs += slot.snapWins();
-    }
-    return new NineBallStats(
-        count,
-        pct(wins, count),
-        ratio(points, innings),
-        ratio(matchPts, count),
-        ratio(defs, count),
-        bnr,
-        nineOs);
-  }
-
-  private static double computeGhostRunOut(List<MatchRecord> ghosts) {
-    int won = 0;
-    int total = 0;
-    for (MatchRecord m : ghosts) {
-      won += m.playerOneScore();
-      total += m.playerOneScore() + m.playerTwoScore();
-    }
-    return pct(won, total);
-  }
-
   private static TpaPlayerSummary pickMatchingPlayerSummary(
-      TpaMatchRecord session, String query, Map<String, String> names) {
+      TpaMatchRecord session, String query, Map<String, String> names, String primaryId) {
     String p1 =
         PlayerProfileService.resolveName(
             names, session.playerOneProfileId(), session.playerOneName());
@@ -299,39 +279,30 @@ public final class PracticeAnalyticsService {
             ? ""
             : PlayerProfileService.resolveName(
                 names, session.playerTwoProfileId(), session.playerTwoName());
-    boolean p1Match = query.isEmpty() || p1.toLowerCase(Locale.ROOT).contains(query);
-    boolean p2Match =
-        !session.soloMode() && !query.isEmpty() && p2.toLowerCase(Locale.ROOT).contains(query);
+    List<TpaPlayerSummary> evaluated = TpaCalculatorEngine.evaluate(session.innings(), p1, p2);
+    if (query.isEmpty()) {
+      return pickDefaultSummary(session, evaluated, primaryId);
+    }
+    return pickQueriedSummary(session.soloMode(), p1, p2, query, evaluated);
+  }
+
+  private static TpaPlayerSummary pickDefaultSummary(
+      TpaMatchRecord session, List<TpaPlayerSummary> evaluated, String primaryId) {
+    boolean p2Primary =
+        !session.soloMode()
+            && EqualizerMetricsHelper.isSecondPlayerPrimary(
+                primaryId, session.playerOneProfileId(), session.playerTwoProfileId());
+    return p2Primary ? evaluated.get(1) : evaluated.get(0);
+  }
+
+  private static TpaPlayerSummary pickQueriedSummary(
+      boolean solo, String p1, String p2, String query, List<TpaPlayerSummary> evaluated) {
+    boolean p1Match = p1.toLowerCase(Locale.ROOT).contains(query);
+    boolean p2Match = !solo && p2.toLowerCase(Locale.ROOT).contains(query);
     if (!p1Match && !p2Match) {
       return null;
     }
-    List<TpaPlayerSummary> evaluated = TpaCalculatorEngine.evaluate(session.innings(), p1, p2);
     return p1Match ? evaluated.get(0) : evaluated.get(1);
-  }
-
-  private static int targetSide(MatchRecord m, Map<String, String> names, String query) {
-    if (query.isEmpty()) {
-      return 1;
-    }
-    boolean p2Only =
-        matchesPlayer(names, m.playerTwoProfileId(), m.playerTwoName(), query)
-            && !matchesPlayer(names, m.playerOneProfileId(), m.playerOneName(), query);
-    return p2Only ? 2 : 1;
-  }
-
-  private static boolean matchesPlayer(
-      Map<String, String> names, String profileId, String fallback, String query) {
-    if (query.isEmpty()) {
-      return true;
-    }
-    String live = PlayerProfileService.resolveName(names, profileId, fallback);
-    return live.toLowerCase(Locale.ROOT).contains(query);
-  }
-
-  private static boolean inDateRange(LocalDate date, LocalDate from, LocalDate to) {
-    boolean afterFrom = from == null || !date.isBefore(from);
-    boolean beforeTo = to == null || !date.isAfter(to);
-    return afterFrom && beforeTo;
   }
 
   private static String normalizeQuery(String query) {
@@ -340,13 +311,5 @@ public final class PracticeAnalyticsService {
 
   private static double share(int part, int total) {
     return total == 0 ? 0.0 : (part * ToolboxConstants.PERCENT_SCALE) / total;
-  }
-
-  private static double pct(int num, int den) {
-    return den == 0 ? 0.0 : (num * ToolboxConstants.PERCENT_SCALE) / den;
-  }
-
-  private static double ratio(int num, int den) {
-    return den == 0 ? 0.0 : (double) num / den;
   }
 }

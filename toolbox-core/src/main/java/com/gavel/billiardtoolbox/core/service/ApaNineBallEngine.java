@@ -15,8 +15,6 @@ import com.gavel.billiardtoolbox.core.model.PlayerSlot;
 import com.gavel.billiardtoolbox.core.model.RackRecord;
 import com.gavel.billiardtoolbox.core.model.StepUpMilestone;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
-import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
-import com.gavel.billiardtoolbox.core.model.TpaInningEntry;
 import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
 import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import java.time.Instant;
@@ -108,7 +106,8 @@ public final class ApaNineBallEngine {
 
   /**
    * Records a combined APA 9-Ball + Accu-Stats TPA turn (`pushOut` always false in APA 9-Ball),
-   * incrementing defenses on {@code SAFETY} and innings when Player 2 ends without winning a rack.
+   * incrementing defenses on {@code SAFETY} and innings when the bottom-of-inning player ends
+   * without winning a rack.
    *
    * @param match active match
    * @param turn turn parameters with auto-filled ball counts
@@ -117,49 +116,13 @@ public final class ApaNineBallEngine {
    */
   public static MatchRecord recordCombinedTurn(
       MatchRecord match, TpaTurnRequest turn, Instant now) {
-    ensureNineBall(match);
-    if (!match.tpaEnabled()) {
-      throw new IllegalStateException("Combined TPA is not enabled for this match");
-    }
-    int shooter = turn.player();
-    List<TpaInningEntry> updatedInnings = appendTurnEntry(match, turn);
-    PlayerSlot nextP1 = applySafetyIfNeeded(match.playerOne(), shooter == 1, turn);
-    PlayerSlot nextP2 = applySafetyIfNeeded(match.playerTwo(), shooter == 2, turn);
-    int nextInnings =
-        (!turn.rackWon() && shooter == 2) ? match.inningCount() + 1 : match.inningCount();
-    int nextActive = turn.rackWon() ? shooter : opponent(shooter);
-
-    return new MatchRecord(
-        match.id(),
-        match.discipline(),
-        null,
-        match.tableSize(),
-        nextP1,
-        nextP2,
-        nextActive,
-        match.breakerPlayer(),
-        match.lagWinnerPlayer(),
-        match.lagPending(),
-        match.currentRackNumber(),
-        nextInnings,
-        match.nineBallRackState(),
-        match.rackHistory(),
-        match.stepUpMilestones(),
-        true,
-        updatedInnings,
-        match.elapsedMillis(),
-        match.completed(),
-        match.endedEarly(),
-        match.winnerPlayer(),
-        match.notes(),
-        match.sessionDate(),
-        match.startedAt(),
-        now);
+    return NineBallTpaHelper.recordCombinedTurn(match, turn, now);
   }
 
   /**
    * Increases the winning player's SL by {@code +1} (`SL < 9`), logs a {@link StepUpMilestone}
-   * preserving who won at that point, and resumes the active match cleanly.
+   * preserving who won at that point, advances {@code currentRackNumber} if the winning point
+   * finalized the rack on the 9-ball, and resumes the active match cleanly.
    *
    * @param match active or completed 9-Ball match whose winner has SL &lt; 9
    * @param winnerPlayer winning player (`1` or `2`)
@@ -185,7 +148,20 @@ public final class ApaNineBallEngine {
         winner == 2
             ? match.playerTwo().withSkillAndTarget(nextSl, nextTarget)
             : match.playerTwo().withScoreAndMatchPoints(match.playerTwoScore(), 0);
-    return match.withStepUp(nextP1, nextP2, milestones, now);
+    int nextRack =
+        isCurrentRackAlreadyArchived(match)
+            ? match.currentRackNumber() + 1
+            : match.currentRackNumber();
+    return match.withStepUp(nextP1, nextP2, nextRack, milestones, now);
+  }
+
+  private static boolean isCurrentRackAlreadyArchived(MatchRecord match) {
+    for (RackRecord rack : match.rackHistory()) {
+      if (rack.rackNumber() == match.currentRackNumber()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static MatchRecord applyInRackScore(
@@ -199,6 +175,7 @@ public final class ApaNineBallEngine {
         m.id(),
         m.discipline(),
         null,
+        0,
         m.tableSize(),
         p1,
         p2,
@@ -225,29 +202,32 @@ public final class ApaNineBallEngine {
 
   private static MatchRecord finalizeCompletedRack(
       MatchRecord m, NineBallRackState rack, int[] scores, String outcomeTag, Instant now) {
-    int s1 = scores[0];
-    int s2 = scores[1];
     int rackWinner =
         rack.statusOf(ToolboxConstants.NINE_BALL_NUMBER) == BallStatus.PLAYER_ONE ? 1 : 2;
     String tag = outcomeTag == null ? "" : outcomeTag.trim();
     List<RackRecord> history = buildRackHistory(m, rack, scores, tag, now);
+    int matchWinner = resolveMatchWinner(m, scores[0], scores[1]);
+    int[] pts = computeMatchPointPair(m, scores[0], scores[1], matchWinner);
+    PlayerSlot p1 = updateSlotAfterRack(m.playerOne(), rackWinner == 1, scores[0], pts[0], tag);
+    PlayerSlot p2 = updateSlotAfterRack(m.playerTwo(), rackWinner == 2, scores[1], pts[1], tag);
+    return buildFinalizedRackRecord(
+        m, new PlayerSlot[] {p1, p2}, new int[] {rackWinner, matchWinner}, history, now);
+  }
 
-    int matchWinner = resolveMatchWinner(m, s1, s2);
-    boolean won = matchWinner > 0;
-    int[] pts = computeMatchPointPair(m, s1, s2, matchWinner);
-    PlayerSlot p1 = updateSlotAfterRack(m.playerOne(), rackWinner == 1, s1, pts[0], tag);
-    PlayerSlot p2 = updateSlotAfterRack(m.playerTwo(), rackWinner == 2, s2, pts[1], tag);
+  private static MatchRecord buildFinalizedRackRecord(
+      MatchRecord m, PlayerSlot[] slots, int[] winners, List<RackRecord> history, Instant now) {
+    boolean won = winners[1] > 0;
     int nextRack = won ? m.currentRackNumber() : m.currentRackNumber() + 1;
-
     return new MatchRecord(
         m.id(),
         m.discipline(),
         null,
+        0,
         m.tableSize(),
-        p1,
-        p2,
-        rackWinner,
-        rackWinner,
+        slots[0],
+        slots[1],
+        winners[0],
+        winners[0],
         m.lagWinnerPlayer(),
         m.lagPending(),
         nextRack,
@@ -260,7 +240,7 @@ public final class ApaNineBallEngine {
         m.elapsedMillis(),
         won,
         false,
-        matchWinner,
+        winners[1],
         m.notes(),
         m.sessionDate(),
         m.startedAt(),
@@ -325,27 +305,11 @@ public final class ApaNineBallEngine {
     return list;
   }
 
-  private static List<TpaInningEntry> appendTurnEntry(MatchRecord m, TpaTurnRequest turn) {
-    return TpaCalculatorEngine.appendApaTurnEntry(
-        m.tpaInnings(), m.inningCount() + 1, m.currentRackNumber(), turn);
-  }
-
-  private static PlayerSlot applySafetyIfNeeded(
-      PlayerSlot slot, boolean isShooter, TpaTurnRequest turn) {
-    return (isShooter && turn.endCategory() == TpaEndCategory.SAFETY)
-        ? slot.incrementDefenses()
-        : slot;
-  }
-
   private static int resolveMatchWinner(MatchRecord m, int s1, int s2) {
     if (s1 >= m.playerOneTarget()) {
       return 1;
     }
     return s2 >= m.playerTwoTarget() ? 2 : 0;
-  }
-
-  private static int opponent(int player) {
-    return player == 1 ? 2 : 1;
   }
 
   private static int validateSl(int sl, String label) {
