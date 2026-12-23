@@ -1,0 +1,1260 @@
+<!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
+
+# BilliardToolBox — Bugs & Issues Tracker
+
+Local tracker for bugs, regressions, and UI/UX issues found during development, requirements audits, and physical device testing (`docs/TEST_PLAN.md`) for **Billiard ToolBox** (`com.gavel.billiardtoolbox`).
+
+---
+
+## Conventions
+
+- **Severity:**
+  - `Critical` — Crash, data loss, or corrupt persistence/backup
+  - `High` — Broken core workflow or incorrect APA / TPA / Ghost scoring math
+  - `Medium` — Degraded UX or layout issue with a workaround
+  - `Low` — Minor visual polish, wording, or edge-case annoyance
+- **Status:** `Open` | `In Progress` | `Fixed (Unverified)` | `Verified` | `Won't Fix`
+- **Area:** `Scorekeeper (8-Ball)` | `Scorekeeper (9-Ball)` | `Play-the-Ghost` | `Shot Clock` | `TPA & Analytics` | `Drills & Lab` | `Rules & Charts` | `Settings / Backup` | `Help / About` | `Core / Persistence` | `Build / CI` | `Requirements / Spec`
+
+---
+
+## Summary
+
+| ID | Status | Severity | Area | Summary | Found In | Fixed In |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [BUG-001](#bug-001--tpa-ui-cannot-combine-end-categories-mks-with-fouls-pn-and-combined-tpa-omits-kick-in--5-error-display) | Open | High | TPA & Analytics | TPA UI cannot combine `M`/`K`/`S` with fouls `P`/`N`; combined TPA omits Kick-In & 5-error totals | `v0.1.5` | — |
+| [BUG-002](#bug-002--combined-apa-9-ball--tpa-wipes-winning-turn-balls-mislogs-rack-number-and-has-no-won-rack-button) | Open | High | Scorekeeper (9-Ball) | Combined APA 9-Ball + TPA wipes winning-turn balls, lacks `Won Rack`, and loses `turnStartRackState` on undo/restart | `v0.1.5` | — |
+| [BUG-003](#bug-003--auto-inning-increment-hardcodes-player-2-instead-of-lag-loser-and-standalone-tpa-does-not-advance-inning-on-rack-win) | Open | High | Scorekeeper (8-Ball) | Auto-inning increment hardcodes Player 2 instead of lag loser; standalone TPA does not advance inning on rack win | `v0.1.5` | — |
+| [BUG-004](#bug-004--9-ball-sl-step-up-after-winning-on-the-9-ball-duplicates-rack-number-mid-rack-wins-omit-deciding-rack-in-summary) | Open | High | Scorekeeper (9-Ball) | 9-Ball SL step-up after winning on the 9-ball duplicates rack number; mid-rack wins omit final rack from summary | `v0.1.5` | — |
+| [BUG-005](#bug-005--combined-8-ball--tpa-awards-early-8--scratch-on-8-to-fouling-shooter-completed-matches-remain-editable) | Open | High | Scorekeeper (8-Ball) | Combined 8-Ball + TPA awards `Early 8` / `Scratch on 8` to fouling shooter; completed matches remain editable | `v0.1.5` | — |
+| [BUG-006](#bug-006--play-the-ghost-ui-omits-snap-win-and-br-tracking-and-reports-break-scratches-as-defenses) | Open | High | Play-the-Ghost | Play-the-Ghost UI omits Snap win & B&R tracking; break scratches exported/displayed as Defenses | `v0.1.5` | — |
+| [BUG-007](#bug-007--geometry-lab-uses-cos-instead-of-1---sin-for-cut-angle-hit-fraction-hardcodes-mirror-distances-and-lacks-interactive-diagrams) | Open | High | Drills & Lab | Cut-Angle Hit Fraction uses `cos(angle)` instead of `1 - sin(angle)`; Mirror distances hardcoded; no tap/cut diagrams | `v0.1.5` | — |
+| [BUG-008](#bug-008--destructive-delete-actions-execute-immediately-without-user-confirmation) | Open | High | Core / Persistence | Match, TPA, Drill, Drill Session, Break Log, and Player Profile deletes execute with zero confirmation | `v0.1.5` | — |
+| [BUG-009](#bug-009--null-tablesize-crashes-ui-saf-export-payload-lost-on-activity-recreation-and-jsonstore-skips-bak-on-parse-errors) | Open | High | Core / Persistence | Null `tableSize` crashes UI; SAF export payload lost on Activity recreation; `JsonStore` misses `.bak` fallback on date/validation errors | `v0.1.5` | — |
+| [BUG-010](#bug-010--break-performance-log-ignores-player-profiles-omits-linkedmatchid-and-cannot-edit-session-dates) | Open | High | Drills & Lab | Break Log ignores Saved Player Profiles (no dynamic rename), drops `linkedMatchId`, and cannot edit saved dates/notes | `v0.1.5` | — |
+| [BUG-011](#bug-011--csv-exports-omit-required-step-up-milestones-and-tpa-rack-summary-columns-drills-json-export-missing) | Open | High | Core / Persistence | Match CSV omits Step-Up Milestones column; TPA CSV omits Rack Summary column; Drills JSON export missing | `v0.1.5` | — |
+| [BUG-012](#bug-012--missing-history-and-analytics-filters-filtered-summaries-break-scratch--and-linked-tpa-sync) | Open | Medium | TPA & Analytics | Missing History/Analytics filters & summaries, Break Scratch %, primary-user default side, early-ended dilution, and linked TPA edit sync | `v0.1.5` | — |
+| [BUG-013](#bug-013--rules-all-chip-collapses-in-horizontalscrollview-and-offline-rulebook-omits-required-topics) | Open | Medium | Rules & Charts | Rules `All` filter chip collapses to `0px` inside `HorizontalScrollView`; rule cards not expandable; missing rulebook topics | `v0.1.5` | — |
+| [BUG-014](#bug-014--elapsed-match-timer-never-resets-between-matches-freezes-when-paused-extension-denials-silent-and-extension-seconds-unconfigurable) | Open | Medium | Shot Clock | Elapsed Match Timer never resets between matches & freezes when paused; `+Extension` fails silently; extension seconds not configurable | `v0.1.5` | — |
+| [BUG-015](#bug-015--match-setup-and-tpa-setup-dialog-gaps-and-12-turn-scoresheet-truncation) | Open | Medium | Scorekeeper (8-Ball) | Match Setup missing inline APA Charts, Ghost hides fail on Swap, Swap/Discipline SL sync bugs; TPA Setup missing starter, Save Early, & full scoresheet | `v0.1.5` | — |
+| [BUG-016](#bug-016--drills-live-counter-missing-reset-button-and-history-capped-at-10-sessions) | Open | Medium | Drills & Lab | Live drill counter lacks `Reset` button; drill session history capped at 10 recent entries | `v0.1.5` | — |
+| [BUG-017](#bug-017--spinners-show-raw-enum-names-dark-mode-score-contrast-is-low-miscue-e-typo-and-settings-restore-dialog-pitfalls) | Open | Medium | Settings / Backup | Spinners show raw enum names; dark-mode active score low contrast; `Miscue (e)` typo; Settings stays open over Restore; log copy missing | `v0.1.5` | — |
+| [BUG-018](#bug-018--checkstyle-pmd-and-spotbugs-skipped-on-android-app-and--xlint-compiler-warnings-not-enabled) | Open | Medium | Build / CI | Checkstyle, PMD, and SpotBugs do not run on `:android-app`; `-Xlint:deprecation` / `-Xlint:unchecked` flags not enabled | `v0.1.5` | — |
+| [BUG-019](#bug-019--hardcoded-accent-hex-in-drawables-and-minor-documentation-drift) | Open | Low | Help / About | Hardcoded `#4682B4` in vector drawables & duplicated in night colors; `DESIGN.md` / `README.md` / `TODO.md` / `TRACEABILITY_MATRIX.md` drift | `v0.1.5` | — |
+| [BUG-020](#bug-020--requirementsmd-24-tpa-5-error-rules-contradict-as-instpdf-and-omit-key-scoring-rules) | Verified | High | Requirements / Spec | `REQUIREMENTS.md §2.4` TPA rules contradict `AS-inst.pdf` on `5b` kick-in & `5a+5b` stacking and omit break-foul credit, `q`, `S^p`, and `0/0` rules | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-021](#bug-021--requirementsmd-21-has-conflicting-and-ambiguous-apa-auto-inning-rules) | Verified | High | Requirements / Spec | `REQUIREMENTS.md §2.1` contradicts itself on auto-inning trigger ("bottom/second player" vs "completing both turns") and lag-loser mapping | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-022](#bug-022--requirementsmd-21-apa-9-ball-spec-contradicts-dead-ball-rules-omits-mid-rack-cap--step-up-20-0-rules-and-has-ambiguous-tpa-auto-fill) | Verified | High | Requirements / Spec | `REQUIREMENTS.md §2.1` 9-Ball spec has contradictory `9OS` dead-ball wording, omits mid-rack score-cap/step-up `20-0` rules, and cannot separate break vs run taps | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-023](#bug-023--requirementsmd-21-apa-8-ball-combined-tpa-spec-conflates-foul-rack-losses-with-rack-wins-and-omits-8-ball-outcomes) | Verified | High | Requirements / Spec | `REQUIREMENTS.md §2.1` 8-Ball spec lumps `Scratch on 8` / `Early 8` under shooter winning rack and omits wrong-pocket 8 & scratch on 8OB | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-024](#bug-024--requirementsmd-24-requires-auto-archiving-completed-standalone-tpa-matches-without-a-completion-criterion) | Verified | High | Requirements / Spec | `REQUIREMENTS.md §2.4` mandates auto-archiving completed standalone TPA matches but defines no race target or completion condition | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-025](#bug-025--requirementsmd-21-play-the-ghost-spec-omits-6-ball-money-ball-conflates-snap--br-and-omits-tableprofile-setup) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §2.1` Ghost spec omits 6-Ball money ball on break, conflates `Snap` with `B&R` / `Run-Out %`, and omits Table Size & Profile setup | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-026](#bug-026--requirementsmd-21-24-history-and-analytics-specs-conflict-on-auto-save-and-leave-aggregations-underspecified) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §2.1, §2.4` conflict on auto-save vs 9-Ball step-up and leave default player side, Discipline scope, margin/early-end math, and linked TPA sync undefined | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-027](#bug-027--requirementsmd-22-26-3-shot-clock-settings-and-process-death-timer-specs-are-ambiguous-or-incomplete) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §2.2, §2.6, §3` give ambiguous `+25s/+30s` default, omit Settings items, and leave turn auto-reset, wake-lock scope, and process-death timer behavior undefined | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-028](#bug-028--requirementsmd-23-drills-break-log-and-geometry-lab-specs-omit-normative-formulas-and-edge-case-rules) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §2.3` omits normative Geometry formulas, Break Log wet-break scratch / profile / export rules, and Drill score-vs-attempt & High Run rules | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-029](#bug-029--requirementsmd-26-backuprestore-player-profiles-and-share-summary-specs-omit-conflict-and-boundary-rules) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §2.6` omits active-session restore handling, merge-by-ID profile name/primary collisions, schema migration rules, profile constraints, and Lag Winner in Share Summary | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-030](#bug-030--requirementsmd-3-nfrs-lack-measurable-usabilityscalability-criteria-and-contain-stale-junit--ambiguous-static-analysis-gates) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §3` lacks measurable usability/accessibility/scalability NFRs, cites stale `JUnit 5`, leaves `:android-app` Checkstyle/PMD/SpotBugs & `targetSdk 34` policy unclear | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-031](#bug-031--requirementsmd-lacks-stable-requirement-ids-and-embeds-point-in-time-implementation-status) | Verified | Low | Requirements / Spec | `REQUIREMENTS.md` has no unique Requirement IDs for traceability and embeds implementation status in the spec header | `v0.1.5` | `docs/REQUIREMENTS.md` |
+
+---
+
+## Open Issues
+
+### BUG-001 — TPA UI cannot combine end categories (`M`/`K`/`S`) with fouls (`P`/`N`), and Combined TPA omits Kick-In & 5-error display
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Both the Standalone TPA scorer (`TpaTabView`) and Combined APA + TPA turn bar (`ScorekeeperTabView`) force the user to pick either a main end-of-turn category (`M`, `K`, `S`) OR a foul (`P`, `N`), making it impossible to submit combined main+foul frames required by `docs/AS-inst.pdf` and `REQUIREMENTS.md §2.1 / §2.4`. Combined TPA in `ScorekeeperTabView` also omits Kick-In toggles and live 5-error totals.
+
+**Steps to Reproduce**
+1. Start a Standalone TPA session (`TPA` tab) or an APA 8-Ball/9-Ball match with **Include Accu-Stats TPA Tracking** enabled.
+2. Attempt to log a Kick + No-Hit Foul (`K + N`, Kick Error), Miss + Scratch (`M + P`, stacked `5a` + `5b` position errors), Safety + Scratch (`S + P`), or Kick + Scratch (`K + P`).
+3. In Combined APA + TPA, look for **Kick-In First Ball** / **Kick-In Mid-Run** toggles and the live 5-error breakdown.
+
+**Expected Behavior**
+- Users can combine an end-of-turn category (`M`, `K`, `S`, or `NONE` for break/mid-run scratch) with an optional foul (`NONE`, `P`, `N`) in a single turn entry so all 5 Accu-Stats error types (`AS-inst.pdf` pp. 2, 5) can be logged accurately.
+- Combined APA + TPA includes Kick-In toggles (`first-ball circled` & `mid-run`) and displays live 3-decimal TPA plus 5-error totals side by side (`REQUIREMENTS.md §2.1`).
+
+**Actual Behavior**
+- `TpaTabView.java` (`lines 294–420`) and `ScorekeeperTabView.java` (`lines 817–914`) hardcode `TpaFoulCategory.NONE` on `Miss (M)` / `Safety (S)` / `Kick (K)` buttons, and hardcode `TpaEndCategory.NONE` on `Pocket Foul` / `No-Hit Foul` buttons. Because `TpaCalculatorEngine.computeKickErrors` requires `KICK + NO_HIT_FOUL`, Kick Errors can never be logged from the UI.
+- `ScorekeeperTabView.java` (`lines 956–957`) hardcodes `kickInFirstBall = false` and `kickInMidRun = false`, and lines `767–777` show only the 3-decimal TPA without the 5-error category breakdown.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/TpaTabView.java` (`renderTurnEntryCard`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java` (`renderCombinedTpaCard`, `submitCombinedTpaTurn`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/TpaCalculatorEngine.java` (`computeKickErrors`, `computePositionErrors`)
+
+**Root Cause & Resolution**
+- **Root cause:** Separate one-shot action buttons for end category and foul category instead of selectable foul modifier (e.g., radio/toggle/spinner for `No Foul` / `Pocket Foul (P)` / `No-Hit Foul (N)`) paired with end-of-turn submission; missing Kick-In checkboxes and error breakdown text in `ScorekeeperTabView`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-002 — Combined APA 9-Ball + TPA wipes winning-turn balls, mislogs rack number, and has no `Won Rack` button
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+In Combined APA 9-Ball + TPA mode (`REQUIREMENTS.md §2.1`), tapping the `9`-ball immediately finalizes the rack and wipes the turn's auto-filled ball count to `0` before the TPA turn can be logged, increments `currentRackNumber`, and provides no `"Won Rack"` button in the 9-Ball TPA card. Furthermore, `turnStartRackState` is in-memory only and is overwritten on Undo or process restart.
+
+**Steps to Reproduce**
+1. Start an APA 9-Ball match with **Include Accu-Stats TPA Tracking** enabled.
+2. Tap balls `1`, `2`, `3` for Player 1 — note `Run Balls (Auto)` shows `3`.
+3. Tap **Undo** (e.g., to undo an accidental tap) or background/kill and reopen the app: observe `Run Balls (Auto)` drops to `0` even though balls `1` and `2` are still pocketed in this turn.
+4. Now tap ball `9` to win Rack 1: observe the rack immediately resets to Rack 2, `Run Balls (Auto)` resets to `0`, and there is no `"Won Rack"` button in the Linked Accu-Stats TPA card.
+
+**Expected Behavior**
+- Auto-filled legal balls pocketed in the active turn survive Undo and process death (`turnStartRackState` persisted in `ActiveMatchState` and snapshotted in undo stack).
+- Winning a rack by pocketing the `9`-ball either prompts/records the winning turn's TPA frame with the full count of balls made in that turn (attributed to the finished rack) or provides a `"Won Rack"` turn flow in APA 9-Ball + TPA without losing the run balls.
+
+**Actual Behavior**
+- `ApaNineBallEngine.setBallStatus` (`lines 76–82`) + `finalizeCompletedRack` (`lines 219–258`) immediately replaces `nineBallRackState` with `freshRack()` and increments `currentRackNumber`, and `MatchScoringService.setNineBallStatus` (`lines 157–160`) resets `turnStartRackState` to `freshRack()`, clearing `previewCurrentNineBallTurnBalls()` to `0`.
+- `ScorekeeperTabView.renderCombinedTpaCard` (`line 898`) hides `"Won Rack"` unless `discipline == APA_EIGHT_BALL`.
+- `MatchScoringService.turnStartRackState` (`lines 73, 88, 251`) is not persisted in `ActiveMatchState` and resets to `restored.nineBallRackState()` on `undoLastAction()`.
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/MatchScoringService.java` (`lines 73, 88, 153–172, 251`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/ApaNineBallEngine.java` (`lines 68–82, 219–258`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java` (`lines 779–792, 898–915`)
+
+**Root Cause & Resolution**
+- **Root cause:** Rack completion on 9-ball tap is decoupled from combined TPA turn logging, `Won Rack` is gated to 8-Ball only, and `turnStartRackState` is transient instead of part of `ActiveMatchState`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-003 — Auto-inning increment hardcodes Player 2 instead of lag loser, and standalone TPA does not advance inning on rack win
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Scorekeeper (8-Ball)
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+APA 8-Ball, APA 9-Ball, and Standalone 2P TPA all hardcode `shooter == 2` / `activePlayer == 2` to increment the inning counter. When Player 2 wins the lag (or starts first), innings increment on Player 2's opening turn before Player 1 has shot. Additionally, Standalone TPA does not increment `currentInningNumber` when a rack is won.
+
+**Steps to Reproduce**
+1. Start an APA 8-Ball or 9-Ball match and select **Player 2 Won Lag (Breaks 1st)** (either in Match Setup or on the Lag card).
+2. End Player 2's opening turn via **Next Turn** (or a non-winning Combined TPA turn).
+3. Observe `Innings` increments from `0` to `1` even though Player 1 has not come to the table yet; then end Player 1's turn and observe `Innings` stays `1`.
+4. In Standalone 2P TPA, log Player 1 winning Rack 1 (`Won Rack (*)`), then log Player 1's break of Rack 2: observe both turns are recorded under `Inn 1`.
+
+**Expected Behavior**
+- In APA 8-Ball and 9-Ball (`REQUIREMENTS.md §2.1`), an inning completes when the **second shooter in match order** (the lag loser: `lagWinnerPlayer == 2 ? 1 : 2`) ends their turn without winning.
+- In Standalone TPA (`docs/AS-inst.pdf` pp. 4–5), completing a rack advances to the next inning number (e.g., Inning 2 P1 wins rack → Rack 2 begins on Inning 3), and non-winning inning transitions honor the actual second shooter when `startingPlayer == 2`.
+
+**Actual Behavior**
+- `MatchScoringService.advanceTurn` (`line 193`), `ApaEightBallEngine.computeNextInnings` (`line 198`), `ApaNineBallEngine.recordCombinedTurn` (`line 124`), and `TpaSessionService.resolveNextInning` (`line 288`) all check `shooter == 2` instead of the second player in order.
+- `TpaSessionService.resolveNextInning` (`lines 285–287`) returns `active.currentInningNumber()` unchanged when `rackWon == true`.
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/MatchScoringService.java` (`line 193`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/ApaEightBallEngine.java` (`line 198`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/ApaNineBallEngine.java` (`line 124`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/TpaSessionService.java` (`lines 284–292`)
+
+**Root Cause & Resolution**
+- **Root cause:** Hardcoded assumption that Player 1 always breaks first (`shooter == 2` is bottom of inning), and missing inning advance on `rackWon` in `TpaSessionService`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-004 — 9-Ball SL step-up after winning on the 9-ball duplicates rack number; mid-rack wins omit deciding rack in summary
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Two APA 9-Ball rack-tracking defects violate `REQUIREMENTS.md §2.1` (Skill-Level Step-Up & Continue) and `§2.6` (Copy / Share Summary rack-by-rack breakdown):
+1. Reaching target points on the `9`-ball appends the finished rack to `rackHistory` and resets `nineBallRackState` to a fresh rack without incrementing `currentRackNumber`; choosing **Step Up SL & Continue** then records the next rack with the same duplicate rack number.
+2. Reaching target points mid-rack (on balls `1–8`) sets `completed = true`, causing `MatchSummaryFormatter.appendInProgressNineBallRack` to return early and omit the deciding partial rack from the Rack-by-Rack Summary.
+
+**Steps to Reproduce**
+1. Start an APA 9-Ball match (`SL 1` target `14` vs `SL 2` target `19`).
+2. Win Rack 1 with 8 points, then reach `14` points in Rack 2 by pocketing the `9`-ball (Rack 2 is appended to `rackHistory`).
+3. Tap **Step Up SL -> 2 & Continue**: observe the active rack header still reads `Rack 2`, and completing the next rack appends a second `R2` entry to `rackHistory`.
+4. Separately, win an APA 9-Ball match mid-rack on balls `1–4` (reaching `14` without pocketing the `9`-ball) and tap **Share Summary**: observe the final deciding rack's points are missing from **Rack-by-Rack Summary**.
+
+**Expected Behavior**
+- Stepping up SL after a match-clinching 9-ball starts cleanly on `currentRackNumber + 1` with no duplicate rack numbers in `rackHistory` or `tpaInnings`.
+- When a 9-Ball match completes mid-rack, `MatchSummaryFormatter` includes the final deciding partial rack (P1 pts, P2 pts, Dead pts) in the Rack-by-Rack Summary.
+
+**Actual Behavior**
+- `ApaNineBallEngine.finalizeCompletedRack` (`line 232`) sets `int nextRack = won ? m.currentRackNumber() : m.currentRackNumber() + 1;`, and `MatchRecord.withStepUp` (`lines 298–325`) retains `currentRackNumber`.
+- `MatchSummaryFormatter.appendInProgressNineBallRack` (`line 188`) exits immediately when `m.completed()` is `true`, even if `m.nineBallRackState()` has non-zero points for the match-winning partial rack.
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/ApaNineBallEngine.java` (`lines 163–182, 232`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/model/MatchRecord.java` (`lines 298–325`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/MatchSummaryFormatter.java` (`lines 186–205`)
+
+**Root Cause & Resolution**
+- **Root cause:** `finalizeCompletedRack` leaves `currentRackNumber` unincremented on `won == true` and `promoteWinnerSkillLevel` does not advance it when the rack was already finalized; `appendInProgressNineBallRack` conflates `completed` with having no partial rack points.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-005 — Combined 8-Ball + TPA awards `Early 8` / `Scratch on 8` to fouling shooter; completed matches remain editable
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Scorekeeper (8-Ball)
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+In Combined APA 8-Ball + TPA mode, selecting `Early 8` or `Scratch on 8` and tapping `Won Rack` awards the rack win to the active shooter instead of the opponent. Additionally, across APA 8-Ball, APA 9-Ball, and Play-the-Ghost, reaching the match target leaves all scoring buttons active and shows no race-complete banner for 8-Ball or Play-the-Ghost.
+
+**Steps to Reproduce**
+1. Start an APA 8-Ball match with **Include Accu-Stats TPA Tracking** enabled.
+2. While Player 1 is shooting, select `Scratch on 8` or `Early 8` in `8-Ball Rack Outcome Tag` and tap **Won Rack**. Observe Player 1 (the fouling shooter) is credited with the rack win instead of Player 2.
+3. Finish any APA 8-Ball or Play-the-Ghost race (e.g., reach `2/2`): observe no race-complete banner appears and tapping **Won Rack** / **Player Run-Out** continues incrementing scores past the race target (`3/2`, `4/2`, ...).
+
+**Expected Behavior**
+- `Early 8` and `Scratch on 8` clearly attribute the rack win to the opponent (or explicitly prompt/select the winning player while logging the shooter's TPA frame accurately) per `REQUIREMENTS.md §2.1`.
+- Reaching a player's race target displays a final completion summary banner (showing final rack score, e.g. `4–2` for 8-Ball, or Run-Out % for Ghost) and disables further rack/ball scoring unless undone or stepped up (9-Ball).
+
+**Actual Behavior**
+- `ApaEightBallEngine.recordCombinedTurn` (`line 153`) unconditionally calls `recordRackWin(updated, shooter, breakAndRun, specialTag, now)`.
+- `ScorekeeperTabView.renderActiveMatch` (`lines 242–259`) only renders a victory banner for `APA_NINE_BALL` and still renders `renderNineBallRackCard`, `renderEightBallRackControls`, `renderGhostControls`, and `renderCombinedTpaCard` when `match.completed()` is `true`.
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/ApaEightBallEngine.java` (`lines 115–154`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java` (`lines 242–259, 795–798, 898–960`)
+
+**Root Cause & Resolution**
+- **Root cause:** `recordCombinedTurn` assumes `rackWon` always credits `shooter`, and `renderActiveMatch` does not gate scoring controls on `!match.completed()` or render completion cards for 8-Ball / Ghost.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-006 — Play-the-Ghost UI omits Snap win and B&R tracking, and reports break scratches as Defenses
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Play-the-Ghost
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+`ScorekeeperTabView.renderGhostControls` is missing the required **Money Ball on Break (`Snap`)** instant-win action, **Break & Run (`B&R`)** option, and live **Run-Out %** display (`REQUIREMENTS.md §2.1`). Because the UI passes `"Run-Out"` as the tag, Ghost B&R and Snap counts are always `0`. Additionally, `GhostMatchEngine` stores break scratches inside `playerTwo.defenses()`, causing summaries and CSV exports to misreport break scratches as defensive shots.
+
+**Steps to Reproduce**
+1. Start a **Play the Ghost** (`9-Ball`, race to `5`) match from Scorekeeper.
+2. Inspect the rack controls: observe only `Player Run-Out`, `Ghost Won`, and `Break Scratch (Ghost Point)` exist (no `Snap` button, no `B&R` option, no live Run-Out %).
+3. Tap `Player Run-Out` and `Break Scratch (Ghost Point)`, then tap **Share Summary** or export Match History CSV.
+4. Observe `B&R: 0-0` (never incremented) and `Defenses: 0-1` (break scratch reported under Defenses).
+
+**Expected Behavior**
+- UI supports `Player Run-Out`, `Break & Run (B&R)` flag/button, `Snap (Money Ball on Break)`, `Ghost Won`, and `Break Scratch (Ghost Win)`, displaying live Run-Out % and B&R counts.
+- `MatchSummaryFormatter` and `StatsExporter` report Ghost Run-Out %, B&R, Snap, and Break Scratches clearly without mislabeling break scratches as `Defenses`.
+
+**Actual Behavior**
+- `ScorekeeperTabView.renderGhostControls` (`lines 717–757`) hardcodes `recordRackOutcome(1, true, "Run-Out")`, while `GhostMatchEngine.updatedPlayerSlot` (`lines 159–160`) only increments `breakAndRuns` when tag equals `"B&R"` and `snapWins` when tag equals `"Snap"`.
+- `GhostMatchEngine.updatedGhostSlot` (`line 165`) stores `"Break Scratch"` in `playerTwo.defenses()`, which `MatchSummaryFormatter.appendMatchStats` (`line 125`) and `StatsExporter.appendMatchTrailingColumns` (`line 132`) render as `Defenses`.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java` (`lines 717–757`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/GhostMatchEngine.java` (`lines 155–167`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/MatchSummaryFormatter.java` (`lines 114–133`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/StatsExporter.java` (`lines 126–148`)
+
+**Root Cause & Resolution**
+- **Root cause:** Tag mismatch (`"Run-Out"` vs `"B&R"`/`"Snap"`), omitted UI buttons/live Run-Out % readout, and overloading `playerTwo.defenses()` for break scratches without Ghost-aware formatting.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-007 — Geometry Lab uses `cos` instead of `1 - sin` for Cut-Angle Hit Fraction, hardcodes Mirror distances, and lacks interactive diagrams
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Drills & Lab
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+The Geometry & Cut-Angle Lab (`REQUIREMENTS.md §2.3`) computes the wrong billiard ball overlap / hit fraction formula, hardcodes inputs for Mirror bank/kick calculations, and lacks the required tap-to-pick table-diamond slider/diagram and visual Cut-Angle / Ghost-Ball / Tangent-Line guide.
+
+**Steps to Reproduce**
+1. Open **Drills & Lab → Geometry & Aim Lab**.
+2. Compute a `30°` Cut Angle (the classic **1/2-ball = 50%** hit in pool): observe it displays `Hit Fraction 86.6%` instead of `50.0%`.
+3. Under **Plus-2 & Mirror Bank/Kick**, try entering cue-to-rail distance, object-to-rail distance, and diamond span for a Mirror shot: observe only `Cue Diamond` and `Target/Object Diamond` fields exist and Mirror always uses hardcoded equal distances `2.0` and `2.0`.
+4. Tap the top table diamond diagram to pick cue/target diamonds: observe it is non-interactive, there are no sliders, and there is no visual Cut-Angle / Ghost-Ball / Tangent-Line diagram.
+
+**Expected Behavior**
+- Cut-Angle ball overlap hit fraction uses $1 - \sin(\theta)$ (`0° -> 100%` full ball, `14.5° -> 75%` 3/4 ball, `30° -> 50%` 1/2 ball, `48.6° -> 25%` 1/4 ball, `90° -> 0%`).
+- Mirror bank/kick calculator exposes cue-to-rail distance, object-to-rail distance, and along-rail diamond span inputs.
+- Table-diamond diagram supports tap-to-pick / slider input, and Cut-Angle includes a visual Ghost-Ball + `90°` stun tangent / `30°` natural roll diagram.
+
+**Actual Behavior**
+- `GeometryCalculatorService.calculateCutAngleGuide` (`line 86`) computes `Math.cos(Math.toRadians(angle)) * PERCENT_SCALE` (`86.6%` at `30°`, `66.1%` at `48.6°`).
+- `GeometryAndBreakDialogs.showGeometryLabDialog` (`line 104`) calls `calculateMirrorAimOffset(2.0, 2.0, Math.abs(c - t) + 2.0)` with hardcoded `2.0` distances.
+- `DiamondRailGuideView` (`lines 339–387`) has no touch listener, no sliders, and no Cut-Angle / Ghost-Ball / Tangent-Line visualization.
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/GeometryCalculatorService.java` (`lines 84–89`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/GeometryAndBreakDialogs.java` (`lines 41–147, 339–387`)
+
+**Root Cause & Resolution**
+- **Root cause:** Trigonometric formula used `cos(theta)` (object-ball velocity factor) instead of `1 - sin(theta)` (visual ball overlap fraction); UI omitted Mirror distance fields, touch/slider handlers, and a Cut-Angle canvas view.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-008 — Destructive delete actions execute immediately without user confirmation
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+`REQUIREMENTS.md §2.1`, `§2.4`, and `TEST_PLAN.md §3.4` explicitly require user confirmation before deleting saved history or custom drills. Currently, tapping **Delete** across Match History, TPA History, Custom Drills, Drill Sessions, Break Logs, and Player Profiles permanently deletes the record on a single accidental tap.
+
+**Steps to Reproduce**
+1. Open **Match History**, **TPA History**, **Drills & Lab**, **Break Log**, or **Settings → Saved Player Profiles**.
+2. Tap **Delete** on any item.
+3. Observe the entry is permanently deleted immediately with no confirmation dialog.
+
+**Expected Behavior**
+Every destructive delete action prompts a confirmation dialog (showing what will be deleted, with `Cancel` and `Delete` actions) before removing stored data.
+
+**Actual Behavior**
+All six delete buttons execute deletion directly inside their `OnClickListener`:
+- `MatchSetupAndHistoryDialogs.java` (`lines 366–379`)
+- `TpaDialogsAndAnalytics.java` (`lines 331–342`)
+- `DrillsTabView.java` (`lines 139–149` custom drills, `lines 188–198` drill sessions)
+- `GeometryAndBreakDialogs.java` (`lines 195–207` break logs)
+- `SettingsAndAboutDialogs.java` (`lines 183–194` player profiles)
+
+**Logs / Screenshots / Notes**
+*(None — verified directly in UI dialog handlers.)*
+
+**Root Cause & Resolution**
+- **Root cause:** Missing `MaterialAlertDialogBuilder` confirmation wrappers around delete actions.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-009 — Null `TableSize` crashes UI, SAF export payload lost on Activity recreation, and `JsonStore` skips `.bak` on parse errors
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Three reliability and crash-safety defects affect optional fields, SAF exports, and backup recovery:
+1. `tableSize` is explicitly nullable (`REQUIREMENTS.md §2.1`, `DESIGN.md §2.2`), yet multiple UI views dereference `tableSize().label()` / `defaultTable.ordinal()` without null guards, throwing `NullPointerException`.
+2. `MainActivity.pendingExportPayload` is not saved in `onSaveInstanceState`, so Activity recreation while the Android SAF file picker is open writes an empty 0-byte export file.
+3. `JsonStore.readWithBackup` only catches `IOException | JsonParseException`, so a primary file with a corrupt ISO date (`DateTimeParseException`) or invalid field (`IllegalArgumentException` / `NullPointerException`) fails instead of falling back to `.bak`.
+
+**Steps to Reproduce**
+1. Create or restore a Match, TPA session, or Break Log with `tableSize == null` (e.g., as allowed by `TpaSessionService` and `MatchRecord`) and render it in Scorekeeper, Match History, TPA tab, or Break Log: observe `NullPointerException`.
+2. Trigger any CSV/JSON/Backup SAF export with "Don't keep activities" enabled (or rotate/kill Activity while SAF picker is open) and pick a destination file: observe a 0-byte file is written.
+3. Corrupt a timestamp field inside a primary `.json` file (valid JSON syntax, invalid `Instant` string) while a valid `.bak` exists and load it via `JsonStore`: observe `DateTimeParseException` escapes without `.bak` fallback.
+
+**Expected Behavior**
+- All UI displays gracefully handle `tableSize == null` (omitting badge or displaying `"Unspecified"` / falling back to `app.settings().defaultTableSize()`).
+- SAF export payload survives Activity recreation (saved in `outState` or staged cleanly).
+- `JsonStore.readWithBackup` falls back to `.bak` on `DateTimeParseException` / `IllegalArgumentException` / `NullPointerException` (while still rethrowing `SchemaVersionException` for future schemas).
+
+**Actual Behavior**
+- Unchecked `.label()` / `.ordinal()` calls at `ScorekeeperTabView.java:264`, `MatchSetupAndHistoryDialogs.java:326`, `TpaTabView.java:171`, `GeometryAndBreakDialogs.java:183, 276`.
+- `MainActivity.java:53, 270–284` stores `pendingExportPayload` only in an instance field.
+- `JsonStore.java:155` catches only `IOException | JsonParseException`.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/MainActivity.java` (`lines 53, 129–133, 270–284`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/storage/JsonStore.java` (`lines 151–167`)
+
+**Root Cause & Resolution**
+- **Root cause:** Missing null checks on nullable `TableSize`, transient Activity field across SAF launcher round-trip, and overly narrow exception catch clause in `JsonStore.readWithBackup`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-010 — Break Performance Log ignores Player Profiles, omits `linkedMatchId`, and cannot edit Session Dates
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Drills & Lab
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Break Performance Logs fail three requirements in `REQUIREMENTS.md §2.3` and `§2.6`:
+1. Renaming a Saved Player Profile does not dynamically update Break Log history or exports (`BreakLogService.listLogs()` never resolves `PlayerProfile` names, and the Log Break dialog has no Profile picker and hardcodes `playerProfileId = null`).
+2. Launching **Log Break** from an active Scorekeeper match does not pass `linkedMatchId`, does not pre-fill the active player/breaker name, and maps `Play the Ghost` to `APA 9-Ball`.
+3. Saved Break Logs cannot have their `sessionDate` or `notes` edited in history (`TEST_PLAN.md §3.1`, `REQUIREMENTS.md §2.6`), and have no JSON export option.
+
+**Steps to Reproduce**
+1. Create a Saved Player Profile (`"John"`), then open **Drills & Lab → Break Log → + Log Break** (or tap **Log Break** inside an active Play-the-Ghost match).
+2. Observe no Saved Player Profile dropdown exists, player name defaults to `"Player 1"`, and Ghost matches default the discipline spinner to `APA 9-Ball`.
+3. Log a break, then open **Break Log** history: observe there is no **Edit Date** button and no **Export JSON** button.
+4. Rename profile `"John"` to `"John G."`: observe `BreakLogService.listLogs()` still returns the old snapshot name even for entries linked by `playerProfileId`.
+
+**Expected Behavior**
+- `showLogBreakDialog` includes a Saved Player Profile picker, accepts optional `linkedMatchId` and breaker/player pre-fill when launched from Scorekeeper, and selects `PLAY_THE_GHOST` when invoked from a Ghost match.
+- `BreakLogService.listLogs()` dynamically resolves live `PlayerProfile` names via `PlayerProfileService.resolveName(...)`, and `BreakLogService` + `showBreakLogListDialog` support editing `sessionDate` & `notes` (plus JSON export).
+
+**Actual Behavior**
+- `BreakLogService.java` (`lines 66–68`) returns raw `repository.loadBreakLogs()` with no profile resolution and defines no update method.
+- `GeometryAndBreakDialogs.java` (`lines 195–207, 258–316`) has no Edit Date button, no profile picker, hardcodes `linkedMatchId = null` and `playerProfileId = null` (`lines 299–300`), and selects `0` (`8-Ball`) vs `1` (`9-Ball`) ignoring `PLAY_THE_GHOST` (`lines 270–274`).
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/BreakLogService.java` (`lines 66–113`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/GeometryAndBreakDialogs.java` (`lines 150–321`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java` (`lines 991–1000`)
+
+**Root Cause & Resolution**
+- **Root cause:** Incomplete service and UI wiring for `BreakLogService` compared to `MatchScoringService` and `TpaSessionService`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-011 — CSV exports omit required Step-Up Milestones and TPA Rack Summary columns; Drills JSON export missing
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Local exports omit fields and formats explicitly required by `REQUIREMENTS.md §2.1`, `§2.3`, and `§2.4`:
+1. Match History CSV (`StatsExporter.exportMatchesCsv`) omits the **Step-Up Milestone summary column**.
+2. TPA History CSV (`StatsExporter.exportTpaCsv`) omits the **Rack Summary column**.
+3. Drills & Lab (`DrillsTabView`) only provides CSV export and omits the required **JSON export**.
+
+**Steps to Reproduce**
+1. Complete an APA 9-Ball match with an SL Step-Up milestone and export **Match History → Export CSV**: inspect the CSV header — `StepUpMilestones` is missing.
+2. Export **TPA History → Export CSV**: inspect the CSV header — there is no `RacksSummary` column.
+3. Open **Drills & Lab**: observe `"Export Drills CSV"` exists, with no `"Export Drills JSON"` option.
+
+**Expected Behavior**
+- Match History CSV includes both `RacksSummary` and `StepUpMilestones` summary columns (`REQUIREMENTS.md §2.1`).
+- TPA History CSV includes a formatted `RacksSummary` column (`REQUIREMENTS.md §2.4`).
+- Drills & Lab supports exporting drill sessions in both CSV and JSON via SAF (`REQUIREMENTS.md §2.3`).
+
+**Actual Behavior**
+- `StatsExporter.java` (`lines 29–38, 126–148`) outputs only `RacksSummary` and `Notes`.
+- `StatsExporter.java` (`lines 42–48, 150–188`) has no rack summary column.
+- `DrillsTabView.java` (`lines 81–96`) exposes only CSV export.
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/StatsExporter.java` (`lines 29–48, 126–188`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/DrillsTabView.java` (`lines 81–96`)
+
+**Root Cause & Resolution**
+- **Root cause:** Missing CSV columns in `StatsExporter` and missing JSON export button in `DrillsTabView`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-012 — Missing History and Analytics filters, filtered summaries, Break Scratch %, and linked TPA sync
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Several filtering, reporting, and synchronization requirements across Match History, TPA History, and the Equalizer Trends Dashboard (`REQUIREMENTS.md §2.1, §2.4`) are incomplete or inconsistent:
+1. **Match History (`MatchSetupAndHistoryDialogs`):** Declares `dateRange = {null, null}` (`line 292`) without any From/To date picker controls, and displays no summary stats across filtered games.
+2. **TPA History (`TpaDialogsAndAnalytics.showTpaHistoryDialog`):** Hardcodes `tableSize = null`, `fromDate = null`, `toDate = null` (`lines 269–272`) with no UI controls for Table Size or Date Range (`All Time`, `Last 30/90 Days`, `This Year`, custom), and omits the filtered **Career TPA & cumulative 5-error summary** header.
+3. **Analytics Dashboard (`PracticeAnalyticsService` & `TpaDialogsAndAnalytics.showAnalyticsDashboard`):**
+   - No **Discipline** filter parameter or UI selector (`REQUIREMENTS.md §2.4`).
+   - Omits **Break Scratch %** in the Equalizer & Break Trends card (`lines 187–196`).
+   - `From Date` / `To Date` buttons (`lines 93–103`) never update their label to show the chosen date and offer no quick presets or Clear button.
+   - `computeEightBallStats` and `computeNineBallStats` (`PracticeAnalyticsService.java:206–251`) include `endedEarly` matches (with `winnerPlayer == 0` and `matchPoints == 0`) in the denominator of `winPercent` and 9-ball `avgMatchPoints`, diluting completed-match statistics.
+   - When `playerQuery` is empty, `targetSide` / `pickMatchingPlayerSummary` (`lines 269–295`) always default to Player 1 rather than checking whether a player matches the `primaryUser` profile.
+4. **Linked TPA Edit/Delete Sync (`TpaSessionService.java:210–228`):** Editing `sessionDate`/`notes` or deleting a linked APA+TPA record from TPA History does not update/sync the parent `MatchRecord` in `match-history.json`, allowing dates/notes to diverge or deleted entries to reappear when the match is edited.
+
+**Steps to Reproduce**
+1. Open **Match History**: look for Date Range pickers and a filtered summary bar.
+2. Open **TPA History**: look for Table Size filter, Date Range filter, and filtered Career TPA / 5-error summary.
+3. Open **Practice Analytics & Equalizer Trends**: pick a `From Date` (button still says `From Date`), look for a `Discipline` filter and `Break Scratch %` readout.
+4. Save a linked APA+TPA match, edit its date in **TPA History**, then inspect the match in **Match History**: dates no longer match.
+
+**Expected Behavior**
+All required filters, date-range presets/labels, filtered Career TPA / match summaries, Break Scratch %, primary-user side resolution, completed-match win/match-point denominators, and bidirectional linked-match metadata sync work as specified in `REQUIREMENTS.md §2.1` and `§2.4`.
+
+**Actual Behavior**
+Described in Summary above.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/MatchSetupAndHistoryDialogs.java` (`lines 270–428`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/TpaDialogsAndAnalytics.java` (`lines 74–387`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/PracticeAnalyticsService.java` (`lines 102–295`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/TpaSessionService.java` (`lines 210–228`)
+
+**Root Cause & Resolution**
+- **Root cause:** Filter UIs and analytics calculations only partially implemented the full set of filter/summary criteria defined in `REQUIREMENTS.md`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-013 — Rules `All` chip collapses in `HorizontalScrollView`, and offline rulebook omits required topics
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** Rules & Charts
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+In the **Rules** tab (`RulesTabView`), the `"All"` filter button uses `layout_width = 0dp` with `layout_weight = 1` inside a `HorizontalScrollView`, causing it to collapse to `0px` width on device screens so users cannot reset the topic filter back to `All`. Additionally, active topic chips are not highlighted, rule cards are static rather than expandable/collapsible, and several rulebook topics from `REQUIREMENTS.md §2.5` are absent from `SeedData.rulesCatalog()`.
+
+**Steps to Reproduce**
+1. Open the **Rules** tab on a phone screen and inspect the horizontal topic filter row: the `"All"` chip collapses to `0px` width because the five topic buttons exceed screen width.
+2. Tap `APA 8-Ball`: no chip highlights as selected, and once filtered, returning to `"All"` is impossible if `"All"` collapsed.
+3. Search for `"rack"`, `"jump"`, `"masse"`, `"coaching"`, `"push out"` (`p`), or `"miscue"` (`q`): observe missing or incomplete rule explanations.
+
+**Expected Behavior**
+- `"All"` chip uses `WRAP_CONTENT` width (matching sibling topic chips) and visually indicates the active selected topic.
+- Rule cards expand/collapse smoothly (`REQUIREMENTS.md §2.5`, `TEST_PLAN.md §3.5`).
+- Offline rulebook covers rack setup, frozen-ball rail rules, jump/massé cue rules, coaching etiquette, APA vs BCA/WPA push-out distinction, and full Accu-Stats `M`/`K`/`S`/`P`/`N`/`n`/`x`/`p`/`q` definitions.
+
+**Actual Behavior**
+- `RulesTabView.java:85` passes `UiSupport.weightedParams(context, 4)` (`0dp, weight=1`) for `"All"` inside `HorizontalScrollView`, and `renderResults()` (`lines 116–124`) renders always-expanded static cards.
+- `SeedData.java` (`lines 114–225`) omits rack setup, frozen-ball rail rule details, jump/massé cue rules, coaching etiquette, and explicit descriptions of `M`, `S`, `p`, and `q` in `rule:tpa-formula`.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/RulesTabView.java` (`lines 76–125`)
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/storage/SeedData.java` (`lines 114–225`)
+
+**Root Cause & Resolution**
+- **Root cause:** Misuse of `weightedParams` (`0dp + weight`) inside `HorizontalScrollView`; static card rendering; abbreviated rulebook seed data.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-014 — Elapsed Match Timer never resets between matches, freezes when paused, extension denials silent, and extension seconds unconfigurable
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** Shot Clock
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Several Shot Clock and Match Timer workflows diverge from `REQUIREMENTS.md §2.2`:
+1. `ShotClockStateMachine.resetMatchTimer()` is never exposed on `TimerController` or called when starting/archiving/discarding a match, so elapsed match time accumulates across consecutive matches.
+2. When the shot clock is paused, `TimerController.tickRunnable` stops ticking even though `matchTimerRunning` stays `true`, causing the displayed `Match Elapsed` readout to freeze until the shot clock resumes.
+3. Tapping `+Extension` when denied (`1/rack` limit reached or during `60s` Timeout) gives zero user feedback.
+4. `extensionSeconds` (default `+25s`) cannot be configured in **Settings**.
+
+**Steps to Reproduce**
+1. Run the Shot Clock for 1 minute during Match 1, archive Match 1, then start Match 2: observe Match 2 starts with `01:00+` already on the Match Elapsed timer and no way to reset it.
+2. Start the Shot Clock, then tap **Start / Pause** to pause it: observe `Match Elapsed` stops updating on screen until Start is tapped again, then jumps forward.
+3. With unlimited extensions disabled, tap `+Extension` twice in the same rack: observe the second tap does nothing silently.
+4. Open **Settings**: observe no setting exists to configure extension seconds (`+25s` / `+30s`).
+
+**Expected Behavior**
+- Starting, archiving, or discarding a match resets the elapsed match timer cleanly (and a Reset Match Timer control is available on the Shot Clock tab).
+- Elapsed match timer continues updating visually while active (or pauses/resumes intentionally with a dedicated control).
+- Denied `+Extension` shows a clear toast explaining why (`1 extension per player per rack used` or `Unavailable during coaching timeout`).
+- **Settings** includes a configurable **Extension Duration (sec)** input (`5–180s`).
+
+**Actual Behavior**
+- `TimerController.java` omits `resetMatchTimer()` and stops `tickRunnable` at line `55` whenever `!snap.running()`.
+- `ShotClockTabView.java:90–98` catches exceptions around `grantExtension()` instead of checking its `boolean` return value.
+- `SettingsAndAboutDialogs.java:53–136` carries forward `clockCfg.extensionSeconds()` without a UI field.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/service/TimerController.java` (`lines 50–59, 135–160`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ShotClockTabView.java` (`lines 90–108`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java` (`lines 199, 214, 1039–1044`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/SettingsAndAboutDialogs.java` (`lines 53–136`)
+
+**Root Cause & Resolution**
+- **Root cause:** Missing `TimerController.resetMatchTimer()` delegation, tick scheduling tied only to `snap.running()`, ignored `boolean` return on `grantExtension()`, and omitted Settings field.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-015 — Match Setup and TPA Setup dialog gaps and 12-turn scoresheet truncation
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** Scorekeeper (8-Ball)
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Both Match Setup (`MatchSetupAndHistoryDialogs`) and Standalone TPA Setup/Scoring (`TpaTabView`) have workflow gaps against `REQUIREMENTS.md §2.1` and `§2.4`:
+1. **Match Setup** lacks an inline **APA Race & `20-0` Charts** button, leaves **Swap Player 1 <-> Player 2** visible when `Play the Ghost` is selected, does not update profile-populated SL inputs when switching between 8-Ball and 9-Ball, and swapping players triggers async `Spinner.onItemSelected` callbacks that overwrite custom-edited names/SLs.
+2. **TPA Setup** lacks an optional **Starting Breaker** selector (`startingPlayer` hardcoded to `1`), does not sync `p1Name`/`p2Name` inputs when a Saved Player Profile is selected, and `showSaveTpaDialog` hardcodes `endedEarly = false` (no way to mark an unfinished TPA session as ended early).
+3. **TPA Inning Scoresheet** (`TpaTabView.renderScoresheetCard:480`) truncates display to the last 12 entries instead of showing the full scrollable inning log.
+
+**Steps to Reproduce**
+1. Tap **New Practice Match**: look for an inline **APA Race & `20-0` Charts** button (missing); switch Discipline to `Play the Ghost` (Swap button stays visible); switch between 8-Ball and 9-Ball with a profile selected (SL does not switch between 8B SL and 9B SL); edit a player's SL and tap **Swap** (overwritten on next frame by `onItemSelected`).
+2. Tap **New 2P 1v1 TPA**: look for a Starting Breaker picker (missing); select a profile in `Player 2 Profile` (`Player 2 Name` field still says `"Player 2"`); tap **Save & Archive** (no `Ended Early` option).
+3. Log more than 12 turns in a TPA session: observe turns older than the last 12 disappear from the Inning Scoresheet.
+
+**Expected Behavior**
+- Match Setup includes an inline **APA Race & `20-0` Charts** button, hides Swap in Play-the-Ghost mode, updates SLs on discipline switch when a profile is selected, and suppresses stale `onItemSelected` overwrites during Swap.
+- TPA Setup includes a Starting Breaker selector (2P mode), syncs profile name fields cleanly, offers Completed vs Save Early on archive, and displays the full scrollable inning scoresheet.
+
+**Actual Behavior**
+Described in Summary above.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/MatchSetupAndHistoryDialogs.java` (`lines 40–194`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/TpaTabView.java` (`lines 471–496, 536–634`)
+
+**Root Cause & Resolution**
+- **Root cause:** Missing dialog controls, unsynchronized Spinner listeners, hardcoded `startingPlayer`/`endedEarly`, and hardcoded `entries.size() - 12` cutoff.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-016 — Drills live counter missing `Reset` button and history capped at 10 sessions
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** Drills & Lab
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+The live drill session dialog (`DrillsTabView.showLogDrillDialog`) omits the required `Reset` button alongside `+ Hit` and `+ Miss` (`REQUIREMENTS.md §2.3`), and `renderRecentSessions` caps the visible drill session history at 10 entries (`Math.min(10, sessions.size())`), preventing users from viewing, editing dates on, or deleting older sessions. Drill cards also do not show a recent trend indicator per drill.
+
+**Steps to Reproduce**
+1. Open **Drills & Lab** and tap **Log / Run Drill** on any drill.
+2. Tap `+ Hit` and `+ Miss`, then look for a `Reset` button to restart the live counter: none exists.
+3. Log more than 10 drill sessions: observe sessions beyond the 10 newest are inaccessible in the UI.
+
+**Expected Behavior**
+- Live drill counter provides `+ Hit`, `+ Miss`, and `Reset` controls (`REQUIREMENTS.md §2.3`).
+- Users can access full drill session history (e.g., via a scrollable "View All Drill Sessions" dialog or unfiltered list) to edit custom dates or delete older entries, plus see recent hit-rate trends per drill.
+
+**Actual Behavior**
+- `DrillsTabView.java:234–257` renders only `+ Hit` and `+ Miss`.
+- `DrillsTabView.java:167` limits display to `Math.min(10, sessions.size())`.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/DrillsTabView.java` (`lines 160–262`)
+
+**Root Cause & Resolution**
+- **Root cause:** Missing `Reset` button in `counterRow` and hardcoded 10-item slice without a full-history view.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-017 — Spinners show raw enum names, Dark Mode score contrast is low, `Miscue (e)` typo, and Settings restore dialog pitfalls
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** Settings / Backup
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Multiple UI polish, readability, and settings lifecycle defects were found across dialogs and Dark Mode styling:
+1. **Raw enum names in Spinners:** `Discipline`, `TableSize`, `ThemePreference`, `StartupTab`, and `BreakControl` define `.label()` but do not override `toString()`, so `UiSupport.makeSpinner` displays `APA_EIGHT_BALL`, `SEVEN_FOOT`, `REMEMBER_LAST`, `CENTER_PARK`, and `SYSTEM` instead of human-readable labels.
+2. **Dark Mode low contrast:** `ScorekeeperTabView.buildPlayerCard` (`line 365`) and `TpaTabView.buildPlayerTpaCard` (`line 213`) draw the active player's large score/TPA in `@color/accent_dark` (`#36648B`) on `@color/accent_pill_bg` (`#233A50`), giving ~1.7:1 contrast in Dark Mode (should use `@color/accent_pill_fg` `#93C5FD`).
+3. **Accu-Stats notation typo:** `strings.xml:25` defines `tpa_miscue_e` as `"Miscue (e)"` and `ScorekeeperTabView.java:806` uses it instead of `"Miscue (q)"` (`AS-inst.pdf` p. 2, `REQUIREMENTS.md §2.4`).
+4. **Settings dialog stays open over Backup Restore:** Tapping **Restore JSON** inside `SettingsAndAboutDialogs.showSettingsDialog` (`line 108`) leaves the Settings dialog open with pre-restore values; tapping **Save Settings** afterwards silently overwrites the restored `AppSettings`. Also, renaming a Player Profile inside Settings does not refresh open tabs if Settings is canceled, the backup filename (`"billiardtoolbox-backup.json"`) is not timestamped (`REQUIREMENTS.md §2.6`), and the **Diagnostic Logs** dialog (`line 322`) omits a **Copy** button (`TEST_PLAN.md §2`).
+
+**Steps to Reproduce**
+1. Open **New Practice Match**, **Settings**, or **Log Break** and inspect the dropdowns: raw `UPPER_SNAKE_CASE` enum identifiers appear.
+2. Switch **Settings → Theme** to `DARK` and start a match or TPA session: inspect the active player's big score/TPA text contrast.
+3. Start a Combined APA + TPA match and inspect the miscue checkbox: reads `Miscue (e)`.
+4. Open **Settings**, tap **Restore JSON**, complete a restore with different settings, then tap **Save Settings** on the still-open Settings dialog: restored settings are overwritten.
+
+**Expected Behavior**
+- Spinners display human-readable `.label()` strings.
+- Active player score/TPA text uses high-contrast `@color/accent_pill_fg` in both Light and Dark modes.
+- Miscue checkbox reads `Miscue (q)`.
+- Selecting **Restore JSON** dismisses the Settings dialog first; profile edits trigger `onSettingsChanged`; backup exports suggest a timestamped filename (e.g., `billiardtoolbox-backup-YYYYMMDD-HHMMSS.json`); Diagnostic Logs includes a **Copy** button.
+
+**Actual Behavior**
+Described in Summary above.
+
+**Logs / Screenshots / Notes**
+- `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/model/{Discipline,TableSize,ThemePreference,StartupTab,BreakControl}.java`
+- `android-app/src/main/res/values/strings.xml` (`line 25`)
+- `android-app/src/main/res/values-night/colors.xml` (`lines 5, 13, 14`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java` (`lines 365, 806`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/TpaTabView.java` (`line 213`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/SettingsAndAboutDialogs.java` (`lines 91–116, 322–346`)
+
+**Root Cause & Resolution**
+- **Root cause:** Missing `toString()` overrides (or label mapping) for `ArrayAdapter`, wrong night color token (`accent_dark` vs `accent_pill_fg`), wrong string resource reference, and non-dismissing Settings dialog around restore.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-018 — Checkstyle, PMD, and SpotBugs skipped on `:android-app`, and `-Xlint` compiler warnings not enabled
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** Build / CI
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+`REQUIREMENTS.md §3` (CI/CD & Zero-Warning Gate) and `CODING_STANDARDS.md §1, §3` mandate Checkstyle (file LOC ≤ 400, method LOC ≤ 40, params ≤ 5), PMD, SpotBugs, and zero `-Xlint:deprecation` / `-Xlint:unchecked` warnings across all modules. However, root `build.gradle` only configures Checkstyle/PMD/SpotBugs for `JavaPlugin` (which `:android-app` does not apply) and does not enable `-Xlint:deprecation` / `-Xlint:unchecked` on `JavaCompile` tasks.
+
+**Steps to Reproduce**
+1. Inspect `build.gradle` (`lines 77–113`) and `android-app/build.gradle`: `:android-app` applies `com.android.application`, not `org.gradle.api.plugins.JavaPlugin`.
+2. Inspect `config/checkstyle/suppressions.xml` (`lines 11–13`), which contains a suppression rule specifically targeting `android-app/src/main/java`, confirming Checkstyle was intended to run on `:android-app`.
+3. Note `:android-app` currently contains files far exceeding the Checkstyle limits (`ScorekeeperTabView.java`: 1,140 LOC & 11-param methods; `TpaTabView.java`: 655 LOC & 13-param methods; `MatchSetupAndHistoryDialogs.java`: 476 LOC; `TpaDialogsAndAnalytics.java`: 409 LOC) yet `./ci.sh` passes without checking `:android-app`.
+
+**Expected Behavior**
+- Either Checkstyle/PMD/SpotBugs are wired to `:android-app` as well (with large UI classes refactored into focused modules adhering to `CODING_STANDARDS.md`), or `REQUIREMENTS.md` / `CODING_STANDARDS.md` explicitly scope those checks to `:toolbox-core` while Android Lint covers `:android-app`.
+- `JavaCompile` tasks enable `-Xlint:deprecation` and `-Xlint:unchecked` (and `-Werror`) across both modules per `REQUIREMENTS.md §3`.
+
+**Actual Behavior**
+Checkstyle, PMD, and SpotBugs execute only on `:toolbox-core`, and neither module passes `-Xlint:deprecation` or `-Xlint:unchecked` to `javac`.
+
+**Logs / Screenshots / Notes**
+- `build.gradle` (`lines 77–113`)
+- `android-app/build.gradle` (`lines 32–35`)
+- `config/checkstyle/suppressions.xml` (`lines 11–13`)
+- `docs/REQUIREMENTS.md` (`§3 CI/CD & Zero-Warning / Zero-Deprecation Gate`)
+
+**Root Cause & Resolution**
+- **Root cause:** `sub.plugins.withType(JavaPlugin)` does not trigger for Android Gradle Plugin (`com.android.application`) modules, and `tasks.withType(JavaCompile)` options were never configured.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+### BUG-019 — Hardcoded accent hex in drawables and minor documentation drift
+
+- **Status:** Open
+- **Severity:** Low
+- **Area:** Help / About
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements & Code Review
+- **Reported:** 2026-12-23
+- **Fixed In:** *(pending)*
+
+**Summary**
+Minor compliance and documentation mismatches against `REQUIREMENTS.md §3` and `CODING_STANDARDS.md §2`:
+1. `#4682B4` is hardcoded in `ic_launcher_background.xml` (`line 9`) and `ic_brand_emblem.xml` (`line 9`) instead of referencing `@color/accent`, and duplicated in `values-night/colors.xml` (`line 4`) instead of inheriting from `values/colors.xml`.
+2. `docs/DESIGN.md` (`line 125`) documents a 4-parameter `ApaRaceCharts.nineBallMatchPoints(winnerSl, winnerPts, loserSl, loserPts)` signature and `20-0 .. 10-10` range, whereas the actual implementation and official APA 9-Ball rules use `(loserSl, loserPts)` and `20-0 .. 12-8`.
+3. `README.md` (`line 18`), `docs/TODO.md` (`line 38`), and `docs/TRACEABILITY_MATRIX.md` (`line 5`) still reference `v0.1.3` instead of the current `v0.1.5` baseline (`gradle.properties` / `CHANGELOG.md`).
+
+**Steps to Reproduce**
+1. Run `grep -rn -i 4682B4 android-app/src/` and observe 4 occurrences across drawables and night colors.
+2. Compare `docs/DESIGN.md:125` with `ApaRaceCharts.java:81` and compare version strings in `README.md`, `docs/TODO.md`, and `docs/TRACEABILITY_MATRIX.md` with `gradle.properties`.
+
+**Expected Behavior**
+- `@color/accent` is defined once in `res/values/colors.xml` and referenced by drawables and night themes.
+- Design and project docs match the implemented API signatures and current release version (`v0.1.5`).
+
+**Actual Behavior**
+Described in Summary above.
+
+**Logs / Screenshots / Notes**
+- `android-app/src/main/res/drawable/ic_launcher_background.xml` (`line 9`)
+- `android-app/src/main/res/drawable/ic_brand_emblem.xml` (`line 9`)
+- `android-app/src/main/res/values-night/colors.xml` (`line 4`)
+- `docs/DESIGN.md` (`line 125`), `README.md` (`line 18`), `docs/TODO.md` (`line 38`), `docs/TRACEABILITY_MATRIX.md` (`line 5`)
+
+**Root Cause & Resolution**
+- **Root cause:** Vector drawables and night colors copied hex values directly; docs were not fully refreshed after `v0.1.4`–`v0.1.5`.
+- **Fix:** *(pending)*
+- **Verification:** *(pending)*
+
+---
+
+## Resolved Issues
+
+### BUG-020 — `REQUIREMENTS.md §2.4` TPA 5-error rules contradict `AS-inst.pdf` and omit key scoring rules
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+Several automated TPA calculation rules in `docs/REQUIREMENTS.md §2.4` (`lines 92, 100–107`) directly contradict the referenced authoritative specification (`docs/AS-inst.pdf`) or omit rules needed to compute TPA deterministically.
+
+**Steps to Reproduce**
+1. Read `docs/REQUIREMENTS.md §2.4` lines `92` and `100–107`.
+2. Cross-check each rule against `docs/AS-inst.pdf` pages `2`, `4`, `5`, and `6` (Tom Fisher `.776` / Paul Clark `.563` sample session).
+
+**Expected Behavior**
+`REQUIREMENTS.md §2.4` should match `docs/AS-inst.pdf` accurately and completely across `5b` kick-in exemptions, `5a + 5b` stacking, foul ball-credit exclusion, `M^q` error count, `S^p` safety exemption, rack boundaries, intentional/3-foul frames, and `0 / 0` TPA handling.
+
+**Actual Behavior**
+Previously overstated `5b` circled kick-in exemption and `5a + 5b` stacking and omitted the remaining rules.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.4.1`)
+- `docs/AS-inst.pdf` (`pages 2, 4, 5, 6`)
+
+**Root Cause & Resolution**
+- **Root cause:** Summarized Accu-Stats prose in `REQUIREMENTS.md` over-generalized the `5a`/`5b` stacking and circled kick-in rules and left edge cases unstated.
+- **Fix:** Updated `docs/REQUIREMENTS.md` (`REQ-2.4.1`) to align verbatim with `docs/AS-inst.pdf` (single-ball `runBallsCredited == 1` circled kick-in exemption, `5a + 5b` stacking with main category vs `NONE + P`, foul ball-credit exclusion, `M^q = 1` Miss Error without `5b` exemption, `S^p` exemption + same-rack scope, intentional/3-foul frames, and `.000` for `0 / 0`).
+- **Verification:** Cross-checked against `docs/AS-inst.pdf` pages 2–6; `codespell` and header checks pass.
+
+---
+
+### BUG-021 — `REQUIREMENTS.md §2.1` has conflicting and ambiguous APA auto-inning rules
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+`docs/REQUIREMENTS.md §2.1` specified two conflicting rules for automatic inning increments and left `"bottom/second player"` ambiguous when Player 2 wins the lag or after Winner-Breaks hands the break to the lag loser.
+
+**Steps to Reproduce**
+1. Compare `docs/REQUIREMENTS.md` standard APA inning bullets against combined-TPA inning bullets.
+2. Trace a match where Player 2 wins the lag or where the lag loser wins Rack 1 and breaks Rack 2.
+
+**Expected Behavior**
+One consistent APA inning rule mapping the bottom-of-inning player unambiguously to the lag loser (`opponent(lagWinnerPlayer)`), with `0` innings on B&R / `8OB` / `9OS` and aligned wording across standard and combined-TPA sections.
+
+**Actual Behavior**
+Previously conflicted between `"bottom/second player ends their turn without winning"` and `"completing both turns increments Innings"`.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.1.1`, `REQ-2.1.2`, `REQ-2.1.3`, `REQ-2.1.4`, `REQ-2.1.5`)
+
+**Root Cause & Resolution**
+- **Root cause:** Informal phrasing across standard and combined-TPA bullets without specifying the lag-loser invariant and rack-boundary cases.
+- **Fix:** Unified all APA 8-Ball and 9-Ball auto-inning definitions in `docs/REQUIREMENTS.md` (`REQ-2.1.1`–`REQ-2.1.5`) around the lag loser (`opponent(lagWinnerPlayer)`) as the bottom-of-inning player.
+- **Verification:** Audited all five subsections in `docs/REQUIREMENTS.md` for consistency.
+
+---
+
+### BUG-022 — `REQUIREMENTS.md §2.1` APA 9-Ball spec contradicts dead-ball rules, omits mid-rack cap / step-up `20-0` rules, and has ambiguous TPA auto-fill
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+The APA 9-Ball scoring specification in `docs/REQUIREMENTS.md §2.1` contained contradictory `9OS` dead-ball wording, omitted mid-rack match-completion / score-overflow / SL step-up `20-0` rules, and required impossible break-vs-run TPA auto-fill from plain ball taps alone.
+
+**Steps to Reproduce**
+1. Review `docs/REQUIREMENTS.md §2.1` APA 9-Ball and Combined TPA subsections.
+
+**Expected Behavior**
+Consistent `9OS` dead-ball (`0` pts) wording, mid-rack partial-rack exemption from the completed-rack `== 10` audit, target-overflow preservation for SL Step-Up, final stepped-up SL for `20-0` calculation (`20-0` to `12-8`), early-save milestone semantics, and explicit opening-turn Break vs Run ball split in Combined 9-Ball + TPA.
+
+**Actual Behavior**
+Previously wrote `"dead balls credited"`, omitted partial-rack / step-up `20-0` / early-save rules, and assumed `1–9` ball taps alone distinguish break vs run balls.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.1.4`, `REQ-2.1.5`)
+
+**Root Cause & Resolution**
+- **Root cause:** High-level feature bullets omitted key APA 9-Ball boundary conditions and break-vs-run TPA disambiguation.
+- **Fix:** Updated `REQ-2.1.4` and `REQ-2.1.5` in `docs/REQUIREMENTS.md` with exact `9OS` dead-ball, partial-rack, target-overflow, SL step-up `20-0`, and opening-turn break-vs-run TPA specifications.
+- **Verification:** Audited against official APA 9-Ball rules and `REQ-2.4.1`.
+
+---
+
+### BUG-023 — `REQUIREMENTS.md §2.1` APA 8-Ball combined TPA spec conflates foul rack losses with rack wins and omits 8-Ball outcomes
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+In `docs/REQUIREMENTS.md §2.1`, Combined APA 8-Ball + TPA grouped `Scratch on 8` and `Early 8` under shooter winning the rack and omitted wrong/unmarked pocket 8 and scratch on 8-on-the-Break.
+
+**Steps to Reproduce**
+1. Compare `docs/REQUIREMENTS.md §2.1` APA 8-Ball scoring bullets with `§2.5` Rules.
+
+**Expected Behavior**
+Explicit separation of Shooter Rack Wins (`Standard Win`, `B&R`, `8OB`) from Shooter Rack Losses / Opponent Wins (`Early 8`, `Scratch on 8`, `Wrong / Unmarked Pocket on 8`, `Scratch on 8OB`) in both standard and Combined TPA modes.
+
+**Actual Behavior**
+Previously lumped foul rack losses under `"winning the rack"` on the shooter's turn and omitted wrong-pocket 8 and scratch on 8OB.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.1.2`, `REQ-2.1.3`, `REQ-2.5.1`)
+
+**Root Cause & Resolution**
+- **Root cause:** Rack outcome tags were listed together without separating shooter-win outcomes from opponent-win foul outcomes.
+- **Fix:** Separated Shooter Rack Wins from Shooter Rack Losses (Opponent Wins Rack) with explicit TPA `rackWon = false` error logging rules in `REQ-2.1.2` and `REQ-2.1.3`.
+- **Verification:** Cross-checked against `REQ-2.5.1` APA 8-Ball rules.
+
+---
+
+### BUG-024 — `REQUIREMENTS.md §2.4` requires auto-archiving "completed" standalone TPA matches without a completion criterion
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+`docs/REQUIREMENTS.md §2.4` mandated auto-archiving completed standalone TPA matches while defining no race target or completion condition in Standalone TPA Setup.
+
+**Steps to Reproduce**
+1. Compare `docs/REQUIREMENTS.md §2.4` Session Setup & Modes with Automatic & Early Save.
+
+**Expected Behavior**
+Explicitly define optional Race-to Target (with open-ended sessions archived manually as Completed or Ended Early) and distinguish automatic linked archival for Combined APA + TPA matches.
+
+**Actual Behavior**
+Previously required auto-archiving completed standalone TPA matches with no completion definition.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.4.2`)
+
+**Root Cause & Resolution**
+- **Root cause:** Archival wording was mirrored from Match History (`§2.1`) without defining a completion condition for standalone TPA sessions.
+- **Fix:** Updated `REQ-2.4.2` in `docs/REQUIREMENTS.md` to add an optional Race-to Target (empty = open-ended) and specify exact archival triggers for open-ended, target-based, and linked APA + TPA sessions.
+- **Verification:** Audited `REQ-2.4.2` for internal consistency.
+
+---
+
+### BUG-025 — `REQUIREMENTS.md §2.1` Play-the-Ghost spec omits 6-Ball money ball, conflates `Snap` / `B&R`, and omits Table/Profile setup
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+The Play-the-Ghost section omitted the `6`-ball money ball, conflated `Snap` with `Break & Run`, left `Run-Out %` calculation undefined for snaps, and omitted `Table Size` and `Saved Player Profile` from setup.
+
+**Steps to Reproduce**
+1. Review `docs/REQUIREMENTS.md §2.1` Play-the-Ghost Scoring against Match Setup and Analytics.
+
+**Expected Behavior**
+Include `(6/8/9/10)` money balls, distinct `Snap`, `Run-Out`, `B&R`, and `Break Scratch` outcomes, explicit `Run-Out %` formula, and Saved Player Profile + Table Size setup fields.
+
+**Actual Behavior**
+Previously listed only `(8/9/10)`, conflated `Snap / B&R`, and omitted Profile / Table Size setup.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.1.6`)
+
+**Root Cause & Resolution**
+- **Root cause:** Incomplete specification of Ghost setup fields and rack outcome stat formulas.
+- **Fix:** Updated `REQ-2.1.6` in `docs/REQUIREMENTS.md` with all four money balls (`6/8/9/10`), Profile/Table Size setup, distinct `Snap` / `B&R` / `Break Scratch` definitions, and exact `Run-Out %` formula.
+- **Verification:** Cross-checked against `REQ-2.1.1` and `REQ-2.4.3`.
+
+---
+
+### BUG-026 — `REQUIREMENTS.md §2.1, §2.4` History and Analytics specs conflict on auto-save and leave aggregations underspecified
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+History and Analytics specs conflicted between automatic archival and 9-Ball SL step-up/Undo, and left default unfiltered player attribution, Analytics `Discipline` options, `Average Margin / Match Points`, `endedEarly` denominators, and bidirectional linked-TPA sync undefined.
+
+**Steps to Reproduce**
+1. Review `docs/REQUIREMENTS.md §2.1` Match History and `§2.4` Analytics Dashboard.
+
+**Expected Behavior**
+Consistent Completed (Pending Archive) lifecycle, primary-user default attribution, explicit Analytics `Discipline` values, completed-match `Win %` / `Average 20-0 Match Points` denominators, and bidirectional linked Match/TPA edit/delete sync.
+
+**Actual Behavior**
+Previously contradictory on auto-save and silent on aggregation denominators, default player side, and linked sync.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.1.7`, `REQ-2.4.2`, `REQ-2.4.3`)
+
+**Root Cause & Resolution**
+- **Root cause:** Feature-level prose omitted exact aggregation denominators, player-side disambiguation, and linked-entity lifecycle rules.
+- **Fix:** Resolved archival lifecycle (`REQ-2.1.7`), bidirectional linked TPA edit/delete rules (`REQ-2.1.7`, `REQ-2.4.2`), and exact Analytics filters, attribution, and completed-match denominators (`REQ-2.4.3`).
+- **Verification:** Cross-checked `REQ-2.1.4`, `REQ-2.1.7`, `REQ-2.4.2`, and `REQ-2.4.3`.
+
+---
+
+### BUG-027 — `REQUIREMENTS.md §2.2, §2.6, §3` Shot Clock, Settings, and process-death timer specs are ambiguous or incomplete
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+Shot Clock, Settings, and timer persistence sections had conflicting `+25s / +30s` defaults, omitted `Default Table Size` and `Extension Duration` from `§2.6 Settings`, and left auto-reset state, timeout extension denial, match-timer reset, wake-lock scope, and process-death timer recovery undefined.
+
+**Steps to Reproduce**
+1. Cross-check `docs/REQUIREMENTS.md §2.2`, `§2.6`, and `§3`.
+
+**Expected Behavior**
+Single default (`+25s`, `5–180s`), complete Settings inventory, clear auto-reset/extension/elapsed-timer rules, and timestamp-based timer persistence across process death.
+
+**Actual Behavior**
+Previously ambiguous across all of these behaviors.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.2.1`, `REQ-2.2.2`, `REQ-2.6.3`, `REQ-3.1`)
+
+**Root Cause & Resolution**
+- **Root cause:** Cross-references between `§2.1`, `§2.2`, `§2.6`, and `§3` were not harmonized.
+- **Fix:** Standardized `+25s` default (`5–180s`), added `Default Table Size` and `Extension Duration` to `REQ-2.6.3`, and specified elapsed-timer reset, paused-on-turn-auto-reset, timeout extension denial feedback, and timestamped process-death timer persistence across `REQ-2.2.1`, `REQ-2.2.2`, and `REQ-3.1`.
+- **Verification:** Audited all Shot Clock & Settings references in `docs/REQUIREMENTS.md`.
+
+---
+
+### BUG-028 — `REQUIREMENTS.md §2.3` Drills, Break Log, and Geometry Lab specs omit normative formulas and edge-case rules
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+`docs/REQUIREMENTS.md §2.3` left Geometry formulas, Wet Break scratch semantics, Break Log profile/export requirements, and Drill `High Run` / validation constraints unspecified.
+
+**Steps to Reproduce**
+1. Review `docs/REQUIREMENTS.md §2.3`.
+
+**Expected Behavior**
+Normative formulas for Corner-5, Plus-2, Mirror, and Cut-Angle (`1 - sin(θ)`), unambiguous Wet Break definition (`ballsMade > 0 && cueBallControl != SCRATCH`), Break Log profile + CSV/JSON export rules, and Drill `Target Attempts` / `High Run` invariants.
+
+**Actual Behavior**
+Previously omitted normative math and Break Log / Drill invariants.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.3.1`, `REQ-2.3.2`, `REQ-2.3.3`)
+
+**Root Cause & Resolution**
+- **Root cause:** High-level capability descriptions omitted normative mathematical definitions and input/validation contracts.
+- **Fix:** Added explicit normative formulas and validation/export rules to `REQ-2.3.1`, `REQ-2.3.2`, and `REQ-2.3.3` in `docs/REQUIREMENTS.md`.
+- **Verification:** Verified trigonometry (`0°=100%`, `30°=50%`, `90°=0%`) and break/drill invariants.
+
+---
+
+### BUG-029 — `REQUIREMENTS.md §2.6` Backup/Restore, Player Profiles, and Share Summary specs omit conflict and boundary rules
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+`docs/REQUIREMENTS.md §2.6` omitted active-session handling during Backup/Restore, Merge-by-ID profile name/primary collisions, schema-error safety, Settings dismissal before Restore, Saved Player Profile validation bounds, and Lag Winner / Ghost Run-Out % in Share Summary.
+
+**Steps to Reproduce**
+1. Review `docs/REQUIREMENTS.md §2.6`.
+
+**Expected Behavior**
+Explicit contracts for Saved Player Profile invariants, Share Summary fields, and Backup/Restore Replace vs Merge-by-ID conflict resolution and schema safety.
+
+**Actual Behavior**
+Previously described happy-path flows without conflict or boundary contracts.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.6.1`, `REQ-2.6.2`, `REQ-2.6.3`)
+
+**Root Cause & Resolution**
+- **Root cause:** General capabilities section omitted conflict-resolution and boundary rules.
+- **Fix:** Added profile uniqueness/length/single-primary/unlink rules (`REQ-2.6.1`), Lag Winner & Ghost metrics in Share Summary (`REQ-2.6.2`), and complete Backup/Restore active-session, merge-conflict, schema, and timestamped-filename rules (`REQ-2.6.3`).
+- **Verification:** Cross-checked against `docs/TEST_PLAN.md §3.4–§3.5`.
+
+---
+
+### BUG-030 — `REQUIREMENTS.md §3` NFRs lack measurable usability/scalability criteria and contain stale JUnit / ambiguous static-analysis gates
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+`docs/REQUIREMENTS.md §3` lacked measurable usability/accessibility/scalability/log-rotation bounds, cited stale `JUnit 5`, left `:android-app` Checkstyle/PMD/SpotBugs scope ambiguous, and did not document the `targetSdk 34` Play Store upgrade trigger.
+
+**Steps to Reproduce**
+1. Review `docs/REQUIREMENTS.md §3` and `§2.6` Help/About.
+
+**Expected Behavior**
+Quantified touch-target (`≥ 48dp`), WCAG AA contrast, TalkBack, scalability, and log-rotation (`1 MB × 3 files`) specs, accurate JUnit 6 / Robolectric JUnit 4 tooling, explicit per-module static-analysis gates, and Play Store `targetSdk` note.
+
+**Actual Behavior**
+Previously qualitative/incomplete and referenced `JUnit 5`.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.6.3`, `REQ-3.1`, `REQ-3.2`)
+
+**Root Cause & Resolution**
+- **Root cause:** Non-functional requirements were written qualitatively and not refreshed when JUnit 6 was adopted in `v0.1.5`.
+- **Fix:** Updated `REQ-2.6.3`, `REQ-3.1`, and `REQ-3.2` in `docs/REQUIREMENTS.md` with measurable usability/accessibility/scalability/log bounds, human-readable spinner label requirement, accurate JUnit 6 & Robolectric JUnit 4 gates, per-module static analysis scope, and Play Store `targetSdk` upgrade policy.
+- **Verification:** Cross-checked against `build.gradle`, `android-app/build.gradle`, `config/checkstyle/suppressions.xml`, and `docs/PLAY_STORE_RELEASE.md`.
+
+---
+
+### BUG-031 — `REQUIREMENTS.md` lacks stable Requirement IDs and embeds point-in-time implementation status
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Requirements / Spec
+- **Found In:** `v0.1.5` (`e2bd857`)
+- **Device / OS:** Requirements Document Audit (`docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/REQUIREMENTS.md` (2026-12-23)
+
+**Summary**
+`docs/REQUIREMENTS.md` had no stable Requirement IDs (`REQ-*`) and embedded a point-in-time implementation status callout in the spec header.
+
+**Steps to Reproduce**
+1. Compare `docs/REQUIREMENTS.md` with `docs/TRACEABILITY_MATRIX.md`.
+
+**Expected Behavior**
+Stable `REQ-*` identifiers inside `docs/REQUIREMENTS.md` aligned 1:1 with `docs/TRACEABILITY_MATRIX.md`, with project progress tracked in `docs/TODO.md` / `docs/IMPLEMENTATION_PLAN.md`.
+
+**Actual Behavior**
+Previously had unnumbered prose bullets and an inline Phase 1–3 status callout.
+
+**Logs / Screenshots / Notes**
+- `docs/REQUIREMENTS.md` (`REQ-2.1.1` through `REQ-3.2`)
+- `docs/TRACEABILITY_MATRIX.md`
+
+**Root Cause & Resolution**
+- **Root cause:** Requirements were authored before `TRACEABILITY_MATRIX.md` introduced `REQ-*` identifiers.
+- **Fix:** Added `REQ-2.1.1` through `REQ-3.2` directly to `docs/REQUIREMENTS.md` matching `docs/TRACEABILITY_MATRIX.md` 1:1 and replaced the point-in-time status callout with a normative header.
+- **Verification:** Verified every `REQ-*` ID matches `docs/TRACEABILITY_MATRIX.md`.
+
+---
+
+## Issue Entry Template
+
+Copy and paste the block below under **Open Issues** and add a matching row to the **Summary** table:
+
+```markdown
+### BUG-XXX — <Short descriptive title>
+
+- **Status:** Open
+- **Severity:** High
+- **Area:** Scorekeeper (8-Ball)
+- **Found In:** `v0.1.5+<build>`
+- **Device / OS:** <Model / Android version, e.g., Pixel 8 / Android 15>
+- **Reported:** YYYY-MM-DD
+- **Fixed In:** *(pending)*
+
+**Summary**
+Brief description of the issue.
+
+**Steps to Reproduce**
+1. Open the app and navigate to ...
+2. Tap ...
+3. Observe ...
+
+**Expected Behavior**
+What should happen.
+
+**Actual Behavior**
+What actually happened.
+
+**Logs / Screenshots / Notes**
+Relevant excerpts from **Help / About -> Diagnostic Log** (`logs/billiardtoolbox.log`), orientation/theme state, or screenshots.
+
+**Root Cause & Resolution**
+- **Root cause:** *(TBD)*
+- **Fix:** *(commit / PR / files changed)*
+- **Verification:** *(unit/Robolectric test added + physical device check)*
+```
