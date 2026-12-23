@@ -14,7 +14,7 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
   - `Medium` — Degraded UX or layout issue with a workaround
   - `Low` — Minor visual polish, wording, or edge-case annoyance
 - **Status:** `Open` | `In Progress` | `Fixed (Unverified)` | `Verified` | `Won't Fix`
-- **Area:** `Scorekeeper (8-Ball)` | `Scorekeeper (9-Ball)` | `Play-the-Ghost` | `Shot Clock` | `TPA & Analytics` | `Drills & Lab` | `Rules & Charts` | `Settings / Backup` | `Help / About` | `Core / Persistence` | `Build / CI` | `Requirements / Spec`
+- **Area:** `Scorekeeper (8-Ball)` | `Scorekeeper (9-Ball)` | `Play-the-Ghost` | `Shot Clock` | `TPA & Analytics` | `Drills & Lab` | `Rules & Charts` | `Settings / Backup` | `Help / About` | `Core / Persistence` | `Build / CI` | `Requirements / Spec` | `Design / Architecture`
 
 ---
 
@@ -53,6 +53,16 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-029](#bug-029--requirementsmd-26-backuprestore-player-profiles-and-share-summary-specs-omit-conflict-and-boundary-rules) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §2.6` omits active-session restore handling, merge-by-ID profile name/primary collisions, schema migration rules, profile constraints, and Lag Winner in Share Summary | `v0.1.5` | `docs/REQUIREMENTS.md` |
 | [BUG-030](#bug-030--requirementsmd-3-nfrs-lack-measurable-usabilityscalability-criteria-and-contain-stale-junit--ambiguous-static-analysis-gates) | Verified | Medium | Requirements / Spec | `REQUIREMENTS.md §3` lacks measurable usability/accessibility/scalability NFRs, cites stale `JUnit 5`, leaves `:android-app` Checkstyle/PMD/SpotBugs & `targetSdk 34` policy unclear | `v0.1.5` | `docs/REQUIREMENTS.md` |
 | [BUG-031](#bug-031--requirementsmd-lacks-stable-requirement-ids-and-embeds-point-in-time-implementation-status) | Verified | Low | Requirements / Spec | `REQUIREMENTS.md` has no unique Requirement IDs for traceability and embeds implementation status in the spec header | `v0.1.5` | `docs/REQUIREMENTS.md` |
+| [BUG-032](#bug-032--designmd-1-omits-tpasessionservice--playerprofileservice-misassigns-wake-lock--ui-structure-and-omits-timer-persistence) | Verified | High | Design / Architecture | `DESIGN.md §1` omits `TpaSessionService` & `PlayerProfileService`, misassigns Wake Lock & UI layout, cites `JUnit 5`, and omits timer persistence | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-033](#bug-033--designmd-2122-omits-activematchstate--turnstartrackstate-ghost-breakscratches-lag-loser-innings-8-ball-loss-turns-and-9-ball-step-up--break-vs-run-tpa-design) | Verified | High | Design / Architecture | `DESIGN.md §2.1–§2.2` omits `PlayerSlot`/`ActiveMatchState` (`turnStartRackState`), Ghost `breakScratches`, lag-loser innings, 8-Ball losses, 9-Ball step-up/mid-rack/TPA split, and completion lock | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-034](#bug-034--designmd-25-omits-won_rack-combined-endfoul-ui-design-as-instpdf-error-invariants-and-standalone-tpa-racetarget--startingbreakerplayer) | Verified | High | Design / Architecture | `DESIGN.md §2.5` omits `TpaEndCategory.WON_RACK`, combined end+foul entry design, `AS-inst.pdf` `5a`/`5b`/kick-in/foul-credit invariants, and `TpaMatchRecord.raceTarget` / `startingBreakerPlayer` | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-035](#bug-035--designmd-23--3-omit-process-death-timer-persistence-schema-elapsed-match-timer-reset-and-unambiguous-25s-extension-design) | Verified | High | Design / Architecture | `DESIGN.md §2.3 & §3` omit `timer-state.json` schema, continuous elapsed-timer ticking/reset lifecycle, unambiguous `+25s` (`5–180s`) default, and extension-denial feedback | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-036](#bug-036--designmd-24--25-omit-breaklogentry-schema-drillsession-invariants-and-normative-geometry-lab-formulas--interactive-views) | Verified | High | Design / Architecture | `DESIGN.md §2.4 & §2.5` omit `BreakLogEntry` schema & profile/edit/export design, `DrillSession.updatedAt` & `High Run` invariants, and normative Geometry formulas ($1 - \sin(\theta)$) & interactive views | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-037](#bug-037--designmd-25-omits-analytics-discipline-filter-primary-user-attribution-completed-match-denominators-linked-tpa-sync-and-required-csv-columns) | Verified | High | Design / Architecture | `DESIGN.md §2.5` omits Analytics `Discipline` filter, `primaryUser` default side, completed-only win/point denominators, bidirectional linked TPA sync, and required CSV/JSON exports | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-038](#bug-038--designmd-3-omits-jsonstore-parsevalidation-bak-recovery-backuprestore-conflict-rules-profile-invariants-and-saf-lifecycle-design) | Verified | High | Design / Architecture | `DESIGN.md §3` omits `JsonStore` non-syntax `.bak` recovery, Replace vs Merge active-session & profile-collision rules, Profile invariants, and SAF `pendingExportPayload` survival | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-039](#bug-039--designmd-4-lacks-modular-ui-decomposition-for-checkstyle-compliance-wcag-dark-contrast--touch-rules-delete-confirmations-and-spinnerchip-patterns) | Verified | Medium | Design / Architecture | `DESIGN.md §4` lacks modular `≤ 400` LOC UI class split, single `@color/accent` / Dark-Mode contrast & `48dp` accessibility specs, mandatory delete confirmations, enum spinner labels, and Rules/Log UI patterns | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-040](#bug-040--designmd-5-cites-stale-junit-5-and-omits-android-app-checkstylepmdspotbugs-wiring--xlint-flags-and-play-store-targetsdk-policy) | Verified | Medium | Design / Architecture | `DESIGN.md §5` cites stale `JUnit 5` and omits `:android-app` Checkstyle/PMD/SpotBugs registration, `-Xlint:deprecation`/`-Xlint:unchecked` compiler flags, and Play Store `targetSdk` upgrade policy | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-041](#bug-041--designmd-header-embeds-stale-implementation-status-and-omits-req--cross-references) | Verified | Low | Design / Architecture | `DESIGN.md` embeds a point-in-time Phase 1–3 status callout and omits `REQ-*` requirement cross-references across design sections | `v0.1.5` | `docs/DESIGN.md` |
 
 ---
 
@@ -826,7 +836,7 @@ Described in Summary above.
 
 **Root Cause & Resolution**
 - **Root cause:** Vector drawables and night colors copied hex values directly; docs were not fully refreshed after `v0.1.4`–`v0.1.5`.
-- **Fix:** *(pending)*
+- **Fix:** *(partial: `docs/DESIGN.md` `nineBallMatchPoints` signature & `20-0..12-8` range fixed under `BUG-033`; drawable `@color/accent` refactor and `README.md`/`TODO.md`/`TRACEABILITY_MATRIX.md` version refresh pending)*
 - **Verification:** *(pending)*
 
 ---
@@ -1218,6 +1228,326 @@ Previously had unnumbered prose bullets and an inline Phase 1–3 status callout
 - **Root cause:** Requirements were authored before `TRACEABILITY_MATRIX.md` introduced `REQ-*` identifiers.
 - **Fix:** Added `REQ-2.1.1` through `REQ-3.2` directly to `docs/REQUIREMENTS.md` matching `docs/TRACEABILITY_MATRIX.md` 1:1 and replaced the point-in-time status callout with a normative header.
 - **Verification:** Verified every `REQ-*` ID matches `docs/TRACEABILITY_MATRIX.md`.
+
+---
+
+### BUG-032 — `DESIGN.md §1` omits `TpaSessionService` & `PlayerProfileService`, misassigns Wake Lock & UI structure, and omits timer persistence
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §1.1–§1.3` omitted `TpaSessionService`, `PlayerProfileService`, `timer-state.json`, `DiagnosticLogManager`, and `BUGS.md`; misassigned `FLAG_KEEP_SCREEN_ON` to `TimerController` instead of `MainActivity`; inaccurately described `android-app/ui/` as `Fragments/Views + RecyclerView adapters`; and cited `JUnit 5`.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §1.1–§1.3` with `docs/REQUIREMENTS.md` (`REQ-2.4.2`, `REQ-2.6.1`, `REQ-3.1`, `REQ-3.2`).
+
+**Expected Behavior**
+Accurate architecture overview, Mermaid diagram, and repository layout covering all services, stores, wake-lock ownership, modular UI layout, `BUGS.md`, and JUnit 6.
+
+**Actual Behavior**
+Previously omitted services/stores and misassigned Wake Lock and UI architecture.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§1.1`, `§1.2`, `§1.3`)
+
+**Root Cause & Resolution**
+- **Root cause:** Architecture overview and Mermaid diagram were not refreshed as services, UI controllers, and timer persistence requirements evolved.
+- **Fix:** Updated `docs/DESIGN.md §1.1–§1.3` with `TpaSessionService`, `PlayerProfileService`, `DiagnosticLogManager`, `timer-state.json`, `MainActivity`-owned `FLAG_KEEP_SCREEN_ON`, accurate Mermaid edges, modular Android View controllers/dialogs, `BUGS.md`, and JUnit 6.
+- **Verification:** Cross-checked against `docs/REQUIREMENTS.md` (`REQ-2.4.2`, `REQ-2.6.1`, `REQ-3.1`, `REQ-3.2`).
+
+---
+
+### BUG-033 — `DESIGN.md §2.1–§2.2` omits `ActiveMatchState` / `turnStartRackState`, Ghost `breakScratches`, lag-loser innings, 8-Ball loss turns, and 9-Ball step-up / break-vs-run TPA design
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §2.1–§2.2` omitted `PlayerSlot` composition, `ActiveMatchState` (`turnStartRackState`, `breakTurnOfCurrentRack`), dedicated `ghostBreakScratches`, lag-loser bottom-of-inning rules, Combined 8-Ball shooter-loss turns, Combined 9-Ball break-vs-run split & 9-ball rack-win TPA capture, 9-Ball mid-rack partial racks & step-up rack increment & target overflow, `Completed (Pending Archive)` lock state, and the corrected `ApaRaceCharts.nineBallMatchPoints(loserSl, loserPts)` (`20-0..12-8`) contract.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §2.1–§2.2` against `docs/REQUIREMENTS.md` (`REQ-2.1.1`–`REQ-2.1.7`).
+
+**Expected Behavior**
+Complete domain model schemas, Match Lifecycle `stateDiagram-v2`, corrected `ApaRaceCharts` signature/range, and explicit APA 8-Ball / 9-Ball / Combined TPA / Play-the-Ghost invariants.
+
+**Actual Behavior**
+Previously omitted critical state fields, state transitions, and had wrong `nineBallMatchPoints` signature/range.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§2.1`, `§2.2`)
+
+**Root Cause & Resolution**
+- **Root cause:** Initial domain design predated `ActiveMatchState` persistence, Ghost scratch separation, and scoring edge cases codified in `REQUIREMENTS.md`.
+- **Fix:** Rewrote `docs/DESIGN.md §2.1–§2.2` with `stateDiagram-v2` lifecycle, `PlayerSlot`, `MatchRecord` (`ghostBreakScratches`), `ActiveMatchState` (`turnStartRackState`, `breakTurnOfCurrentRack`), corrected `nineBallMatchPoints(loserSkillLevel, loserBallPoints)` (`20-0..12-8`), and all APA/Ghost engine invariants.
+- **Verification:** Cross-checked against `REQ-2.1.1` through `REQ-2.1.7`.
+
+---
+
+### BUG-034 — `DESIGN.md §2.5` omits `WON_RACK`, combined end+foul UI design, `AS-inst.pdf` error invariants, and standalone TPA `raceTarget` / `startingBreakerPlayer`
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §2.5` omitted `TpaEndCategory.WON_RACK`, `TpaMatchRecord.raceTarget` & `startingBreakerPlayer`, exact `AS-inst.pdf` 5-error invariants, standalone TPA inning advancement on rack win, and orthogonal end-category + foul UI selection.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §2.5` against `docs/REQUIREMENTS.md` (`REQ-2.4.1`, `REQ-2.4.2`).
+
+**Expected Behavior**
+Explicit `TpaEndCategory` (including `WON_RACK`), `TpaMatchRecord` fields (`raceTarget`, `startingBreakerPlayer`), exact `AS-inst.pdf` error rules, inning advancement on rack win, and orthogonal end+foul UI input design.
+
+**Actual Behavior**
+Previously omitted these fields, enum values, and invariants.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§2.5`, `§4.1`)
+
+**Root Cause & Resolution**
+- **Root cause:** Condensed prose summary in `§2.5` omitted critical enum values, record fields, and error-evaluation edge cases.
+- **Fix:** Updated `docs/DESIGN.md §2.5` and `§4.1` with `TpaEndCategory.WON_RACK`, `raceTarget`, `startingBreakerPlayer`, exact `AS-inst.pdf` 5-error rules (ball-credit exclusion, single-ball kick-in, `NONE + P` vs `M/S + P` stacking, `S^p` exemption, `M^q`, `.000`), rack-win inning advancement, and `TpaTurnEntryCard` orthogonal end+foul design.
+- **Verification:** Cross-checked against `REQ-2.4.1`, `REQ-2.4.2`, and `docs/AS-inst.pdf`.
+
+---
+
+### BUG-035 — `DESIGN.md §2.3 & §3` omit process-death timer persistence schema, elapsed match timer reset, and unambiguous `+25s` extension design
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §2.3` and `§3` omitted `timer-state.json` / `ShotClockPersistedState` for process-death timer survival, omitted `resetMatchTimer()` and continuous elapsed ticking while paused, gave an ambiguous `25 or 30` extension default, scoped auto-reset only to Scorekeeper, and omitted extension-denial feedback.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §2.3` and `§3` against `docs/REQUIREMENTS.md` (`REQ-2.2.1`, `REQ-2.2.2`, `REQ-3.1`).
+
+**Expected Behavior**
+Complete `ShotClockPersistedState` schema in `timer-state.json`, single default `extensionSeconds = 25` (`5..180`), unified paused-on-turn-auto-reset, continuous elapsed ticking, `resetMatchTimer()` lifecycle, and extension-denial feedback.
+
+**Actual Behavior**
+Previously omitted timer persistence schema and elapsed/extension lifecycle details.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§2.3`, `§3`, `§4.2`)
+
+**Root Cause & Resolution**
+- **Root cause:** Timer state was previously designed as memory-only inside `TimerController`.
+- **Fix:** Added `ShotClockPersistedState` (`timer-state.json`) with UTC anchors, standardized `extensionSeconds = 25` (`5..180`), unified paused-on-turn-auto-reset across both tabs, specified `resetMatchTimer()` & continuous elapsed ticking, and specified extension-denial toast feedback in `docs/DESIGN.md §2.3 & §3`.
+- **Verification:** Cross-checked against `REQ-2.2.1`, `REQ-2.2.2`, and `REQ-3.1`.
+
+---
+
+### BUG-036 — `DESIGN.md §2.4 & §2.5` omit `BreakLogEntry` schema, `DrillSession` invariants, and normative Geometry Lab formulas / interactive views
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §2.4–§2.5` omitted the `BreakLogEntry` schema & `BreakLogService` profile/edit/export contract, `DrillSession.updatedAt` & `High Run` invariants, and normative `GeometryCalculatorService` formulas ($1 - \sin(\theta)$) & interactive Canvas views.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §2.4–§2.5` against `docs/REQUIREMENTS.md` (`REQ-2.3.1`, `REQ-2.3.2`, `REQ-2.3.3`).
+
+**Expected Behavior**
+Complete schemas, invariants, normative geometry equations, and interactive custom-view designs.
+
+**Actual Behavior**
+Previously omitted formal schemas, equations, and interactive view specs.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§2.4`, `§2.5`, `§4.1`)
+
+**Root Cause & Resolution**
+- **Root cause:** Practice lab models and formulas were summarized briefly without formal schemas or equations.
+- **Fix:** Added `BreakLogEntry` table (`wetBreak = ballsMade > 0 && cueBallControl != SCRATCH`, profile resolution, `updateMetadata`, CSV/JSON), `DrillSession.updatedAt` & `0 <= highRun <= successCount <= attemptCount` + trend, normative Geometry formulas (`Corner-5`, `Plus-2`, `Mirror`, `Cut-Angle` with $1 - \sin(\theta)$), and interactive `DiamondRailGuideView` + `CutAngleGuideView` in `docs/DESIGN.md §2.4, §2.5, §4.1`.
+- **Verification:** Cross-checked against `REQ-2.3.1`, `REQ-2.3.2`, and `REQ-2.3.3`.
+
+---
+
+### BUG-037 — `DESIGN.md §2.5` omits Analytics `Discipline` filter, primary-user attribution, completed-match denominators, linked TPA sync, and required CSV columns
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §2.5` omitted Analytics `Discipline` filtering, `primaryUser` default side attribution, completed-match-only denominators for `Win %` / `Average 20-0 Match Points`, bidirectional linked APA+TPA edit/delete sync, and required `StepUpMilestones` / `RacksSummary` CSV columns & Drill/Break JSON exports.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §2.5` against `docs/REQUIREMENTS.md` (`REQ-2.1.7`, `REQ-2.3.1`, `REQ-2.3.2`, `REQ-2.4.2`, `REQ-2.4.3`).
+
+**Expected Behavior**
+Complete service contracts for `PracticeAnalyticsService`, bidirectional linked TPA sync, and `StatsExporter` CSV/JSON schemas.
+
+**Actual Behavior**
+Previously omitted these service contracts and CSV column specifications.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§2.5`)
+
+**Root Cause & Resolution**
+- **Root cause:** Analytics filters, denominators, linked-entity sync, and export column schemas were left unstated.
+- **Fix:** Updated `docs/DESIGN.md §2.5` with `AnalyticsDisciplineFilter`, `primaryUser` default attribution, completed-only win/point denominators, Break Scratch %, bidirectional linked Match/TPA edit/delete sync, `StepUpMilestones` & `RacksSummary` CSV columns, and Drill/Break JSON exports.
+- **Verification:** Cross-checked against `REQ-2.1.7`, `REQ-2.3.1`, `REQ-2.3.2`, `REQ-2.4.2`, and `REQ-2.4.3`.
+
+---
+
+### BUG-038 — `DESIGN.md §3` omits `JsonStore` parse/validation `.bak` recovery, Backup/Restore conflict rules, Profile invariants, and SAF lifecycle design
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §3` omitted `JsonStore` non-syntax `.bak` recovery exceptions, Backup/Restore active-session & Merge-by-ID profile conflict rules, timestamped export naming, `PlayerProfile` uniqueness/unlink/P1!=P2 guards, and SAF `pendingExportPayload` survival across Activity recreation.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §3` and `§4` against `docs/REQUIREMENTS.md` (`REQ-2.6.1`, `REQ-2.6.3`, `REQ-3.1`).
+
+**Expected Behavior**
+Explicit persistence recovery, backup conflict-resolution, profile invariant, and SAF export lifecycle designs.
+
+**Actual Behavior**
+Previously omitted error-recovery, conflict-resolution, and SAF recreation designs.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§2.2`, `§2.5`, `§3`, `§4.2`)
+
+**Root Cause & Resolution**
+- **Root cause:** Failure recovery, merge-conflict resolution, and Android Activity-recreation edge cases were omitted from the persistence/lifecycle design.
+- **Fix:** Documented `JsonStore` `.bak` fallback exceptions, timestamped backup archives, pre-mutation validation, Replace vs Merge active-session & profile-collision rules, `PlayerProfileService` invariants, Settings dismissal before Restore, and app-scoped/`SavedInstanceState` SAF payload staging in `docs/DESIGN.md §3 & §4.2`.
+- **Verification:** Cross-checked against `REQ-2.6.1`, `REQ-2.6.3`, and `REQ-3.1`.
+
+---
+
+### BUG-039 — `DESIGN.md §4` lacks modular UI decomposition for Checkstyle compliance, WCAG Dark contrast & touch rules, delete confirmations, and spinner/chip patterns
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §4` lacked a modular UI class decomposition (`≤ 400` LOC / file), single `@color/accent` inheritance & Dark-Mode WCAG AA contrast tokens, `≥ 48dp` touch-target / TalkBack rules, reusable delete confirmation pattern, enum spinner `.label()` binding, `WRAP_CONTENT` Rules chips & expandable cards, and Diagnostic Log Copy + Share actions.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §4` against `docs/REQUIREMENTS.md` (`REQ-2.5.1`, `REQ-2.6.3`, `REQ-3.1`, `REQ-3.2`).
+
+**Expected Behavior**
+Modular UI breakdown (`§4.1`) and centralized theme/accessibility/UX patterns (`§4.2`).
+
+**Actual Behavior**
+Previously lacked class decomposition and concrete Android UX/accessibility patterns.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§2`, `§4.1`, `§4.2`)
+
+**Root Cause & Resolution**
+- **Root cause:** Presentation layer design lacked structural decomposition and concrete Android UX/accessibility guidelines.
+- **Fix:** Added `§4.1` (modular `≤ 400` LOC UI breakdown, `UiSupport.confirmDelete`, `WRAP_CONTENT` Rules chips + expandable cards, Diagnostic Log Copy + Share) and `§4.2` (single `@color/accent` inheritance, `@color/accent_pill_fg` dark contrast, `≥ 48dp` targets, TalkBack, `sp` scaling, enum `toString()` labels) in `docs/DESIGN.md`.
+- **Verification:** Cross-checked against `REQ-2.5.1`, `REQ-2.6.3`, `REQ-3.1`, `REQ-3.2`, and `docs/CODING_STANDARDS.md`.
+
+---
+
+### BUG-040 — `DESIGN.md §5` cites stale `JUnit 5` and omits `:android-app` Checkstyle/PMD/SpotBugs wiring, `-Xlint` flags, and Play Store `targetSdk` policy
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md §5` cited stale `JUnit 5`, omitted `:android-app` Checkstyle/PMD/SpotBugs task wiring and `-Xlint:deprecation`/`-Xlint:unchecked` `JavaCompile` configuration, and omitted the Play Store `targetSdk` upgrade policy.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md §5` against `docs/REQUIREMENTS.md` (`REQ-3.1`, `REQ-3.2`).
+
+**Expected Behavior**
+Accurate JUnit 6 + Robolectric JUnit 4 tooling, explicit Checkstyle/PMD/SpotBugs & `-Xlint` wiring across both modules, and Play Store `targetSdk` upgrade note.
+
+**Actual Behavior**
+Previously cited `JUnit 5` and omitted `:android-app` static-analysis / compiler-lint / `targetSdk` design details.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§5`)
+
+**Root Cause & Resolution**
+- **Root cause:** Build/CI design section was not fully updated for JUnit 6 and AGP static-analysis registration.
+- **Fix:** Updated `docs/DESIGN.md §5` with JUnit 6.1.3 (`:toolbox-core`), JUnit 4 + Robolectric SDK 34 (`:android-app`), explicit Checkstyle/PMD/SpotBugs & `-Xlint:deprecation`/`-Xlint:unchecked` wiring across both modules, and the `targetSdk 34` → Play Store annual API upgrade note.
+- **Verification:** Cross-checked against `REQ-3.1` and `REQ-3.2`.
+
+---
+
+### BUG-041 — `DESIGN.md` header embeds stale implementation status and omits `REQ-*` cross-references
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Design / Architecture
+- **Found In:** `v0.1.5` (`d21b50c`)
+- **Device / OS:** Design Review (`docs/DESIGN.md` vs `docs/REQUIREMENTS.md`)
+- **Reported:** 2026-12-23
+- **Fixed In:** `docs/DESIGN.md` (2026-12-23)
+
+**Summary**
+`docs/DESIGN.md` embedded a point-in-time Phase 1–3 implementation status callout and omitted `REQ-*` requirement cross-references across its sections.
+
+**Steps to Reproduce**
+1. Compare `docs/DESIGN.md` with `docs/REQUIREMENTS.md` and `docs/TRACEABILITY_MATRIX.md`.
+
+**Expected Behavior**
+Normative header pointing to `TODO.md` / `IMPLEMENTATION_PLAN.md` for progress and full `REQ-2.1.1` through `REQ-3.2` cross-references across `§1`–`§5`.
+
+**Actual Behavior**
+Previously embedded stale Phase 1–3 status and zero `REQ-*` tags.
+
+**Logs / Screenshots / Notes**
+- `docs/DESIGN.md` (`§1`–`§5`)
+
+**Root Cause & Resolution**
+- **Root cause:** `DESIGN.md` predated the `REQ-*` normalization in `docs/REQUIREMENTS.md`.
+- **Fix:** Replaced the status callout with an authoritative design header and tagged all sections of `docs/DESIGN.md` with `REQ-2.1.1` through `REQ-3.2`.
+- **Verification:** Verified all 21 `REQ-*` IDs are referenced in `docs/DESIGN.md`.
 
 ---
 
