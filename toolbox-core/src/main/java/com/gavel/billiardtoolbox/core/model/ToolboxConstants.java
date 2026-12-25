@@ -18,6 +18,7 @@ public final class ToolboxConstants {
   public static final int EIGHT_BALL_MAX_SL = 7;
   public static final int NINE_BALL_MIN_SL = 1;
   public static final int NINE_BALL_MAX_SL = 9;
+  public static final int DEFAULT_APA_START_SL = 3;
   public static final int TIMEOUT_THRESHOLD_SL = 3;
   public static final int TIMEOUTS_LOW_SL = 2;
   public static final int TIMEOUTS_HIGH_SL = 1;
@@ -35,7 +36,7 @@ public final class ToolboxConstants {
 
   public static final int MIN_SHOT_SECONDS = 10;
   public static final int MAX_SHOT_SECONDS = 180;
-  public static final int DEFAULT_SHOT_SECONDS = 30;
+  public static final int DEFAULT_SHOT_SECONDS = 20;
   public static final int DEFAULT_TIMEOUT_SECONDS = 60;
   public static final int DEFAULT_EXTENSION_SECONDS = 25;
   public static final int DEFAULT_WARNING_SECONDS = 10;

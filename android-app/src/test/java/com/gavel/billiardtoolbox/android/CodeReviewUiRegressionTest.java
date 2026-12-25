@@ -204,7 +204,7 @@ public class CodeReviewUiRegressionTest {
     tc.start();
     repo.saveTimerState(null);
     tc.reloadFromStorage(ShotClockConfig.defaults());
-    assertEquals(30, tc.snapshot().remainingSeconds());
+    assertEquals(20, tc.snapshot().remainingSeconds());
     assertFalse(tc.snapshot().running());
     tc.release();
   }

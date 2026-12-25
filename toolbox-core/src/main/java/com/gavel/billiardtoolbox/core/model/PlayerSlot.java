@@ -155,4 +155,44 @@ public record PlayerSlot(
         snapWins,
         timeoutsUsedThisRack + 1);
   }
+
+  /**
+   * Returns a copy with defensive shots rolled back to {@code nextDefenses} and rack timeouts reset
+   * to zero (used on APA 8-Ball stalemates).
+   *
+   * @param nextDefenses rolled-back defensive shot total
+   * @return updated slot
+   */
+  public PlayerSlot withDefensesAndTimeoutReset(int nextDefenses) {
+    return new PlayerSlot(
+        profileId,
+        name,
+        skillLevel,
+        target,
+        score,
+        matchPoints,
+        nextDefenses,
+        breakAndRuns,
+        snapWins,
+        0);
+  }
+
+  /**
+   * Returns a copy with per-rack timeouts reset to zero (used on APA 9-Ball stalemates).
+   *
+   * @return updated slot
+   */
+  public PlayerSlot resetTimeouts() {
+    return new PlayerSlot(
+        profileId,
+        name,
+        skillLevel,
+        target,
+        score,
+        matchPoints,
+        defenses,
+        breakAndRuns,
+        snapWins,
+        0);
+  }
 }

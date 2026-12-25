@@ -110,10 +110,15 @@ final class BackupRestoreHelper {
               a.description(),
               remapMatch(a.previousState(), idRemap),
               a.previousTurnStartRackState(),
-              a.previousBreakTurnOfCurrentRack()));
+              a.previousBreakTurnOfCurrentRack(),
+              a.previousRackBaseline()));
     }
     return new ActiveMatchState(
-        active, stack, state.turnStartRackState(), state.breakTurnOfCurrentRack());
+        active,
+        stack,
+        state.turnStartRackState(),
+        state.breakTurnOfCurrentRack(),
+        state.rackBaseline());
   }
 
   static List<TpaMatchRecord> remapTpaRecords(

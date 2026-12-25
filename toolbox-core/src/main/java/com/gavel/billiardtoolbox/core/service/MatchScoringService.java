@@ -8,19 +8,17 @@ package com.gavel.billiardtoolbox.core.service;
 import com.gavel.billiardtoolbox.core.model.ActiveMatchState;
 import com.gavel.billiardtoolbox.core.model.BallStatus;
 import com.gavel.billiardtoolbox.core.model.Discipline;
-import com.gavel.billiardtoolbox.core.model.MatchAction;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.MatchSetupRequest;
 import com.gavel.billiardtoolbox.core.model.NineBallRackState;
+import com.gavel.billiardtoolbox.core.model.RackBaseline;
 import com.gavel.billiardtoolbox.core.model.TableSize;
-import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
 import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -62,13 +60,7 @@ public final class MatchScoringService {
   private final MatchHistoryHelper historyHelper;
   private ActiveMatchState currentState;
 
-  /**
-   * Creates a scoring service backed by {@code repository}.
-   *
-   * @param repository local JSON storage
-   * @param clock injected deterministic clock
-   * @throws IOException if initial state cannot be loaded
-   */
+  /** Creates a scoring service backed by {@code repository}. */
   public MatchScoringService(LocalRepository repository, Clock clock) throws IOException {
     this.repository = Objects.requireNonNull(repository, "repository");
     this.clock = Objects.requireNonNull(clock, "clock");
@@ -101,7 +93,9 @@ public final class MatchScoringService {
         request.discipline() == Discipline.APA_EIGHT_BALL
             ? ApaEightBallEngine.createMatch(request, clock.instant())
             : ApaNineBallEngine.createMatch(request, clock.instant());
-    persistActive(new ActiveMatchState(created, List.of(), created.nineBallRackState(), true));
+    persistActive(
+        new ActiveMatchState(
+            created, List.of(), created.nineBallRackState(), true, RackBaseline.ZERO));
     return created;
   }
 
@@ -109,7 +103,7 @@ public final class MatchScoringService {
   public MatchRecord startGhostMatch(GhostMatchEngine.GhostSetupRequest request)
       throws IOException {
     MatchRecord created = GhostMatchEngine.createMatch(request, clock.instant());
-    persistActive(new ActiveMatchState(created, List.of(), null, true));
+    persistActive(new ActiveMatchState(created, List.of(), null, true, RackBaseline.ZERO));
     return created;
   }
 
@@ -123,7 +117,7 @@ public final class MatchScoringService {
       throw new IllegalStateException("Lag has already been resolved");
     }
     MatchRecord next = active.withLagWinner(winnerPlayer, clock.instant());
-    return applyMutation("Lag Winner P" + winnerPlayer, next, next.nineBallRackState(), true);
+    return applyRackMutation("Lag Winner P" + winnerPlayer, next);
   }
 
   /** Records a rack win in APA 8-Ball or Play-the-Ghost. */
@@ -137,7 +131,18 @@ public final class MatchScoringService {
             ? ApaEightBallEngine.recordRackWin(
                 active, winnerPlayer, breakAndRun, outcomeTag, clock.instant())
             : GhostMatchEngine.recordRackOutcome(active, winnerPlayer, ghostTag, clock.instant());
-    return applyMutation("Record Rack Outcome", next, next.nineBallRackState(), true);
+    return applyRackMutation("Record Rack Outcome", next);
+  }
+
+  /** Records a mutually agreed APA 8-Ball or 9-Ball stalemated rack ({@code X}). */
+  public MatchRecord recordStalemateRack() throws IOException {
+    MatchRecord active = requireApaReady();
+    MatchRecord next =
+        active.discipline() == Discipline.APA_EIGHT_BALL
+            ? ApaEightBallEngine.recordStalemate(
+                active, currentState.rackBaseline(), clock.instant())
+            : ApaNineBallEngine.recordStalemate(active, clock.instant());
+    return applyRackMutation("Stalemate Rack", next);
   }
 
   /** Updates ball {@code 1..9} inside an APA 9-Ball match. */
@@ -147,10 +152,13 @@ public final class MatchScoringService {
     MatchRecord next =
         ApaNineBallEngine.setBallStatus(active, ballNumber, status, outcomeTag, clock.instant());
     boolean rackReset = next.rackHistory().size() != active.rackHistory().size();
-    NineBallRackState nextTurnStart =
-        rackReset ? next.nineBallRackState() : currentState.turnStartRackState();
-    boolean nextBreak = rackReset || currentState.breakTurnOfCurrentRack();
-    return applyMutation("Update Ball " + ballNumber, next, nextTurnStart, nextBreak);
+    return rackReset
+        ? applyRackMutation("Update Ball " + ballNumber, next)
+        : applyTurnMutation(
+            "Update Ball " + ballNumber,
+            next,
+            currentState.turnStartRackState(),
+            currentState.breakTurnOfCurrentRack());
   }
 
   /** Returns true if updating {@code ballNumber} to {@code status} reaches a 9-Ball target. */
@@ -158,20 +166,14 @@ public final class MatchScoringService {
     return NineBallTpaHelper.willCompleteMatch(currentState.activeMatch(), ballNumber, status);
   }
 
-  /**
-   * Atomically pockets ball {@code 9} in Combined APA 9-Ball + TPA and logs the winning turn's TPA
-   * frame attributed to the finished rack before resetting for the next rack.
-   */
+  /** Pockets ball {@code 9} in Combined APA 9-Ball + TPA and logs the winning turn atomically. */
   public MatchRecord completeNineBallRackWithTpa(NineBallRackWinTpa win) throws IOException {
     requireReadyForRackScoring();
     MatchRecord next = NineBallTpaHelper.completeRackWithTpa(currentState, win, clock.instant());
-    return applyMutation("9-Ball Rack Win + TPA", next, next.nineBallRackState(), true);
+    return applyRackMutation("9-Ball Rack Win + TPA", next);
   }
 
-  /**
-   * Atomically pockets ball {@code 1..8} on a match-clinching mid-rack tap in Combined APA 9-Ball +
-   * TPA and logs the winning turn's TPA frame before locking the match.
-   */
+  /** Pockets ball {@code 1..8} on a match-clinching mid-rack Combined APA 9-Ball + TPA tap. */
   public MatchRecord completeNineBallMidRackWithTpa(int ballNumber, NineBallRackWinTpa win)
       throws IOException {
     requireReadyForRackScoring();
@@ -180,21 +182,20 @@ public final class MatchScoringService {
             currentState, ballNumber, win, clock.instant());
     boolean rackReset =
         next.rackHistory().size() != currentState.activeMatch().rackHistory().size();
-    return applyMutation("9-Ball Match Win + TPA", next, next.nineBallRackState(), rackReset);
+    return rackReset
+        ? applyRackMutation("9-Ball Match Win + TPA", next)
+        : applyTurnMutation("9-Ball Match Win + TPA", next, next.nineBallRackState(), false);
   }
 
   /** Computes auto-filled TPA balls pocketed by the active shooter this turn in APA 9-Ball. */
   public int previewCurrentNineBallTurnBalls() {
     MatchRecord active = currentState.activeMatch();
-    if (active == null || active.discipline() != Discipline.APA_NINE_BALL) {
-      return 0;
-    }
-    return previewCurrentNineBallTurnBalls(active.activePlayer());
+    return active != null && active.discipline() == Discipline.APA_NINE_BALL
+        ? previewCurrentNineBallTurnBalls(active.activePlayer())
+        : 0;
   }
 
-  /**
-   * Computes auto-filled TPA balls pocketed by {@code player} ({@code 1} or {@code 2}) this turn.
-   */
+  /** Computes auto-filled TPA balls pocketed by {@code player} ({@code 1} or {@code 2}). */
   public int previewCurrentNineBallTurnBalls(int player) {
     MatchRecord active = currentState.activeMatch();
     if (active == null || active.discipline() != Discipline.APA_NINE_BALL) {
@@ -224,13 +225,15 @@ public final class MatchScoringService {
         next.currentRackNumber() != active.currentRackNumber()
             || input.turn().rackWon()
             || input.opponentWonRack();
-    return applyMutation("Record TPA Turn", next, next.nineBallRackState(), newRack);
+    return newRack
+        ? applyRackMutation("Record TPA Turn", next)
+        : applyTurnMutation("Record TPA Turn", next, next.nineBallRackState(), false);
   }
 
   /** Adjusts match innings manually (`+1` or `-1` floored at `0`) in active APA matches. */
   public MatchRecord adjustInnings(int delta) throws IOException {
     MatchRecord next = MatchTurnHelper.adjustInnings(requireApaReady(), delta, clock.instant());
-    return applyMutation(
+    return applyTurnMutation(
         "Adjust Inning",
         next,
         currentState.turnStartRackState(),
@@ -240,13 +243,13 @@ public final class MatchScoringService {
   /** Advances turn in non-TPA matches, auto-incrementing innings on bottom-of-inning player end. */
   public MatchRecord advanceTurn() throws IOException {
     MatchRecord next = MatchTurnHelper.advanceTurn(requireApaReady(), clock.instant());
-    return applyMutation("Next Turn", next, next.nineBallRackState(), false);
+    return applyTurnMutation("Next Turn", next, next.nineBallRackState(), false);
   }
 
   /** Increments defensive shot (safety) count for {@code player}. */
   public MatchRecord recordDefense(int player) throws IOException {
     MatchRecord next = MatchTurnHelper.recordDefense(requireApaReady(), player, clock.instant());
-    return applyMutation(
+    return applyTurnMutation(
         "Record Safety",
         next,
         currentState.turnStartRackState(),
@@ -256,7 +259,7 @@ public final class MatchScoringService {
   /** Consumes one per-rack coaching timeout for {@code player} if remaining. */
   public MatchRecord useTimeout(int player) throws IOException {
     MatchRecord next = MatchTurnHelper.useTimeout(requireApaReady(), player, clock.instant());
-    return applyMutation(
+    return applyTurnMutation(
         "Use Timeout",
         next,
         currentState.turnStartRackState(),
@@ -269,10 +272,13 @@ public final class MatchScoringService {
     MatchRecord next =
         ApaNineBallEngine.promoteWinnerSkillLevel(active, winnerPlayer, clock.instant());
     boolean advancedRack = next.currentRackNumber() != active.currentRackNumber();
-    NineBallRackState turnStart =
-        advancedRack ? next.nineBallRackState() : currentState.turnStartRackState();
-    return applyMutation(
-        "Step Up SL (+1)", next, turnStart, advancedRack || currentState.breakTurnOfCurrentRack());
+    return advancedRack
+        ? applyRackMutation("Step Up SL (+1)", next)
+        : applyTurnMutation(
+            "Step Up SL (+1)",
+            next,
+            currentState.turnStartRackState(),
+            currentState.breakTurnOfCurrentRack());
   }
 
   /** Updates elapsed match duration on the active match. */
@@ -288,24 +294,15 @@ public final class MatchScoringService {
             updated,
             currentState.undoStack(),
             currentState.turnStartRackState(),
-            currentState.breakTurnOfCurrentRack()));
+            currentState.breakTurnOfCurrentRack(),
+            currentState.rackBaseline()));
   }
 
   /** Reverts the most recent active match action (up to 50 undo levels). */
   public MatchRecord undoLastAction() throws IOException {
-    List<MatchAction> stack = new ArrayList<>(currentState.undoStack());
-    if (stack.isEmpty()) {
-      throw new IllegalStateException("Nothing to undo");
-    }
-    MatchAction last = stack.remove(stack.size() - 1);
-    MatchRecord restored = last.previousState();
-    persistActive(
-        new ActiveMatchState(
-            restored,
-            stack,
-            last.previousTurnStartRackState(),
-            last.previousBreakTurnOfCurrentRack()));
-    return restored;
+    ActiveMatchState restored = MatchTurnHelper.popUndo(currentState);
+    persistActive(restored);
+    return restored.activeMatch();
   }
 
   /** Archives the active match to Match History (and syncs linked TPA History if enabled). */
@@ -345,21 +342,19 @@ public final class MatchScoringService {
     historyHelper.deleteMatch(matchId);
   }
 
-  private MatchRecord applyMutation(
+  private MatchRecord applyRackMutation(String description, MatchRecord next) throws IOException {
+    requireActive();
+    persistActive(MatchTurnHelper.pushRackMutation(currentState, description, next));
+    return next;
+  }
+
+  private MatchRecord applyTurnMutation(
       String description, MatchRecord next, NineBallRackState nextTurnStart, boolean nextBreakTurn)
       throws IOException {
-    MatchRecord prev = requireActive();
-    List<MatchAction> stack = new ArrayList<>(currentState.undoStack());
-    stack.add(
-        new MatchAction(
-            description,
-            prev,
-            currentState.turnStartRackState(),
-            currentState.breakTurnOfCurrentRack()));
-    while (stack.size() > ToolboxConstants.MAX_UNDO_STACK) {
-      stack.remove(0);
-    }
-    persistActive(new ActiveMatchState(next, stack, nextTurnStart, nextBreakTurn));
+    requireActive();
+    persistActive(
+        MatchTurnHelper.pushMutation(
+            currentState, description, next, nextTurnStart, nextBreakTurn));
     return next;
   }
 

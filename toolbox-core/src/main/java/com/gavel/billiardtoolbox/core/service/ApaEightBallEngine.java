@@ -10,6 +10,7 @@ import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.MatchSetupRequest;
 import com.gavel.billiardtoolbox.core.model.PlayerSlot;
+import com.gavel.billiardtoolbox.core.model.RackBaseline;
 import com.gavel.billiardtoolbox.core.model.RackRecord;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
@@ -111,6 +112,69 @@ public final class ApaEightBallEngine {
         wonMatch,
         false,
         matchWinner,
+        match.notes(),
+        match.sessionDate(),
+        match.startedAt(),
+        now);
+  }
+
+  /**
+   * Records a mutually agreed APA 8-Ball stalemated rack ({@code X}): no rack win is awarded,
+   * innings and defensive shots accrued during the stalemated rack are excluded via {@code
+   * baseline}, per-rack timeouts reset, and the same breaker re-breaks the next rack.
+   *
+   * @param match active APA 8-Ball match
+   * @param baseline cumulative inning and defense counts at the start of the stalemated rack
+   * @param now action timestamp
+   * @return updated {@link MatchRecord} ready for re-break
+   */
+  public static MatchRecord recordStalemate(MatchRecord match, RackBaseline baseline, Instant now) {
+    ensureEightBall(match);
+    RackBaseline base = baseline == null ? RackBaseline.ZERO : baseline;
+    int nextInnings = Math.min(match.inningCount(), base.innings());
+    PlayerSlot nextP1 =
+        match
+            .playerOne()
+            .withDefensesAndTimeoutReset(Math.min(match.playerOneDefenses(), base.p1Defenses()));
+    PlayerSlot nextP2 =
+        match
+            .playerTwo()
+            .withDefensesAndTimeoutReset(Math.min(match.playerTwoDefenses(), base.p2Defenses()));
+    List<RackRecord> history =
+        appendRackHistory(match, new int[] {nextP1.score(), nextP2.score()}, 0, "Stalemate", now);
+    return buildStalemateRecord(
+        match, new PlayerSlot[] {nextP1, nextP2}, nextInnings, history, now);
+  }
+
+  private static MatchRecord buildStalemateRecord(
+      MatchRecord match,
+      PlayerSlot[] slots,
+      int nextInnings,
+      List<RackRecord> history,
+      Instant now) {
+    return new MatchRecord(
+        match.id(),
+        match.discipline(),
+        null,
+        0,
+        match.tableSize(),
+        slots[0],
+        slots[1],
+        match.breakerPlayer(),
+        match.breakerPlayer(),
+        match.lagWinnerPlayer(),
+        match.lagPending(),
+        match.currentRackNumber() + 1,
+        nextInnings,
+        null,
+        history,
+        match.stepUpMilestones(),
+        match.tpaEnabled(),
+        match.tpaInnings(),
+        match.elapsedMillis(),
+        false,
+        false,
+        0,
         match.notes(),
         match.sessionDate(),
         match.startedAt(),

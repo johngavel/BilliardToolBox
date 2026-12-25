@@ -37,7 +37,7 @@ public final class MatchSetupDialog {
           ToolboxConstants.EIGHT_BALL_MAX_OBJECT,
           ToolboxConstants.NINE_BALL_NUMBER,
           ToolboxConstants.TEN_BALL_NUMBER);
-  private static final int DEFAULT_SL = 4;
+  private static final int DEFAULT_SL = ToolboxConstants.DEFAULT_APA_START_SL;
   private static final int DEFAULT_GHOST_RACE = 5;
   private static final int GHOST_NINE_INDEX = 2;
 
@@ -99,6 +99,7 @@ public final class MatchSetupDialog {
     ghostBalls.setSelection(GHOST_NINE_INDEX);
     CheckBox tpaCheck = new CheckBox(context);
     tpaCheck.setText(R.string.setup_include_tpa);
+    String defaultSl = String.valueOf(DEFAULT_SL);
     return new SetupFields(
         discSpinner,
         tableSpinner,
@@ -106,8 +107,8 @@ public final class MatchSetupDialog {
         UiSupport.makeSpinner(context, profileLabels),
         UiSupport.makeInput(context, "Player 1 Name", "Player 1"),
         UiSupport.makeInput(context, "Player 2 Name", "Player 2"),
-        UiSupport.makeNumberInput(context, "P1 Skill Level", "4"),
-        UiSupport.makeNumberInput(context, "P2 Skill Level", "4"),
+        UiSupport.makeNumberInput(context, "P1 Skill Level", defaultSl),
+        UiSupport.makeNumberInput(context, "P2 Skill Level", defaultSl),
         ghostBalls,
         UiSupport.makeNumberInput(context, "Ghost Race Target", "5"),
         buildBreakerSpinner(context),

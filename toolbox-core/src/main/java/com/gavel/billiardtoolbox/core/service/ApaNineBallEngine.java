@@ -84,6 +84,23 @@ public final class ApaNineBallEngine {
   }
 
   /**
+   * Records a mutually agreed APA 9-Ball stalemated rack: earned points, innings, and defensive
+   * shots stand, remaining balls become Dead Balls (10 pts/rack), and the same breaker breaks next.
+   */
+  public static MatchRecord recordStalemate(MatchRecord match, Instant now) {
+    ensureNineBall(match);
+    NineBallRackState rack =
+        match.nineBallRackState() == null
+            ? NineBallRackState.freshRack()
+            : match.nineBallRackState();
+    int[] scoresAndWinner = {match.playerOneScore(), match.playerTwoScore(), 0};
+    List<RackRecord> history = buildRackHistory(match, rack, scoresAndWinner, "Stalemate", now);
+    PlayerSlot[] slots = {match.playerOne().resetTimeouts(), match.playerTwo().resetTimeouts()};
+    return buildFinalizedRackRecord(
+        match, slots, new int[] {match.breakerPlayer(), 0}, history, now);
+  }
+
+  /**
    * Counts legal object balls pocketed by {@code player} between {@code before} and {@code after}
    * rack states (used to auto-fill combined APA 9-Ball TPA turn ball counts).
    *
@@ -217,7 +234,8 @@ public final class ApaNineBallEngine {
     int rackWinner =
         rack.statusOf(ToolboxConstants.NINE_BALL_NUMBER) == BallStatus.PLAYER_ONE ? 1 : 2;
     String tag = outcomeTag == null ? "" : outcomeTag.trim();
-    List<RackRecord> history = buildRackHistory(m, rack, scores, tag, now);
+    int[] scoresAndWinner = {scores[0], scores[1], rackWinner};
+    List<RackRecord> history = buildRackHistory(m, rack, scoresAndWinner, tag, now);
     int matchWinner = resolveMatchWinner(m, scores[0], scores[1]);
     int[] pts = computeMatchPointPair(m, scores[0], scores[1], matchWinner);
     PlayerSlot p1 = updateSlotAfterRack(m.playerOne(), rackWinner == 1, scores[0], pts[0], tag);
@@ -260,20 +278,18 @@ public final class ApaNineBallEngine {
   }
 
   private static List<RackRecord> buildRackHistory(
-      MatchRecord m, NineBallRackState rack, int[] scores, String tag, Instant now) {
-    int rackWinner =
-        rack.statusOf(ToolboxConstants.NINE_BALL_NUMBER) == BallStatus.PLAYER_ONE ? 1 : 2;
+      MatchRecord m, NineBallRackState rack, int[] scoresAndWinner, String tag, Instant now) {
     int deadTotal = rack.deadPoints() + rack.remainingPoints();
     List<RackRecord> history = new ArrayList<>(m.rackHistory());
     history.add(
         new RackRecord(
             m.currentRackNumber(),
-            rackWinner,
+            scoresAndWinner[2],
             rack.playerOnePoints(),
             rack.playerTwoPoints(),
             deadTotal,
-            scores[0],
-            scores[1],
+            scoresAndWinner[0],
+            scoresAndWinner[1],
             tag,
             now));
     return history;

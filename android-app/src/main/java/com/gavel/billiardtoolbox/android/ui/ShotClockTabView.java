@@ -50,7 +50,7 @@ public final class ShotClockTabView implements TimerController.Listener {
     clockCard = UiSupport.makeCard(context);
     clockCard.setGravity(Gravity.CENTER_HORIZONTAL);
     modeLabel = UiSupport.makePill(context, "SHOT CLOCK", true);
-    countdownView = UiSupport.makeSectionTitle(context, "00:30");
+    countdownView = UiSupport.makeSectionTitle(context, "00:20");
     countdownView.setTextSize(TypedValue.COMPLEX_UNIT_SP, UiSupport.SP_CLOCK);
     countdownView.setGravity(Gravity.CENTER);
     statusLine = UiSupport.makeBodyText(context, "Paused - Ready");

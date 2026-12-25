@@ -251,27 +251,42 @@ public final class MatchSummaryFormatter {
     }
     sb.append("Rack-by-Rack Summary:\n");
     for (RackRecord rack : m.rackHistory()) {
-      String winName = rack.winnerPlayer() == 1 ? m.playerOneName() : m.playerTwoName();
-      sb.append("  R").append(rack.rackNumber()).append(": ").append(winName);
-      if (m.discipline() == Discipline.APA_NINE_BALL) {
-        sb.append(" (")
-            .append(rack.p1RackPoints())
-            .append('-')
-            .append(rack.p2RackPoints())
-            .append(", Dead ")
-            .append(rack.deadPoints())
-            .append(')');
-      }
-      if (!rack.outcomeTag().isBlank()) {
-        sb.append(" [").append(rack.outcomeTag()).append(']');
-      }
-      sb.append(" -> Score ")
-          .append(rack.runningP1Score())
-          .append('-')
-          .append(rack.runningP2Score())
-          .append('\n');
+      appendSingleRackLine(sb, m, rack);
     }
     appendPartialNineBallRack(sb, m);
+  }
+
+  private static void appendSingleRackLine(StringBuilder sb, MatchRecord m, RackRecord rack) {
+    boolean stalemate = rack.winnerPlayer() == 0;
+    String winName =
+        stalemate
+            ? "Stalemate"
+            : (rack.winnerPlayer() == 1 ? m.playerOneName() : m.playerTwoName());
+    sb.append("  R").append(rack.rackNumber()).append(": ").append(winName);
+    appendRackPointDetails(sb, m.discipline(), rack, stalemate);
+    if (!rack.outcomeTag().isBlank() && !(stalemate && "Stalemate".equals(rack.outcomeTag()))) {
+      sb.append(" [").append(rack.outcomeTag()).append(']');
+    }
+    sb.append(" -> Score ")
+        .append(rack.runningP1Score())
+        .append('-')
+        .append(rack.runningP2Score())
+        .append('\n');
+  }
+
+  private static void appendRackPointDetails(
+      StringBuilder sb, Discipline disc, RackRecord rack, boolean stalemate) {
+    if (disc == Discipline.APA_NINE_BALL) {
+      sb.append(" (")
+          .append(rack.p1RackPoints())
+          .append('-')
+          .append(rack.p2RackPoints())
+          .append(", Dead ")
+          .append(rack.deadPoints())
+          .append(')');
+    } else if (stalemate) {
+      sb.append(" (X)");
+    }
   }
 
   private static void appendPartialNineBallRack(StringBuilder sb, MatchRecord m) {

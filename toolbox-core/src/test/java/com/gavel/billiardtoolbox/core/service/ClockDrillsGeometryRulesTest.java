@@ -45,9 +45,9 @@ class ClockDrillsGeometryRulesTest {
     ShotClockConfig cfg = ShotClockConfig.defaults();
     ShotClockStateMachine machine = new ShotClockStateMachine(clock, cfg);
 
-    assertEquals(30, machine.snapshot().remainingSeconds());
+    assertEquals(20, machine.snapshot().remainingSeconds());
     machine.start();
-    clock.advanceSeconds(20);
+    clock.advanceSeconds(10);
     assertEquals(ShotClockAlertLevel.WARNING, machine.snapshot().alertLevel());
     assertTrue(machine.grantExtension());
     assertFalse(machine.grantExtension());
@@ -61,7 +61,7 @@ class ClockDrillsGeometryRulesTest {
     assertTrue(machine.grantExtension());
     machine.onTurnAdvanced();
     assertEquals(2, machine.snapshot().activePlayer());
-    assertEquals(30, machine.snapshot().remainingSeconds());
+    assertEquals(20, machine.snapshot().remainingSeconds());
 
     machine.startCoachingTimeout();
     assertTrue(machine.snapshot().timeoutMode());
@@ -142,7 +142,7 @@ class ClockDrillsGeometryRulesTest {
     ShotClockStateMachine m2 = new ShotClockStateMachine(clock, ShotClockConfig.defaults());
     m2.restore(loaded);
     assertEquals(45_000L, m2.snapshot().matchElapsedMillis());
-    assertEquals(20, m2.snapshot().remainingSeconds());
+    assertEquals(10, m2.snapshot().remainingSeconds());
 
     m2.resetMatchTimer();
     assertEquals(0L, m2.snapshot().matchElapsedMillis());

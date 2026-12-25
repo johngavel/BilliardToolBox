@@ -75,7 +75,7 @@ public class AndroidAppStorageTest {
     TimerController first = new TimerController(ctx, t0, ShotClockConfig.defaults(), repo, logger);
     first.start();
     TimerController second = new TimerController(ctx, t1, ShotClockConfig.defaults(), repo, logger);
-    assertEquals(15, second.snapshot().remainingSeconds());
+    assertEquals(5, second.snapshot().remainingSeconds());
     assertEquals(15_000L, second.snapshot().matchElapsedMillis());
 
     second.resetMatchTimer();

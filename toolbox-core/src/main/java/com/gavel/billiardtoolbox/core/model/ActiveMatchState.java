@@ -8,21 +8,41 @@ package com.gavel.billiardtoolbox.core.model;
 import java.util.List;
 
 /**
- * Persisted in-progress Scorekeeper match, bounded undo stack, and 9-ball turn-start state for
- * rotation and process-death safety.
+ * Persisted in-progress Scorekeeper match, bounded undo stack, 9-ball turn-start state, and
+ * rack-start inning/defense baseline for rotation and process-death safety.
  */
 public record ActiveMatchState(
     MatchRecord activeMatch,
     List<MatchAction> undoStack,
     NineBallRackState turnStartRackState,
-    boolean breakTurnOfCurrentRack) {
+    boolean breakTurnOfCurrentRack,
+    RackBaseline rackBaseline) {
 
-  /** Ensures defensive immutable undo list copy and consistent turn-start fallback. */
+  /** Ensures defensive immutable undo list copy and consistent turn-start / baseline fallbacks. */
   public ActiveMatchState {
     undoStack = undoStack == null ? List.of() : List.copyOf(undoStack);
     if (turnStartRackState == null && activeMatch != null) {
       turnStartRackState = activeMatch.nineBallRackState();
     }
+    if (rackBaseline == null) {
+      rackBaseline = RackBaseline.ZERO;
+    }
+  }
+
+  /**
+   * Convenience constructor for callers without an explicit rack-start baseline.
+   *
+   * @param activeMatch active match (nullable)
+   * @param undoStack undo entries
+   * @param turnStartRackState 9-ball rack snapshot at turn start
+   * @param breakTurnOfCurrentRack whether active turn is the opening break of the rack
+   */
+  public ActiveMatchState(
+      MatchRecord activeMatch,
+      List<MatchAction> undoStack,
+      NineBallRackState turnStartRackState,
+      boolean breakTurnOfCurrentRack) {
+    this(activeMatch, undoStack, turnStartRackState, breakTurnOfCurrentRack, RackBaseline.ZERO);
   }
 
   /**
@@ -36,7 +56,8 @@ public record ActiveMatchState(
         activeMatch,
         undoStack,
         activeMatch == null ? null : activeMatch.nineBallRackState(),
-        activeMatch != null && activeMatch.tpaInnings().isEmpty());
+        activeMatch != null && activeMatch.tpaInnings().isEmpty(),
+        RackBaseline.ZERO);
   }
 
   /**
@@ -45,6 +66,6 @@ public record ActiveMatchState(
    * @return empty active match state
    */
   public static ActiveMatchState empty() {
-    return new ActiveMatchState(null, List.of(), null, false);
+    return new ActiveMatchState(null, List.of(), null, false, RackBaseline.ZERO);
   }
 }

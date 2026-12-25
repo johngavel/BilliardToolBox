@@ -51,12 +51,13 @@ final class CsvSummaryColumnFormatter {
       if (i > 0) {
         sb.append("; ");
       }
+      String outcome = r.winnerPlayer() == 0 ? "Stalemate" : "P" + r.winnerPlayer();
       sb.append(
           String.format(
               Locale.US,
-              "R%d:P%d(%d-%d)",
+              "R%d:%s(%d-%d)",
               r.rackNumber(),
-              r.winnerPlayer(),
+              outcome,
               r.runningP1Score(),
               r.runningP2Score()));
     }

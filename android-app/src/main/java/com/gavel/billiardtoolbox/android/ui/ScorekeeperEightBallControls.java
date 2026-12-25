@@ -8,6 +8,7 @@ package com.gavel.billiardtoolbox.android.ui;
 import android.content.Context;
 import android.widget.LinearLayout;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -34,6 +35,12 @@ final class ScorekeeperEightBallControls {
           UiSupport.makeMutedText(
               context,
               "Combined TPA is enabled: record turns, rack wins, or 8-ball losses below to auto-update scores and innings."));
+      card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+      card.addView(
+          UiSupport.makeSmallButton(
+              context,
+              "Stalemate Rack (X)",
+              v -> confirmStalemate(context, app, match, null, mutate)));
       return card;
     }
 
@@ -192,8 +199,47 @@ final class ScorekeeperEightBallControls {
                       "Scratch on 8OB", "Award rack win (opponent scratched on 8-on-Break):"
                     },
                     mutate)),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    r4.addView(
+        UiSupport.makeSmallButton(
+            context, "Stalemate (X)", v -> confirmStalemate(context, app, match, null, mutate)),
         UiSupport.weightedParams(context, 0));
     card.addView(r4);
+  }
+
+  static void confirmStalemate(
+      Context context,
+      BilliardToolBoxApp app,
+      MatchRecord match,
+      Runnable afterMutate,
+      MutationRunner mutate) {
+    String breaker = match.breakerPlayer() == 1 ? match.playerOneName() : match.playerTwoName();
+    boolean isEightBall = match.discipline() == Discipline.APA_EIGHT_BALL;
+    String title = isEightBall ? "Declare 8-Ball Stalemate (X)?" : "Declare 9-Ball Stalemate?";
+    String msg =
+        isEightBall
+            ? "No rack win is awarded, innings and defensive shots from this rack are excluded, and "
+                + breaker
+                + " re-breaks."
+            : "Earned points, innings, and defensive shots stand, remaining unpocketed balls become Dead Balls, and "
+                + breaker
+                + " breaks the next rack.";
+    new MaterialAlertDialogBuilder(context)
+        .setTitle(title)
+        .setMessage(msg)
+        .setPositiveButton(
+            "Confirm Stalemate",
+            (d, w) ->
+                mutate.run(
+                    () -> {
+                      app.matchService().recordStalemateRack();
+                      if (afterMutate != null) {
+                        afterMutate.run();
+                      }
+                      app.timerController().onNewRack();
+                    }))
+        .setNegativeButton("Cancel", null)
+        .show();
   }
 
   private static void promptWinner(

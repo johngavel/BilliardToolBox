@@ -220,7 +220,7 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
 
     LinearLayout clockStrip = UiSupport.makeRow(context);
-    compactClockLabel = UiSupport.makePill(context, "Shot: 00:30", true);
+    compactClockLabel = UiSupport.makePill(context, "Shot: 00:20", true);
     updateCompactClockText(snap);
     clockStrip.addView(compactClockLabel, UiSupport.weightedParams(context, UiSupport.GAP_SM));
     clockStrip.addView(

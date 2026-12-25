@@ -88,10 +88,10 @@ class StorageClockDrillsRegressionTest {
   void clockConfigAndMirrorGeometry_preservePausedPresetAndGuardInvalidSpans() {
     ShotClockStateMachine sm = new ShotClockStateMachine(FIXED, ShotClockConfig.defaults());
     sm.setShotDurationSeconds(45);
-    sm.updateConfig(new ShotClockConfig(30, 60, 25, true, true, 10, 5, false, true));
+    sm.updateConfig(new ShotClockConfig(20, 60, 25, true, true, 10, 5, false, true));
     assertEquals(45, sm.snapshot().remainingSeconds());
     sm.resetToConfig(ShotClockConfig.defaults());
-    assertEquals(30, sm.snapshot().remainingSeconds());
+    assertEquals(20, sm.snapshot().remainingSeconds());
 
     assertEquals(0.0, GeometryCalculatorService.calculateMirrorAimOffset(Double.NaN, 2.0, 4.0));
     assertEquals(0.0, GeometryCalculatorService.calculateMirrorAimOffset(2.0, 2.0, -3.0));

@@ -98,23 +98,42 @@ final class ScorekeeperNineBallControls {
     card.addView(UiSupport.verticalSpacer(context, UiSupport.PAD_COMPACT));
     card.addView(buildBallGrid(tapCtx));
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+    card.addView(buildBottomNavRow(tapCtx));
+    return card;
+  }
 
-    if (!match.tpaEnabled()) {
-      LinearLayout navRow = UiSupport.makeRow(context);
+  private static LinearLayout buildBottomNavRow(TapContext tc) {
+    LinearLayout navRow = UiSupport.makeRow(tc.context());
+    if (!tc.match().tpaEnabled()) {
       navRow.addView(
           UiSupport.makePrimaryButton(
-              context,
+              tc.context(),
               "Next Turn (Switch Shooter)",
               v ->
-                  mutate.run(
-                      () -> {
-                        app.matchService().advanceTurn();
-                        app.timerController().onTurnAdvanced();
-                      })),
-          UiSupport.weightedParams(context, 0));
-      card.addView(navRow);
+                  tc.mutate()
+                      .run(
+                          () -> {
+                            tc.app().matchService().advanceTurn();
+                            tc.app().timerController().onTurnAdvanced();
+                          })),
+          UiSupport.weightedParams(tc.context(), UiSupport.GAP_SM));
     }
-    return card;
+    navRow.addView(
+        UiSupport.makeSmallButton(
+            tc.context(), "Stalemate Rack", v -> triggerNineBallStalemate(tc)),
+        UiSupport.weightedParams(tc.context(), 0));
+    return navRow;
+  }
+
+  private static void triggerNineBallStalemate(TapContext tc) {
+    if (tc.match().tpaEnabled() && tc.app().matchService().previewCurrentNineBallTurnBalls() > 0) {
+      UiSupport.showToast(
+          tc.context(),
+          "End the active shooter's TPA turn first so their pocketed balls are recorded");
+      return;
+    }
+    ScorekeeperEightBallControls.confirmStalemate(
+        tc.context(), tc.app(), tc.match(), () -> tc.uiState().rackTag = RackTag.NONE, tc.mutate());
   }
 
   private static LinearLayout buildModeRow(

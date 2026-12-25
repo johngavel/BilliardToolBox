@@ -13,6 +13,7 @@ import android.widget.ScrollView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
+import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 
@@ -122,16 +123,17 @@ public final class PlayerProfilesDialog {
 
     EditText name =
         UiSupport.makeInput(context, "Player Name", existing == null ? "" : existing.name());
+    String defaultSl = String.valueOf(ToolboxConstants.DEFAULT_APA_START_SL);
     EditText sl8 =
         UiSupport.makeNumberInput(
             context,
             "APA 8-Ball SL (2-7)",
-            existing == null ? "4" : String.valueOf(existing.eightBallSl()));
+            existing == null ? defaultSl : String.valueOf(existing.eightBallSl()));
     EditText sl9 =
         UiSupport.makeNumberInput(
             context,
             "APA 9-Ball SL (1-9)",
-            existing == null ? "4" : String.valueOf(existing.nineBallSl()));
+            existing == null ? defaultSl : String.valueOf(existing.nineBallSl()));
     CheckBox primary = new CheckBox(context);
     primary.setText(R.string.pref_primary_user);
     primary.setChecked(existing != null && existing.primaryUser());
