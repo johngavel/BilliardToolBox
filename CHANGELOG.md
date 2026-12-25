@@ -13,6 +13,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.6] — 2026-12-25
+
+### Added
+- **Official 2026 APA Stalemate Rack Scoring:** Added confirmation-guarded **Stalemate (`X`)** rack scoring for APA 8-Ball (excludes stalemated rack innings & defenses via persisted `RackBaseline`, keeps same breaker) and APA 9-Ball (preserves earned points/innings/defenses, marks remaining balls Dead totaling `10` pts, keeps same breaker) with full Undo and summary/CSV support.
+- **Built-In `generic` Untracked Opponent ID:** Reserved built-in `generic` (`Generic`) option in 1v1 Match Setup and 2P TPA Setup so personal match/TPA history is preserved while excluding generic opponents from saved profiles, solo modes, Break Logs, player search filters, and default Analytics attribution.
+- **Comprehensive Regression Test Suite & Tracker:** Added `BUGS.md` (resolving and verifying `BUG-001` through `BUG-062`) and expanded automated coverage from `27` to **`71` passing tests** (`47` `:toolbox-core` JUnit 6/ArchUnit + `24` `:android-app` Robolectric SDK 34 tests).
+
+### Changed
+- **2026 Official APA Rulebook & Defaults Alignment:** Updated offline rulebook (`SeedDataRules`) to match the 2026 APA Game Rules Booklet & Team Manual (8-Ball "take what you make" break, any-order racking, all 7 8-Ball losses vs table scratch & coaster marking, exclusive `§15` BIH fouls, cue-ball-fouls-only rules, frozen balls/push shots, break/jump-break cue limits, lagging, coaching & defensive-shot rules); aligned Shot Clock default to APA **`20s`** Average Shot (`+25s` extension = **`45s`** Special Shooting Situation, `60s` timeout) and new-profile default Skill Level to APA **`SL 3`**; documented retaining `target + 1` in 9-Ball as an intentional practice deviation for SL Step-Up.
+- **Specifications, Design & CI Gates:** Normalized all 21 requirements (`REQ-2.1.1`–`REQ-3.2`) in `docs/REQUIREMENTS.md` and `docs/DESIGN.md`; wired Checkstyle, PMD, SpotBugs, `-Xlint:deprecation` / `-Xlint:unchecked` / `-Werror` across **both** `:toolbox-core` and `:android-app`, plus required release signing enforcement and header checks in `release.yml`.
+
+### Fixed
+- **Scoring, TPA, Analytics, Storage, Clock & UI Audits (`BUG-001`–`BUG-062`):** Fixed official APA 9-Ball SL 2 `20-0` thresholds, lag-loser bottom-of-inning auto-innings, mid-rack 9-Ball Combined TPA & SL Step-Up state, Accu-Stats 5-error engine & orthogonal end+foul/dry-break/8-Ball loss UI, Play-the-Ghost Snap/B&R/break-scratch separation, Cut-Angle `1 - sin(θ)` & natural-roll/diamond diagrams, pre-deserialization `schemaVersion` & `.bak` recovery, Backup/Restore profile-ID remapping & built-in drill protection, SAF truncate/cache staging, timer reload/persistence/cleanup, race-free profile spinner swap, WCAG AA contrast & Light Mode status bar icons, `48dp` touch targets, dead-ball alpha, cutout icons, and confirmation-guarded deletes.
+
+---
+
 ## [0.1.5] — 2026-12-22
 
 ### Changed
