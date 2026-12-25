@@ -191,9 +191,11 @@ final class DrillDialogs {
     UiSupport.addLabeledField(col, context, "Target Attempts", target);
 
     EditText[] fields = {name, area, desc, target};
+    ScrollView scroll = new ScrollView(context);
+    scroll.addView(col);
     new MaterialAlertDialogBuilder(context)
         .setTitle(existing == null ? "Create Custom Drill" : "Edit Custom Drill")
-        .setView(col)
+        .setView(scroll)
         .setPositiveButton(
             existing == null ? "Create" : "Save",
             (d, w) -> saveTemplate(context, app, existing, fields, onSaved))

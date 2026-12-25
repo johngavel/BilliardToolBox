@@ -221,8 +221,14 @@ public final class ShotClockTabView implements TimerController.Listener {
       fgRes = R.color.clock_expired_fg;
     }
     UiSupport.applyTintedCard(context, clockCard, bgRes);
-    countdownView.setTextColor(UiSupport.color(context, fgRes));
+    int fgColor = UiSupport.color(context, fgRes);
+    countdownView.setTextColor(fgColor);
     countdownView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+    boolean isAlert = level != ShotClockAlertLevel.NORMAL;
+    statusLine.setTextColor(isAlert ? fgColor : UiSupport.color(context, R.color.text_primary));
+    int metaColor = isAlert ? fgColor : UiSupport.color(context, R.color.text_muted);
+    elapsedView.setTextColor(metaColor);
+    extView.setTextColor(metaColor);
   }
 
   private void showCustomDurationDialog() {

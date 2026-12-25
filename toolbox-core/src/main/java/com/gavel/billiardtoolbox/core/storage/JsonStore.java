@@ -9,11 +9,15 @@ import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.lang.reflect.Type;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,6 +63,54 @@ public final class JsonStore {
   }
 
   /**
+   * Parses and validates a JSON envelope's {@code schemaVersion} integer before full payload
+   * deserialization, rejecting future versions with {@link SchemaVersionException} and missing or
+   * non-positive versions with {@link IOException}.
+   *
+   * @param raw UTF-8 JSON content
+   * @param sourceLabel file or archive label for diagnostics
+   * @return parsed root {@link JsonObject}
+   * @throws IOException if JSON is malformed or missing a valid positive integer {@code
+   *     schemaVersion}
+   */
+  public static JsonObject parseAndValidateSchemaHeader(String raw, String sourceLabel)
+      throws IOException {
+    final JsonElement parsed;
+    try {
+      parsed = JsonParser.parseString(raw);
+    } catch (RuntimeException ex) {
+      throw new IOException("Malformed JSON in " + sourceLabel + ": " + ex.getMessage(), ex);
+    }
+    if (!parsed.isJsonObject()) {
+      throw new IOException("Expected JSON object envelope in " + sourceLabel);
+    }
+    JsonObject obj = parsed.getAsJsonObject();
+    int version = extractSchemaVersion(obj, sourceLabel);
+    if (version > ToolboxConstants.SCHEMA_VERSION) {
+      throw new SchemaVersionException(version, ToolboxConstants.SCHEMA_VERSION);
+    }
+    if (version < 1) {
+      throw new IOException("Invalid schemaVersion " + version + " in " + sourceLabel);
+    }
+    return obj;
+  }
+
+  private static int extractSchemaVersion(JsonObject obj, String sourceLabel) throws IOException {
+    JsonElement versionEl = obj.get("schemaVersion");
+    if (versionEl == null
+        || !versionEl.isJsonPrimitive()
+        || !versionEl.getAsJsonPrimitive().isNumber()) {
+      throw new IOException("Missing or non-numeric schemaVersion in " + sourceLabel);
+    }
+    try {
+      BigDecimal bd = versionEl.getAsBigDecimal();
+      return bd.intValueExact();
+    } catch (ArithmeticException | NumberFormatException ex) {
+      throw new IOException("Non-integer schemaVersion in " + sourceLabel, ex);
+    }
+  }
+
+  /**
    * Reads a versioned list from {@code path}, falling back to {@code .bak} if needed.
    *
    * @param path target JSON file
@@ -72,13 +124,7 @@ public final class JsonStore {
     Objects.requireNonNull(itemType, "itemType");
     Type envelopeType = TypeToken.getParameterized(SchemaEnvelope.class, itemType).getType();
     SchemaEnvelope<T> envelope = readWithBackup(path, envelopeType);
-    if (envelope == null) {
-      return List.of();
-    }
-    if (envelope.schemaVersion() > ToolboxConstants.SCHEMA_VERSION) {
-      throw new SchemaVersionException(envelope.schemaVersion(), ToolboxConstants.SCHEMA_VERSION);
-    }
-    return envelope.items();
+    return envelope == null ? List.of() : envelope.items();
   }
 
   /**
@@ -115,13 +161,10 @@ public final class JsonStore {
     Objects.requireNonNull(objectType, "objectType");
     Type envelopeType = TypeToken.getParameterized(ObjectEnvelope.class, objectType).getType();
     ObjectEnvelope<T> envelope = readWithBackup(path, envelopeType);
-    if (envelope == null) {
+    if (envelope == null || envelope.value == null) {
       return defaultValue;
     }
-    if (envelope.schemaVersion > ToolboxConstants.SCHEMA_VERSION) {
-      throw new SchemaVersionException(envelope.schemaVersion, ToolboxConstants.SCHEMA_VERSION);
-    }
-    return envelope.value == null ? defaultValue : envelope.value;
+    return envelope.value;
   }
 
   /**
@@ -165,8 +208,13 @@ public final class JsonStore {
     if (raw.isBlank()) {
       throw new IOException("Empty JSON file: " + file);
     }
+    JsonObject root = parseAndValidateSchemaHeader(raw, file.toString());
     try {
-      return gson.fromJson(raw, targetType);
+      R decoded = gson.fromJson(root, targetType);
+      if (decoded == null) {
+        throw new IOException("Null decoded payload in " + file);
+      }
+      return decoded;
     } catch (RuntimeException ex) {
       throw new IOException("Invalid JSON content in " + file + ": " + ex.getMessage(), ex);
     }

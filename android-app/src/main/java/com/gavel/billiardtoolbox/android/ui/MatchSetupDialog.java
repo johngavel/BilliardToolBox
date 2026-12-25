@@ -129,8 +129,8 @@ public final class MatchSetupDialog {
 
   private static void attachFormLayout(
       Context context, LinearLayout form, SetupFields f, List<PlayerProfile> profiles) {
-    boolean[] suppress = {false};
-    wireBothProfiles(f, profiles, suppress);
+    MatchSetupProfileSync.SyncState sync = new MatchSetupProfileSync.SyncState();
+    wireBothProfiles(f, profiles, sync);
 
     Button swapBtn =
         UiSupport.makeSmallButton(
@@ -142,7 +142,7 @@ public final class MatchSetupDialog {
                     new EditText[] {f.p1Name(), f.p2Name(), f.sl1(), f.sl2()},
                     f.p1ProfileId(),
                     f.p2ProfileId(),
-                    suppress));
+                    sync));
     View[] apaOnly = addAllFormRows(context, form, f, swapBtn);
     LinearLayout ghostBallsField =
         UiSupport.makeLabeledField(context, "Ghost Balls (6, 8, 9, or 10)", f.ghostBalls());
@@ -157,25 +157,27 @@ public final class MatchSetupDialog {
   }
 
   private static void wireBothProfiles(
-      SetupFields f, List<PlayerProfile> profiles, boolean[] suppress) {
+      SetupFields f, List<PlayerProfile> profiles, MatchSetupProfileSync.SyncState sync) {
     MatchSetupProfileSync.wire(
         new MatchSetupProfileSync.ProfileBinding(
+            0,
             f.p1Spinner(),
             f.p1Name(),
             f.sl1(),
             f.discSpinner(),
             profiles,
             f.p1ProfileId(),
-            suppress));
+            sync));
     MatchSetupProfileSync.wire(
         new MatchSetupProfileSync.ProfileBinding(
+            1,
             f.p2Spinner(),
             f.p2Name(),
             f.sl2(),
             f.discSpinner(),
             profiles,
             f.p2ProfileId(),
-            suppress));
+            sync));
     if (!profiles.isEmpty()) {
       f.p1Spinner().setSelection(1);
     }

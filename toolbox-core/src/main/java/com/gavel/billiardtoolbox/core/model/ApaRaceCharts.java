@@ -21,7 +21,7 @@ public final class ApaRaceCharts {
 
   private static final int[][] NINE_BALL_LOSER_THRESHOLDS = {
     {3, 4, 5, 7, 8, 9, 11, 12},
-    {4, 6, 8, 9, 11, 12, 14, 16},
+    {4, 6, 8, 9, 11, 13, 15, 17},
     {5, 7, 10, 12, 15, 17, 20, 22},
     {6, 9, 12, 15, 19, 22, 25, 28},
     {7, 11, 15, 19, 23, 27, 30, 34},

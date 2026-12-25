@@ -50,10 +50,11 @@ public record TpaMatchRecord(
     playerOneName =
         ValidationUtils.requireSingleLine(
             playerOneName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerOneName");
-    playerTwoName = playerTwoName == null ? "" : playerTwoName.trim();
-    if (!soloMode && playerTwoName.isEmpty()) {
-      throw new IllegalArgumentException("playerTwoName must not be blank in 2-player TPA mode");
-    }
+    playerTwoName =
+        soloMode
+            ? (playerTwoName == null ? "" : playerTwoName.trim())
+            : ValidationUtils.requireSingleLine(
+                playerTwoName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerTwoName");
     playerOneScore = ValidationUtils.requireNonNegative(playerOneScore, "playerOneScore");
     playerTwoScore = ValidationUtils.requireNonNegative(playerTwoScore, "playerTwoScore");
     if (raceTarget != null) {

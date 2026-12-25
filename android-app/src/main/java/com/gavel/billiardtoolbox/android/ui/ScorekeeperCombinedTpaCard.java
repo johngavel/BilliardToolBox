@@ -21,6 +21,7 @@ import com.gavel.billiardtoolbox.core.model.TpaPlayerSummary;
 import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
 import com.gavel.billiardtoolbox.core.service.ApaEightBallEngine;
 import com.gavel.billiardtoolbox.core.service.TpaCalculatorEngine;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 
 /** Combined APA 8-Ball / 9-Ball + Accu-Stats TPA turn-entry card with orthogonal fouls & errors. */
@@ -49,6 +50,9 @@ final class ScorekeeperCombinedTpaCard {
       BilliardToolBoxApp app,
       MatchRecord match,
       ScorekeeperEightBallControls.MutationRunner mutate) {}
+
+  private record TurnOutcome(
+      TpaEndCategory endCat, TpaFoulCategory foul, boolean rackWon, boolean zeroRun) {}
 
   private ScorekeeperCombinedTpaCard() {}
 
@@ -199,11 +203,17 @@ final class ScorekeeperCombinedTpaCard {
         UiSupport.weightedParams(context, 0));
     card.addView(row1);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
-    card.addView(
+    LinearLayout row2 = UiSupport.makeRow(context);
+    row2.addView(
+        UiSupport.makeSecondaryButton(context, "Dry Break (0 Err)", v -> submitDryBreak(host, f)),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    row2.addView(
         UiSupport.makeSecondaryButton(
             context,
             "Foul Only (Scratch / Break)",
-            v -> submitNonWin(host, f, TpaEndCategory.NONE)));
+            v -> submitNonWin(host, f, TpaEndCategory.NONE)),
+        UiSupport.weightedParams(context, 0));
+    card.addView(row2);
   }
 
   private static void addEightBallOutcomeButtons(
@@ -221,9 +231,16 @@ final class ScorekeeperCombinedTpaCard {
     card.addView(row);
   }
 
+  private static void submitDryBreak(CardHost host, CombinedFields f) {
+    TpaTurnRequest req =
+        buildRequest(
+            host, f, new TurnOutcome(TpaEndCategory.NONE, TpaFoulCategory.NONE, false, false));
+    runCombined(host, new ApaEightBallEngine.CombinedEightBallTurn(req, false, false, ""));
+  }
+
   private static void submitNonWin(CardHost host, CombinedFields f, TpaEndCategory endCat) {
     TpaFoulCategory foul = selectedFoul(f.foulSpinner(), endCat);
-    TpaTurnRequest req = buildRequest(host, f, endCat, foul, false);
+    TpaTurnRequest req = buildRequest(host, f, new TurnOutcome(endCat, foul, false, false));
     runCombined(host, new ApaEightBallEngine.CombinedEightBallTurn(req, false, false, ""));
   }
 
@@ -231,18 +248,33 @@ final class ScorekeeperCombinedTpaCard {
     int sel = f.eightWinTag().getSelectedItemPosition();
     boolean bnr = sel == 1;
     String tag = sel == 2 ? "8OB" : (bnr ? "B&R" : "");
-    TpaTurnRequest req = buildRequest(host, f, TpaEndCategory.WON_RACK, TpaFoulCategory.NONE, true);
+    TpaTurnRequest req =
+        buildRequest(
+            host, f, new TurnOutcome(TpaEndCategory.WON_RACK, TpaFoulCategory.NONE, true, false));
     runCombined(host, new ApaEightBallEngine.CombinedEightBallTurn(req, bnr, false, tag));
   }
 
   private static void submitEightBallLoss(CardHost host, CombinedFields f) {
     String lossTag = (String) f.eightLossTag().getSelectedItem();
+    int opp = host.match().activePlayer() == 1 ? 2 : 1;
+    String oppName = opp == 1 ? host.match().playerOneName() : host.match().playerTwoName();
+    new MaterialAlertDialogBuilder(host.context())
+        .setTitle("Confirm 8-Ball Loss (" + lossTag + ")")
+        .setMessage("Award Rack " + host.match().currentRackNumber() + " win to " + oppName + "?")
+        .setPositiveButton("Award to " + oppName, (d, w) -> commitEightBallLoss(host, f, lossTag))
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+
+  private static void commitEightBallLoss(CardHost host, CombinedFields f, String lossTag) {
+    boolean scratchOn8ob = "Scratch on 8OB".equals(lossTag);
     boolean scratchLoss = lossTag.startsWith("Scratch");
+    TpaEndCategory endCat = scratchOn8ob ? TpaEndCategory.NONE : TpaEndCategory.MISS;
     TpaFoulCategory foul =
         scratchLoss
             ? TpaFoulCategory.POCKET_FOUL
             : selectedFoul(f.foulSpinner(), TpaEndCategory.MISS);
-    TpaTurnRequest req = buildRequest(host, f, TpaEndCategory.MISS, foul, false);
+    TpaTurnRequest req = buildRequest(host, f, new TurnOutcome(endCat, foul, false, scratchOn8ob));
     runCombined(host, new ApaEightBallEngine.CombinedEightBallTurn(req, false, true, lossTag));
   }
 
@@ -260,17 +292,14 @@ final class ScorekeeperCombinedTpaCard {
             });
   }
 
-  private static TpaTurnRequest buildRequest(
-      CardHost host,
-      CombinedFields f,
-      TpaEndCategory endCat,
-      TpaFoulCategory foul,
-      boolean rackWon) {
+  private static TpaTurnRequest buildRequest(CardHost host, CombinedFields f, TurnOutcome outcome) {
     MatchRecord match = host.match();
     BilliardToolBoxApp app = host.app();
     int breakBalls = parseNonNeg(f.breakInput().getText().toString());
     int runBalls;
-    if (match.discipline() == Discipline.APA_NINE_BALL) {
+    if (outcome.zeroRun()) {
+      runBalls = 0;
+    } else if (match.discipline() == Discipline.APA_NINE_BALL) {
       int totalTurn = app.matchService().previewCurrentNineBallTurnBalls();
       breakBalls =
           app.matchService().isBreakTurnOfCurrentRack() ? Math.min(breakBalls, totalTurn) : 0;
@@ -278,18 +307,19 @@ final class ScorekeeperCombinedTpaCard {
     } else {
       runBalls = parseNonNeg(f.runInput().getText().toString());
     }
+    TpaEndCategory endCat = outcome.endCat();
     return new TpaTurnRequest(
         match.activePlayer(),
         breakBalls,
         runBalls,
-        rackWon,
+        outcome.rackWon(),
         endCat,
-        foul,
+        outcome.foul(),
         null,
-        f.easierSpot().isChecked(),
-        f.preSafety().isChecked(),
+        endCat == TpaEndCategory.MISS && f.easierSpot().isChecked(),
+        endCat == TpaEndCategory.SAFETY && f.preSafety().isChecked(),
         false,
-        f.miscue().isChecked(),
+        endCat == TpaEndCategory.MISS && f.miscue().isChecked(),
         f.kickFirst().isChecked(),
         f.kickMid().isChecked());
   }

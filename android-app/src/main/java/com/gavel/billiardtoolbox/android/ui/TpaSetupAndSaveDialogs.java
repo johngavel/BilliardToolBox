@@ -153,27 +153,33 @@ final class TpaSetupAndSaveDialogs {
     EditText notes = UiSupport.makeInput(context, "Session notes", session.notes());
     UiSupport.addLabeledField(col, context, "Session Notes", notes);
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Archive TPA Session")
-        .setView(col)
-        .setPositiveButton(
-            "Save Completed",
-            (d, w) ->
-                archiveSession(
-                    context,
-                    app,
-                    new ArchiveInput(false, date[0], notes.getText().toString()),
-                    onSaved))
-        .setNeutralButton(
-            "Save Early",
-            (d, w) ->
-                archiveSession(
-                    context,
-                    app,
-                    new ArchiveInput(true, date[0], notes.getText().toString()),
-                    onSaved))
-        .setNegativeButton("Cancel", null)
-        .show();
+    boolean openEnded = session.raceTarget() == null;
+    MaterialAlertDialogBuilder builder =
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Archive TPA Session")
+            .setView(col)
+            .setNegativeButton("Cancel", null);
+    if (openEnded || session.completed()) {
+      builder.setPositiveButton(
+          "Save Completed",
+          (d, w) ->
+              archiveSession(
+                  context,
+                  app,
+                  new ArchiveInput(false, date[0], notes.getText().toString()),
+                  onSaved));
+    }
+    if (openEnded || !session.completed()) {
+      builder.setNeutralButton(
+          "Save Early",
+          (d, w) ->
+              archiveSession(
+                  context,
+                  app,
+                  new ArchiveInput(true, date[0], notes.getText().toString()),
+                  onSaved));
+    }
+    builder.show();
   }
 
   private static void archiveSession(
@@ -199,25 +205,49 @@ final class TpaSetupAndSaveDialogs {
 
   private static void bindProfileSpinner(
       Spinner spinner, EditText nameInput, List<PlayerProfile> profiles, String[] idRef) {
-    boolean[] programmatic = {false};
+    boolean[] writingText = {false};
+    int[] ignoreNextPos = {-1};
     spinner.setOnItemSelectedListener(
         new AdapterView.OnItemSelectedListener() {
           @Override
           public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-            if (pos > 0) {
-              PlayerProfile p = profiles.get(pos - 1);
-              idRef[0] = p.id();
-              programmatic[0] = true;
-              nameInput.setText(p.name());
-              programmatic[0] = false;
-            } else {
-              idRef[0] = null;
+            if (ignoreNextPos[0] == pos) {
+              ignoreNextPos[0] = -1;
+              return;
             }
+            ignoreNextPos[0] = -1;
+            applyProfileSelection(pos, profiles, nameInput, idRef, writingText);
           }
 
           @Override
           public void onNothingSelected(AdapterView<?> parent) {}
         });
+    attachManualNameReset(spinner, nameInput, idRef, writingText, ignoreNextPos);
+  }
+
+  private static void applyProfileSelection(
+      int pos,
+      List<PlayerProfile> profiles,
+      EditText nameInput,
+      String[] idRef,
+      boolean[] writingText) {
+    if (pos <= 0) {
+      idRef[0] = null;
+      return;
+    }
+    PlayerProfile p = profiles.get(pos - 1);
+    idRef[0] = p.id();
+    writingText[0] = true;
+    nameInput.setText(p.name());
+    writingText[0] = false;
+  }
+
+  private static void attachManualNameReset(
+      Spinner spinner,
+      EditText nameInput,
+      String[] idRef,
+      boolean[] writingText,
+      int[] ignoreNextPos) {
     nameInput.addTextChangedListener(
         new TextWatcher() {
           @Override
@@ -225,8 +255,12 @@ final class TpaSetupAndSaveDialogs {
 
           @Override
           public void onTextChanged(CharSequence s, int start, int before, int count) {
-            if (!programmatic[0]) {
+            if (!writingText[0]) {
               idRef[0] = null;
+              if (spinner.getSelectedItemPosition() != 0) {
+                ignoreNextPos[0] = 0;
+                spinner.setSelection(0, false);
+              }
             }
           }
 

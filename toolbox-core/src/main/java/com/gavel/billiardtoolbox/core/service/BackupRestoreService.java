@@ -19,18 +19,14 @@ import com.gavel.billiardtoolbox.core.model.TpaAction;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.storage.JsonStore;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
-import com.gavel.billiardtoolbox.core.storage.SchemaVersionException;
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 
 /**
  * Exports full local archives and restores schema-validated {@link BackupBundle} JSON files in
@@ -76,103 +72,165 @@ public final class BackupRestoreService {
       String backupJson, BackupRestoreMode mode) throws IOException {
     Objects.requireNonNull(mode, "mode");
     BackupBundle incoming = parseAndValidate(backupJson);
+    Instant now = clock.instant();
     if (mode == BackupRestoreMode.REPLACE) {
-      return applyReplace(incoming);
+      return applyReplace(incoming, now);
     }
-    return applyMerge(incoming, clock.instant());
+    return applyMerge(incoming, now);
   }
 
   private BackupBundle parseAndValidate(String json) throws IOException {
     if (json == null || json.isBlank()) {
       throw new IOException("Backup archive is empty");
     }
+    JsonObject root = JsonStore.parseAndValidateSchemaHeader(json, "backup archive");
+    if (!root.has("appSettings") || !root.get("appSettings").isJsonObject()) {
+      throw new IOException("Incomplete backup archive missing appSettings");
+    }
+    return decodeBundle(root);
+  }
+
+  private BackupBundle decodeBundle(JsonObject root) throws IOException {
     final BackupBundle bundle;
     try {
-      bundle = GSON.fromJson(json, BackupBundle.class);
+      bundle = GSON.fromJson(root, BackupBundle.class);
     } catch (RuntimeException ex) {
       throw new IOException("Invalid backup archive JSON: " + ex.getMessage(), ex);
     }
-    return validateBundle(bundle);
-  }
-
-  private BackupBundle validateBundle(BackupBundle bundle) throws IOException {
     if (bundle == null || bundle.appSettings() == null) {
       throw new IOException("Incomplete backup archive missing required fields");
-    }
-    if (bundle.schemaVersion() > ToolboxConstants.SCHEMA_VERSION) {
-      throw new SchemaVersionException(bundle.schemaVersion(), ToolboxConstants.SCHEMA_VERSION);
     }
     return bundle;
   }
 
-  private BackupBundle.BackupRestoreResult applyReplace(BackupBundle incoming) throws IOException {
+  private BackupBundle.BackupRestoreResult applyReplace(BackupBundle incoming, Instant now)
+      throws IOException {
+    BackupRestoreHelper.NormalizedPlayers normPlayers =
+        BackupRestoreHelper.normalizePlayers(incoming.players());
+    Map<String, String> remap = normPlayers.idRemap();
+    int[] histCounts = saveReplacedHistories(incoming, remap);
+    List<Drill> drills = BackupRestoreHelper.normalizeDrills(incoming.drills(), now);
+    List<DrillSession> drillSessions =
+        BackupRestoreHelper.dedupeById(
+            incoming.drillSessions(), DrillSession::id, DrillSession::updatedAt);
+    repository.saveDrills(drills);
+    repository.saveDrillSessions(drillSessions);
+    repository.savePlayers(normPlayers.profiles());
+    repository.saveSettings(incoming.appSettings());
+    return new BackupBundle.BackupRestoreResult(
+        histCounts[0],
+        histCounts[1],
+        histCounts[2],
+        drills.size(),
+        drillSessions.size(),
+        normPlayers.profiles().size());
+  }
+
+  private int[] saveReplacedHistories(BackupBundle incoming, Map<String, String> remap)
+      throws IOException {
+    List<MatchRecord> matches =
+        BackupRestoreHelper.remapMatches(
+            BackupRestoreHelper.dedupeById(
+                incoming.matchHistory(), MatchRecord::id, MatchRecord::updatedAt),
+            remap);
+    List<TpaMatchRecord> tpa =
+        BackupRestoreHelper.remapTpaRecords(
+            BackupRestoreHelper.dedupeById(
+                incoming.tpaHistory(), TpaMatchRecord::id, TpaMatchRecord::updatedAt),
+            remap);
+    List<BreakLogEntry> breaks =
+        BackupRestoreHelper.remapBreakLogs(
+            BackupRestoreHelper.dedupeById(
+                incoming.breakLogs(), BreakLogEntry::id, BreakLogEntry::updatedAt),
+            remap);
     repository.saveActiveMatch(ActiveMatchState.empty());
     repository.saveActiveTpa(TpaAction.ActiveTpaState.empty());
     repository.saveTimerState(null);
-    repository.saveMatchHistory(incoming.matchHistory());
-    repository.saveTpaHistory(incoming.tpaHistory());
-    repository.saveBreakLogs(incoming.breakLogs());
-    repository.saveDrills(incoming.drills());
-    repository.saveDrillSessions(incoming.drillSessions());
-    List<PlayerProfile> normalizedPlayers = normalizePlayers(incoming.players());
-    repository.savePlayers(normalizedPlayers);
-    repository.saveSettings(incoming.appSettings());
-    return new BackupBundle.BackupRestoreResult(
-        incoming.matchHistory().size(),
-        incoming.tpaHistory().size(),
-        incoming.breakLogs().size(),
-        incoming.drills().size(),
-        incoming.drillSessions().size(),
-        normalizedPlayers.size());
+    repository.saveMatchHistory(matches);
+    repository.saveTpaHistory(tpa);
+    repository.saveBreakLogs(breaks);
+    return new int[] {matches.size(), tpa.size(), breaks.size()};
   }
 
   private BackupBundle.BackupRestoreResult applyMerge(BackupBundle incoming, Instant now)
       throws IOException {
-    List<MatchRecord> matches =
-        mergeById(
-            repository.loadMatchHistory(),
-            incoming.matchHistory(),
-            MatchRecord::id,
-            MatchRecord::updatedAt);
-    List<TpaMatchRecord> tpa =
-        mergeById(
-            repository.loadTpaHistory(),
-            incoming.tpaHistory(),
-            TpaMatchRecord::id,
-            TpaMatchRecord::updatedAt);
-    List<BreakLogEntry> breaks =
-        mergeById(
-            repository.loadBreakLogs(),
-            incoming.breakLogs(),
-            BreakLogEntry::id,
-            BreakLogEntry::updatedAt);
-    repository.saveMatchHistory(matches);
-    repository.saveTpaHistory(tpa);
-    repository.saveBreakLogs(breaks);
-    return mergeDrillsPlayersAndSettings(incoming, now, matches.size(), tpa.size(), breaks.size());
-  }
-
-  private BackupBundle.BackupRestoreResult mergeDrillsPlayersAndSettings(
-      BackupBundle incoming, Instant now, int matchCount, int tpaCount, int breakCount)
-      throws IOException {
-    List<Drill> drills =
-        mergeById(repository.loadOrSeedDrills(now), incoming.drills(), Drill::id, Drill::updatedAt);
-    List<DrillSession> drillSessions =
-        mergeById(
-            repository.loadDrillSessions(),
-            incoming.drillSessions(),
-            DrillSession::id,
-            DrillSession::updatedAt);
-    List<PlayerProfile> players =
-        normalizePlayers(
-            mergeById(
+    BackupRestoreHelper.NormalizedPlayers normPlayers =
+        BackupRestoreHelper.normalizePlayers(
+            BackupRestoreHelper.mergeById(
                 repository.loadPlayers(),
                 incoming.players(),
                 PlayerProfile::id,
                 PlayerProfile::updatedAt));
-    AppSettings currentSettings = repository.loadSettings(now);
+    Map<String, String> remap = normPlayers.idRemap();
+    int[] historyCounts = mergeAndSaveHistories(incoming, remap);
+    remapAndSaveActiveSessions(remap);
+    return finishMerge(incoming, normPlayers.profiles(), now, historyCounts);
+  }
+
+  private int[] mergeAndSaveHistories(BackupBundle incoming, Map<String, String> remap)
+      throws IOException {
+    List<MatchRecord> matches =
+        BackupRestoreHelper.remapMatches(
+            BackupRestoreHelper.mergeById(
+                repository.loadMatchHistory(),
+                incoming.matchHistory(),
+                MatchRecord::id,
+                MatchRecord::updatedAt),
+            remap);
+    List<TpaMatchRecord> tpa =
+        BackupRestoreHelper.remapTpaRecords(
+            BackupRestoreHelper.mergeById(
+                repository.loadTpaHistory(),
+                incoming.tpaHistory(),
+                TpaMatchRecord::id,
+                TpaMatchRecord::updatedAt),
+            remap);
+    List<BreakLogEntry> breaks =
+        BackupRestoreHelper.remapBreakLogs(
+            BackupRestoreHelper.mergeById(
+                repository.loadBreakLogs(),
+                incoming.breakLogs(),
+                BreakLogEntry::id,
+                BreakLogEntry::updatedAt),
+            remap);
+    repository.saveMatchHistory(matches);
+    repository.saveTpaHistory(tpa);
+    repository.saveBreakLogs(breaks);
+    return new int[] {matches.size(), tpa.size(), breaks.size()};
+  }
+
+  private void remapAndSaveActiveSessions(Map<String, String> remap) throws IOException {
+    if (remap.isEmpty()) {
+      return;
+    }
+    ActiveMatchState activeMatch = repository.loadActiveMatch();
+    if (activeMatch != null && activeMatch.activeMatch() != null) {
+      repository.saveActiveMatch(BackupRestoreHelper.remapActiveMatch(activeMatch, remap));
+    }
+    TpaAction.ActiveTpaState activeTpa = repository.loadActiveTpa();
+    if (activeTpa != null && activeTpa.activeSession() != null) {
+      repository.saveActiveTpa(BackupRestoreHelper.remapActiveTpa(activeTpa, remap));
+    }
+  }
+
+  private BackupBundle.BackupRestoreResult finishMerge(
+      BackupBundle incoming, List<PlayerProfile> players, Instant now, int[] historyCounts)
+      throws IOException {
+    List<Drill> drills =
+        BackupRestoreHelper.normalizeDrills(
+            BackupRestoreHelper.mergeById(
+                repository.loadOrSeedDrills(now), incoming.drills(), Drill::id, Drill::updatedAt),
+            now);
+    List<DrillSession> drillSessions =
+        BackupRestoreHelper.mergeById(
+            repository.loadDrillSessions(),
+            incoming.drillSessions(),
+            DrillSession::id,
+            DrillSession::updatedAt);
+    AppSettings currentSettings = repository.loadSavedSettingsOrNull();
     AppSettings mergedSettings =
-        incoming.appSettings().updatedAt().isAfter(currentSettings.updatedAt())
+        (currentSettings == null
+                || incoming.appSettings().updatedAt().isAfter(currentSettings.updatedAt()))
             ? incoming.appSettings()
             : currentSettings;
     repository.saveDrills(drills);
@@ -180,59 +238,11 @@ public final class BackupRestoreService {
     repository.savePlayers(players);
     repository.saveSettings(mergedSettings);
     return new BackupBundle.BackupRestoreResult(
-        matchCount, tpaCount, breakCount, drills.size(), drillSessions.size(), players.size());
-  }
-
-  private static List<PlayerProfile> normalizePlayers(List<PlayerProfile> merged) {
-    Map<String, PlayerProfile> byLowerName = new LinkedHashMap<>();
-    for (PlayerProfile p : merged) {
-      String key = p.name().toLowerCase(Locale.ROOT);
-      PlayerProfile existing = byLowerName.get(key);
-      if (existing == null || p.updatedAt().isAfter(existing.updatedAt())) {
-        byLowerName.put(key, p);
-      }
-    }
-    return enforceSinglePrimary(new ArrayList<>(byLowerName.values()));
-  }
-
-  private static List<PlayerProfile> enforceSinglePrimary(List<PlayerProfile> profiles) {
-    PlayerProfile newestPrimary = null;
-    for (PlayerProfile p : profiles) {
-      if (p.primaryUser()
-          && (newestPrimary == null || p.updatedAt().isAfter(newestPrimary.updatedAt()))) {
-        newestPrimary = p;
-      }
-    }
-    if (newestPrimary == null) {
-      return profiles;
-    }
-    String keepId = newestPrimary.id();
-    List<PlayerProfile> out = new ArrayList<>(profiles.size());
-    for (PlayerProfile p : profiles) {
-      if (p.primaryUser() && !p.id().equals(keepId)) {
-        out.add(
-            new PlayerProfile(
-                p.id(), p.name(), p.eightBallSl(), p.nineBallSl(), false, p.updatedAt()));
-      } else {
-        out.add(p);
-      }
-    }
-    return out;
-  }
-
-  private static <T> List<T> mergeById(
-      List<T> local, List<T> incoming, Function<T, String> idFn, Function<T, Instant> updatedFn) {
-    Map<String, T> merged = new LinkedHashMap<>();
-    for (T item : local) {
-      merged.put(idFn.apply(item), item);
-    }
-    for (T candidate : incoming) {
-      String id = idFn.apply(candidate);
-      T existing = merged.get(id);
-      if (existing == null || updatedFn.apply(candidate).isAfter(updatedFn.apply(existing))) {
-        merged.put(id, candidate);
-      }
-    }
-    return new ArrayList<>(merged.values());
+        historyCounts[0],
+        historyCounts[1],
+        historyCounts[2],
+        drills.size(),
+        drillSessions.size(),
+        players.size());
   }
 }

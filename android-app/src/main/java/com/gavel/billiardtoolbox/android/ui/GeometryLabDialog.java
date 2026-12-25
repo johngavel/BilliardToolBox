@@ -71,6 +71,7 @@ public final class GeometryLabDialog {
             int track = Math.max(0, c5.cueSlider().getProgress() - scaled);
             c5.trackSlider().setProgress(Math.min(CORNER5_MAX, track));
           }
+          c5.recompute().run();
         });
 
     new MaterialAlertDialogBuilder(context)
@@ -80,7 +81,7 @@ public final class GeometryLabDialog {
         .show();
   }
 
-  private record CornerFiveControls(SeekBar cueSlider, SeekBar trackSlider) {}
+  private record CornerFiveControls(SeekBar cueSlider, SeekBar trackSlider, Runnable recompute) {}
 
   private static CornerFiveControls addCornerFiveCard(
       Context context, LinearLayout root, GeometryDiagramViews.DiamondRailGuideView diagram) {
@@ -92,6 +93,7 @@ public final class GeometryLabDialog {
     SeekBar trackSeek = makeSeekBar(context, CORNER5_MAX, CORNER5_DEFAULT_TRACK);
     TextView result =
         UiSupport.makeBodyText(context, "Cue 50.0 - Track 20.0 = First Rail Aim 30.0");
+    boolean[] syncing = {false};
 
     Runnable recompute =
         () -> {
@@ -108,9 +110,11 @@ public final class GeometryLabDialog {
                   res.railAimDiamond()));
           diagram.setCoordinates(
               res.cueBallDiamond() / TENTH_DIVISOR, res.railAimDiamond() / TENTH_DIVISOR);
+          syncProgressSilently(cueSeek, (int) Math.round(res.cueBallDiamond()), syncing);
+          syncProgressSilently(trackSeek, (int) Math.round(res.targetTrackDiamond()), syncing);
         };
-    bindIntSlider(cueSeek, cueInput, recompute);
-    bindIntSlider(trackSeek, trackInput, recompute);
+    bindIntSlider(cueSeek, cueInput, syncing, recompute);
+    bindIntSlider(trackSeek, trackInput, syncing, recompute);
 
     UiSupport.addLabeledField(card, context, "Cue Number (0-80)", cueInput);
     card.addView(cueSeek);
@@ -120,7 +124,7 @@ public final class GeometryLabDialog {
     card.addView(
         UiSupport.makePrimaryButton(context, "Compute Corner-5 Aim", v -> recompute.run()));
     root.addView(card);
-    return new CornerFiveControls(cueSeek, trackSeek);
+    return new CornerFiveControls(cueSeek, trackSeek, recompute);
   }
 
   private static void addPlusTwoAndMirrorCard(
@@ -136,11 +140,13 @@ public final class GeometryLabDialog {
     EditText alongSpan = UiSupport.makeDecimalInput(context, "Along-Rail Span (Diamonds)", "4.0");
     TextView out =
         UiSupport.makeBodyText(context, "Plus-2 Rail Aim: 4.00  |  Mirror Offset: 2.00 diamonds");
+    boolean[] syncing = {false};
 
     EditText[] inputs = {cueDia, tgtDia, cueRailDist, objRailDist, alongSpan};
-    Runnable recompute = () -> updateBankOutputs(inputs, out, diagram);
-    bindTenthSlider(cueSeek, cueDia, recompute);
-    bindTenthSlider(tgtSeek, tgtDia, recompute);
+    SeekBar[] sliders = {cueSeek, tgtSeek};
+    Runnable recompute = () -> updateBankOutputs(inputs, sliders, syncing, out, diagram);
+    bindTenthSlider(cueSeek, cueDia, syncing, recompute);
+    bindTenthSlider(tgtSeek, tgtDia, syncing, recompute);
 
     UiSupport.addLabeledField(card, context, "Plus-2 Cue Diamond (0-8)", cueDia);
     card.addView(cueSeek);
@@ -156,7 +162,11 @@ public final class GeometryLabDialog {
   }
 
   private static void updateBankOutputs(
-      EditText[] in, TextView out, GeometryDiagramViews.DiamondRailGuideView diagram) {
+      EditText[] in,
+      SeekBar[] sliders,
+      boolean[] syncing,
+      TextView out,
+      GeometryDiagramViews.DiamondRailGuideView diagram) {
     double c = parseDouble(in[0].getText().toString(), DEFAULT_PLUS2_CUE);
     double t = parseDouble(in[1].getText().toString(), DEFAULT_PLUS2_TGT);
     double plus2 = GeometryCalculatorService.calculatePlusTwoRailAim(c, t);
@@ -169,6 +179,8 @@ public final class GeometryLabDialog {
         String.format(
             Locale.US, "Plus-2 Rail Aim: %.2f  |  Mirror Offset: %.2f diamonds", plus2, mirror));
     diagram.setCoordinates(c, plus2);
+    syncProgressSilently(sliders[0], (int) Math.round(c * TENTH_DIVISOR), syncing);
+    syncProgressSilently(sliders[1], (int) Math.round(t * TENTH_DIVISOR), syncing);
   }
 
   private static void addCutAngleCard(Context context, LinearLayout root) {
@@ -190,29 +202,37 @@ public final class GeometryLabDialog {
     TextView cutOut =
         UiSupport.makeBodyText(
             context, "Cut 30.0 deg -> Hit Fraction 50.0% | Stun 90 deg | Natural Roll ~30.0 deg");
+    boolean[] syncing = {false};
 
-    Runnable recompute =
-        () -> {
-          double deg = parseDouble(cutDeg.getText().toString(), CUT_DEFAULT_D);
-          GeometryCalculatorService.CutAngleResult res =
-              GeometryCalculatorService.calculateCutAngleGuide(deg);
-          cutOut.setText(
-              String.format(
-                  Locale.US,
-                  "Cut %.1f deg -> Hit Fraction %.1f%% | Stun %.0f deg | Natural Roll ~%.1f deg",
-                  res.cutAngleDegrees(),
-                  res.hitFractionPercent(),
-                  res.stunTangentAngleDegrees(),
-                  res.naturalRollSeparationDegrees()));
-          cutDiagram.setCutDegrees(res.cutAngleDegrees());
-        };
-    bindIntSlider(cutSeek, cutDeg, recompute);
+    Runnable recompute = () -> updateCutAngleOutput(cutDeg, cutOut, cutDiagram, cutSeek, syncing);
+    bindIntSlider(cutSeek, cutDeg, syncing, recompute);
 
     UiSupport.addLabeledField(card, context, "Cut Angle (0-90 deg)", cutDeg);
     card.addView(cutSeek);
     card.addView(cutOut);
     card.addView(UiSupport.makeSecondaryButton(context, "Compute Cut Angle", v -> recompute.run()));
     root.addView(card);
+  }
+
+  private static void updateCutAngleOutput(
+      EditText cutDeg,
+      TextView cutOut,
+      GeometryDiagramViews.CutAngleGuideView cutDiagram,
+      SeekBar cutSeek,
+      boolean[] syncing) {
+    double deg = parseDouble(cutDeg.getText().toString(), CUT_DEFAULT_D);
+    GeometryCalculatorService.CutAngleResult res =
+        GeometryCalculatorService.calculateCutAngleGuide(deg);
+    cutOut.setText(
+        String.format(
+            Locale.US,
+            "Cut %.1f deg -> Hit Fraction %.1f%% | Stun %.0f deg | Natural Roll ~%.1f deg",
+            res.cutAngleDegrees(),
+            res.hitFractionPercent(),
+            res.stunTangentAngleDegrees(),
+            res.naturalRollSeparationDegrees()));
+    cutDiagram.setCutDegrees(res.cutAngleDegrees());
+    syncProgressSilently(cutSeek, (int) Math.round(res.cutAngleDegrees()), syncing);
   }
 
   private static SeekBar makeSeekBar(Context context, int max, int progress) {
@@ -222,11 +242,24 @@ public final class GeometryLabDialog {
     return bar;
   }
 
-  private static void bindIntSlider(SeekBar bar, EditText input, Runnable recompute) {
+  private static void syncProgressSilently(SeekBar bar, int progress, boolean[] syncing) {
+    int clamped = Math.max(0, Math.min(bar.getMax(), progress));
+    if (bar.getProgress() != clamped) {
+      syncing[0] = true;
+      bar.setProgress(clamped);
+      syncing[0] = false;
+    }
+  }
+
+  private static void bindIntSlider(
+      SeekBar bar, EditText input, boolean[] syncing, Runnable recompute) {
     bar.setOnSeekBarChangeListener(
         new SeekBar.OnSeekBarChangeListener() {
           @Override
           public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+            if (syncing[0]) {
+              return;
+            }
             input.setText(String.valueOf(progress));
             recompute.run();
           }
@@ -239,11 +272,15 @@ public final class GeometryLabDialog {
         });
   }
 
-  private static void bindTenthSlider(SeekBar bar, EditText input, Runnable recompute) {
+  private static void bindTenthSlider(
+      SeekBar bar, EditText input, boolean[] syncing, Runnable recompute) {
     bar.setOnSeekBarChangeListener(
         new SeekBar.OnSeekBarChangeListener() {
           @Override
           public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+            if (syncing[0]) {
+              return;
+            }
             input.setText(String.format(Locale.US, "%.1f", progress / TENTH_DIVISOR));
             recompute.run();
           }

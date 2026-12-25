@@ -64,13 +64,14 @@ public final class BilliardBallDrawable extends Drawable {
     float cy = boundsF.centerY();
     float radius = Math.min(boundsF.width(), boundsF.height()) * RADIUS_FACTOR;
     float alphaFactor = status == BallStatus.DEAD ? DEAD_ALPHA : 1.0f;
+    int alpha = Math.round(FULL_ALPHA * alphaFactor);
 
-    fillPaint.setAlpha((int) (FULL_ALPHA * alphaFactor));
-    drawBallBody(canvas, cx, cy, radius);
-    fillPaint.setColor(Color.WHITE);
+    drawBallBody(canvas, cx, cy, radius, alpha);
+    setFill(Color.WHITE, alpha);
     canvas.drawCircle(cx, cy, radius * CENTER_CIRCLE_RATIO, fillPaint);
 
     textPaint.setColor(Color.parseColor("#111827"));
+    textPaint.setAlpha(alpha);
     textPaint.setTextSize(radius * TEXT_SIZE_RATIO);
     Paint.FontMetrics fm = textPaint.getFontMetrics();
     float baseline = cy - (fm.ascent + fm.descent) * HALF;
@@ -78,11 +79,16 @@ public final class BilliardBallDrawable extends Drawable {
     drawStatusRing(canvas, cx, cy, radius);
   }
 
-  private void drawBallBody(Canvas canvas, float cx, float cy, float radius) {
+  private void setFill(int color, int alpha) {
+    fillPaint.setColor(color);
+    fillPaint.setAlpha(alpha);
+  }
+
+  private void drawBallBody(Canvas canvas, float cx, float cy, float radius, int alpha) {
     if (number == ToolboxConstants.NINE_BALL_NUMBER) {
-      fillPaint.setColor(Color.WHITE);
+      setFill(Color.WHITE, alpha);
       canvas.drawCircle(cx, cy, radius, fillPaint);
-      fillPaint.setColor(ballColor);
+      setFill(ballColor, alpha);
       bandF.set(
           cx - radius * BAND_WIDTH_RATIO,
           cy - radius * BAND_HEIGHT_RATIO,
@@ -91,7 +97,7 @@ public final class BilliardBallDrawable extends Drawable {
       canvas.drawRoundRect(
           bandF, radius * BAND_CORNER_RATIO, radius * BAND_CORNER_RATIO, fillPaint);
     } else {
-      fillPaint.setColor(ballColor);
+      setFill(ballColor, alpha);
       canvas.drawCircle(cx, cy, radius, fillPaint);
     }
   }

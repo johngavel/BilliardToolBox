@@ -221,6 +221,8 @@ public final class TpaSessionService {
   public TpaMatchRecord saveAndArchive(boolean endedEarly, LocalDate sessionDate, String notes)
       throws IOException {
     TpaMatchRecord active = requireActive();
+    boolean finalCompleted = active.raceTarget() != null ? active.completed() : !endedEarly;
+    boolean finalEarly = !finalCompleted;
     TpaMatchRecord archived =
         new TpaMatchRecord(
             active.id(),
@@ -241,8 +243,8 @@ public final class TpaSessionService {
             active.currentInningNumber(),
             active.innings(),
             active.soloMode(),
-            endedEarly,
-            !endedEarly,
+            finalEarly,
+            finalCompleted,
             notes,
             sessionDate,
             active.startedAt(),

@@ -154,7 +154,7 @@ public final class StatsExporter {
         .append(',')
         .append(m.endedEarly())
         .append(',')
-        .append(csv(MatchSummaryFormatter.formatRackColumn(m.rackHistory())))
+        .append(csv(MatchSummaryFormatter.formatRackColumn(m)))
         .append(',')
         .append(csv(MatchSummaryFormatter.formatMilestonesColumn(m.stepUpMilestones())))
         .append(',')

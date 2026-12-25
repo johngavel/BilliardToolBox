@@ -14,6 +14,7 @@ import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.TableSize;
+import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.service.MatchScoringService;
 import com.gavel.billiardtoolbox.core.service.MatchSummaryFormatter;
 import com.gavel.billiardtoolbox.core.service.StatsExporter;
@@ -55,7 +56,7 @@ public final class MatchHistoryDialog {
         };
     refreshRef[0] = () -> populateMatches(context, app, filters, listContainer, refreshAll);
 
-    root.addView(buildActionRow(context, app, exportHandler, () -> refreshRef[0].run()));
+    root.addView(buildActionRow(context, app, filters, exportHandler, () -> refreshRef[0].run()));
     root.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
     root.addView(listContainer);
     refreshRef[0].run();
@@ -83,6 +84,8 @@ public final class MatchHistoryDialog {
     }
     Spinner sizeFilter = UiSupport.makeSpinner(context, sizeChoices);
     EditText playerSearch = UiSupport.makeInput(context, "Filter player name", "");
+    DateFilterBar.bindSpinnerRefresh(discFilter, onApply);
+    DateFilterBar.bindSpinnerRefresh(sizeFilter, onApply);
     root.addView(discFilter);
     root.addView(sizeFilter);
     root.addView(playerSearch);
@@ -93,6 +96,7 @@ public final class MatchHistoryDialog {
   private static LinearLayout buildActionRow(
       Context context,
       BilliardToolBoxApp app,
+      FilterBar filters,
       BiConsumer<String, String> exportHandler,
       Runnable onApply) {
     LinearLayout row = UiSupport.makeRow(context);
@@ -101,11 +105,13 @@ public final class MatchHistoryDialog {
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     row.addView(
         UiSupport.makeSmallButton(
-            context, "Export CSV", v -> exportMatches(context, app, exportHandler, true)),
+            context, "Export CSV", v -> exportMatches(context, app, filters, exportHandler, true)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     row.addView(
         UiSupport.makeSmallButton(
-            context, "Export JSON", v -> exportMatches(context, app, exportHandler, false)),
+            context,
+            "Export JSON",
+            v -> exportMatches(context, app, filters, exportHandler, false)),
         UiSupport.weightedParams(context, 0));
     return row;
   }
@@ -113,18 +119,37 @@ public final class MatchHistoryDialog {
   private static void exportMatches(
       Context context,
       BilliardToolBoxApp app,
+      FilterBar f,
       BiConsumer<String, String> exportHandler,
       boolean csv) {
     try {
-      List<MatchRecord> all = app.matchService().listMatches(null);
+      List<MatchRecord> filtered = app.matchService().listMatches(toMatchFilter(f));
       if (csv) {
-        exportHandler.accept("billiardtoolbox-matches.csv", StatsExporter.exportMatchesCsv(all));
+        exportHandler.accept(
+            "billiardtoolbox-matches.csv", StatsExporter.exportMatchesCsv(filtered));
       } else {
-        exportHandler.accept("billiardtoolbox-matches.json", StatsExporter.exportJson(all));
+        exportHandler.accept("billiardtoolbox-matches.json", StatsExporter.exportJson(filtered));
       }
     } catch (Exception ex) {
       UiSupport.showError(context, "Export Failed", ex);
     }
+  }
+
+  private static MatchScoringService.MatchFilter toMatchFilter(FilterBar f) {
+    Discipline dFilter =
+        f.discFilter().getSelectedItemPosition() == 0
+            ? null
+            : Discipline.values()[f.discFilter().getSelectedItemPosition() - 1];
+    TableSize tFilter =
+        f.sizeFilter().getSelectedItemPosition() == 0
+            ? null
+            : TableSize.values()[f.sizeFilter().getSelectedItemPosition() - 1];
+    return new MatchScoringService.MatchFilter(
+        dFilter,
+        tFilter,
+        f.playerSearch().getText().toString(),
+        f.dateRange()[0],
+        f.dateRange()[1]);
   }
 
   private static void populateMatches(
@@ -134,24 +159,8 @@ public final class MatchHistoryDialog {
       LinearLayout listContainer,
       Runnable refreshAll) {
     listContainer.removeAllViews();
-    Discipline dFilter =
-        f.discFilter().getSelectedItemPosition() == 0
-            ? null
-            : Discipline.values()[f.discFilter().getSelectedItemPosition() - 1];
-    TableSize tFilter =
-        f.sizeFilter().getSelectedItemPosition() == 0
-            ? null
-            : TableSize.values()[f.sizeFilter().getSelectedItemPosition() - 1];
     try {
-      List<MatchRecord> matches =
-          app.matchService()
-              .listMatches(
-                  new MatchScoringService.MatchFilter(
-                      dFilter,
-                      tFilter,
-                      f.playerSearch().getText().toString(),
-                      f.dateRange()[0],
-                      f.dateRange()[1]));
+      List<MatchRecord> matches = app.matchService().listMatches(toMatchFilter(f));
       appendSummaryHeader(context, matches, listContainer);
       if (matches.isEmpty()) {
         listContainer.addView(
@@ -169,22 +178,32 @@ public final class MatchHistoryDialog {
   private static void appendSummaryHeader(
       Context context, List<MatchRecord> matches, LinearLayout listContainer) {
     int completed = 0;
+    int p1Wins = 0;
+    int apaMatches = 0;
     int totalInnings = 0;
     for (MatchRecord m : matches) {
       if (m.completed() && !m.endedEarly()) {
         completed++;
+        if (m.winnerPlayer() == 1) {
+          p1Wins++;
+        }
       }
-      totalInnings += m.inningCount();
+      if (m.discipline() != Discipline.PLAY_THE_GHOST) {
+        apaMatches++;
+        totalInnings += m.inningCount();
+      }
     }
-    double avgInn = matches.isEmpty() ? 0.0 : (double) totalInnings / matches.size();
+    double avgInn = apaMatches == 0 ? 0.0 : (double) totalInnings / apaMatches;
+    double winPct = completed == 0 ? 0.0 : (p1Wins * ToolboxConstants.PERCENT_SCALE) / completed;
     listContainer.addView(
         UiSupport.makePill(
             context,
             String.format(
                 Locale.US,
-                "Matches: %d | Completed: %d | Avg Innings: %.1f",
+                "Matches: %d | Completed: %d (P1 Win %.0f%%) | Avg Inn: %.1f",
                 matches.size(),
                 completed,
+                winPct,
                 avgInn),
             true));
     listContainer.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));

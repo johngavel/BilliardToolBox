@@ -74,7 +74,7 @@ subprojects { sub ->
   }
 
   sub.tasks.withType(JavaCompile).configureEach {
-    options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked']
+    options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked', '-Werror']
   }
 
   sub.plugins.withType(org.gradle.api.plugins.JavaPlugin) {

@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -240,13 +241,19 @@ public final class DrillStatsService {
     if (sessions == null || sessions.isEmpty()) {
       return new DrillSummary(0, 0, 0, 0.0, 0, 0.0);
     }
+    List<DrillSession> newestFirst =
+        sessions.stream()
+            .sorted(
+                Comparator.comparing(DrillSession::sessionDate, Comparator.reverseOrder())
+                    .thenComparing(DrillSession::completedAt, Comparator.reverseOrder()))
+            .toList();
     int attempts = 0;
     int successes = 0;
     int bestHighRun = 0;
     int recentAttempts = 0;
     int recentSuccesses = 0;
-    for (int i = 0; i < sessions.size(); i++) {
-      DrillSession s = sessions.get(i);
+    for (int i = 0; i < newestFirst.size(); i++) {
+      DrillSession s = newestFirst.get(i);
       attempts += s.attemptCount();
       successes += s.successCount();
       if (s.highRun() > bestHighRun) {
@@ -260,6 +267,6 @@ public final class DrillStatsService {
     double pct = attempts == 0 ? 0.0 : (successes * PERCENT_SCALE) / attempts;
     double recentPct =
         recentAttempts == 0 ? 0.0 : (recentSuccesses * PERCENT_SCALE) / recentAttempts;
-    return new DrillSummary(sessions.size(), attempts, successes, pct, bestHighRun, recentPct);
+    return new DrillSummary(newestFirst.size(), attempts, successes, pct, bestHighRun, recentPct);
   }
 }

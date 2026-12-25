@@ -124,6 +124,8 @@ public final class AnalyticsDashboardDialog {
       sizeChoices.add(ts.label());
     }
     Spinner sizeSpinner = UiSupport.makeSpinner(context, sizeChoices);
+    DateFilterBar.bindSpinnerRefresh(disciplineSpinner, onApply);
+    DateFilterBar.bindSpinnerRefresh(sizeSpinner, onApply);
     root.addView(playerFilter);
     root.addView(disciplineSpinner);
     root.addView(sizeSpinner);

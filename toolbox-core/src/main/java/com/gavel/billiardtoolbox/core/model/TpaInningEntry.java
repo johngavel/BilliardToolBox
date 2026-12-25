@@ -87,7 +87,8 @@ public record TpaInningEntry(
     }
     if (kickInFirstBall) {
       sb.append(" (KI)");
-    } else if (kickInMidRun) {
+    }
+    if (kickInMidRun) {
       sb.append(" KI");
     }
     if (foulCategory == TpaFoulCategory.POCKET_FOUL) {

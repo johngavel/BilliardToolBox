@@ -143,7 +143,8 @@ final class ScorekeeperCardsHelper {
       int playerIndex,
       ScorekeeperEightBallControls.MutationRunner mutate) {
     PlayerSlot slot = playerIndex == 1 ? match.playerOne() : match.playerTwo();
-    boolean activeTurn = match.activePlayer() == playerIndex && !match.completed();
+    boolean activeTurn =
+        match.activePlayer() == playerIndex && !match.completed() && !match.lagPending();
     LinearLayout card = UiSupport.makeCard(context);
     int pad = UiSupport.dp(context, UiSupport.PAD_COMPACT);
     card.setPadding(pad, pad, pad, pad);

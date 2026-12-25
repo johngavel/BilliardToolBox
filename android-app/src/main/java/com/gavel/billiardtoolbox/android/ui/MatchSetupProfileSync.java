@@ -15,19 +15,25 @@ import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import java.util.List;
 
-/** Profile-spinner, skill-level sync, and player-swap helper for {@link MatchSetupDialog}. */
+/** Profile-spinner, skill-level sync, and race-free player-swap helper for MatchSetupDialog. */
 final class MatchSetupProfileSync {
 
   private static final int SL2_EDIT_INDEX = 3;
 
+  static final class SyncState {
+    boolean writingText;
+    final int[] ignoreNextPos = {-1, -1};
+  }
+
   record ProfileBinding(
+      int slotIndex,
       Spinner spinner,
       EditText nameInput,
       EditText slInput,
       Spinner discSpinner,
       List<PlayerProfile> profiles,
       String[] idRef,
-      boolean[] suppress) {}
+      SyncState sync) {}
 
   private MatchSetupProfileSync() {}
 
@@ -42,9 +48,12 @@ final class MatchSetupProfileSync {
             new AdapterView.OnItemSelectedListener() {
               @Override
               public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                if (b.suppress()[0]) {
+                int slot = b.slotIndex();
+                if (b.sync().ignoreNextPos[slot] == pos) {
+                  b.sync().ignoreNextPos[slot] = -1;
                   return;
                 }
+                b.sync().ignoreNextPos[slot] = -1;
                 applySelectedProfile(b, pos);
               }
 
@@ -60,12 +69,12 @@ final class MatchSetupProfileSync {
     }
     PlayerProfile prof = b.profiles().get(pos - 1);
     b.idRef()[0] = prof.id();
-    b.suppress()[0] = true;
+    b.sync().writingText = true;
     b.nameInput().setText(prof.name());
     Discipline d = (Discipline) b.discSpinner().getSelectedItem();
     int sl = d == Discipline.APA_NINE_BALL ? prof.nineBallSl() : prof.eightBallSl();
     b.slInput().setText(String.valueOf(sl));
-    b.suppress()[0] = false;
+    b.sync().writingText = false;
   }
 
   private static void wireManualNameUnlink(ProfileBinding b) {
@@ -77,8 +86,9 @@ final class MatchSetupProfileSync {
 
               @Override
               public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (!b.suppress()[0]) {
+                if (!b.sync().writingText) {
                   b.idRef()[0] = null;
+                  selectSilently(b.spinner(), 0, b.sync(), b.slotIndex());
                 }
               }
 
@@ -88,8 +98,8 @@ final class MatchSetupProfileSync {
   }
 
   static void swap(
-      Spinner[] spinners, EditText[] edits, String[] p1Id, String[] p2Id, boolean[] suppress) {
-    suppress[0] = true;
+      Spinner[] spinners, EditText[] edits, String[] p1Id, String[] p2Id, SyncState sync) {
+    sync.writingText = true;
     int idx1 = spinners[0].getSelectedItemPosition();
     int idx2 = spinners[1].getSelectedItemPosition();
     String n1 = edits[0].getText().toString();
@@ -99,13 +109,20 @@ final class MatchSetupProfileSync {
     String id1 = p1Id[0];
     p1Id[0] = p2Id[0];
     p2Id[0] = id1;
-    spinners[0].setSelection(idx2, false);
-    spinners[1].setSelection(idx1, false);
+    selectSilently(spinners[0], idx2, sync, 0);
+    selectSilently(spinners[1], idx1, sync, 1);
     edits[0].setText(n2);
     edits[1].setText(n1);
     edits[2].setText(s2);
     edits[SL2_EDIT_INDEX].setText(s1);
-    spinners[0].post(() -> suppress[0] = false);
+    sync.writingText = false;
+  }
+
+  private static void selectSilently(Spinner spinner, int targetPos, SyncState sync, int slot) {
+    if (spinner.getSelectedItemPosition() != targetPos) {
+      sync.ignoreNextPos[slot] = targetPos;
+      spinner.setSelection(targetPos, false);
+    }
   }
 
   static void syncSkillForProfile(

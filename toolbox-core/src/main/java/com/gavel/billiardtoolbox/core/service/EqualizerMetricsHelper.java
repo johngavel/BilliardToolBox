@@ -21,6 +21,8 @@ import java.util.Map;
 /** Package-private Equalizer 8-Ball, 9-Ball, Ghost, and discipline-filter calculation helpers. */
 final class EqualizerMetricsHelper {
 
+  record MatchSides(String p1Name, String p2Name, String p1ProfileId, String p2ProfileId) {}
+
   private EqualizerMetricsHelper() {}
 
   static boolean matchesDisciplineMatch(MatchRecord m, AnalyticsDisciplineFilter scope) {
@@ -154,6 +156,30 @@ final class EqualizerMetricsHelper {
     return primaryId != null && primaryId.equals(p2ProfileId) && !primaryId.equals(p1ProfileId);
   }
 
+  static int resolveQueriedSide(MatchSides sides, String query, String primaryId) {
+    String p1Lower = sides.p1Name().toLowerCase(Locale.ROOT);
+    String p2Lower = sides.p2Name().toLowerCase(Locale.ROOT);
+    boolean p1Match = p1Lower.contains(query);
+    boolean p2Match = !p2Lower.isEmpty() && p2Lower.contains(query);
+    if (!p1Match && !p2Match) {
+      return 0;
+    }
+    if (p1Match != p2Match) {
+      return p1Match ? 1 : 2;
+    }
+    return tieBreakBothMatched(sides, p1Lower, p2Lower, query, primaryId);
+  }
+
+  private static int tieBreakBothMatched(
+      MatchSides sides, String p1Lower, String p2Lower, String query, String primaryId) {
+    boolean p1Exact = p1Lower.equals(query);
+    boolean p2Exact = p2Lower.equals(query);
+    if (p1Exact != p2Exact) {
+      return p2Exact ? 2 : 1;
+    }
+    return isSecondPlayerPrimary(primaryId, sides.p1ProfileId(), sides.p2ProfileId()) ? 2 : 1;
+  }
+
   private static int targetSide(
       MatchRecord m, Map<String, String> names, String query, String primaryId) {
     if (query.isEmpty()) {
@@ -161,10 +187,14 @@ final class EqualizerMetricsHelper {
           ? 2
           : 1;
     }
-    boolean p2Only =
-        matchesPlayer(names, m.playerTwoProfileId(), m.playerTwoName(), query)
-            && !matchesPlayer(names, m.playerOneProfileId(), m.playerOneName(), query);
-    return p2Only ? 2 : 1;
+    String p1 = PlayerProfileService.resolveName(names, m.playerOneProfileId(), m.playerOneName());
+    String p2 = PlayerProfileService.resolveName(names, m.playerTwoProfileId(), m.playerTwoName());
+    int side =
+        resolveQueriedSide(
+            new MatchSides(p1, p2, m.playerOneProfileId(), m.playerTwoProfileId()),
+            query,
+            primaryId);
+    return side == 2 ? 2 : 1;
   }
 
   private static double pct(int num, int den) {

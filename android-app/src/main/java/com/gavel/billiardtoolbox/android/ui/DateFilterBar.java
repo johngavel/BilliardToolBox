@@ -6,8 +6,11 @@
 package com.gavel.billiardtoolbox.android.ui;
 
 import android.content.Context;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import com.gavel.billiardtoolbox.R;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -111,5 +114,22 @@ final class DateFilterBar {
     range[0] = from;
     range[1] = to;
     syncAndNotify.run();
+  }
+
+  static void bindSpinnerRefresh(Spinner spinner, Runnable onChanged) {
+    int[] lastPos = {spinner.getSelectedItemPosition()};
+    spinner.setOnItemSelectedListener(
+        new AdapterView.OnItemSelectedListener() {
+          @Override
+          public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+            if (pos != lastPos[0]) {
+              lastPos[0] = pos;
+              onChanged.run();
+            }
+          }
+
+          @Override
+          public void onNothingSelected(AdapterView<?> parent) {}
+        });
   }
 }

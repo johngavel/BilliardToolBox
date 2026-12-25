@@ -258,7 +258,7 @@ public final class SeedData {
                 + " Modifiers: n=miss easier than spot shot (Mn), x=preplanned safety (Sx),"
                 + " p=push out (Sp, standalone only), q=miscue (Mq, 1 Miss Error), (KI)=first-ball"
                 + " circled kick-in, KI=mid-run kick-in.",
-            "tpa accu-stats notation m k s p n x q push out miscue kick in"),
+            "tpa accu-stats notation m k s p n x q push out miscue kick in masse"),
         new RuleEntry(
             stableId("rule:tpa-formula"),
             RuleTopic.TPA_REFERENCE,

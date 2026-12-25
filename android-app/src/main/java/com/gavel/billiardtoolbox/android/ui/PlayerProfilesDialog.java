@@ -142,9 +142,11 @@ public final class PlayerProfilesDialog {
     col.addView(primary);
 
     ProfileForm form = new ProfileForm(name, sl8, sl9, primary);
+    ScrollView scroll = new ScrollView(context);
+    scroll.addView(col);
     new MaterialAlertDialogBuilder(context)
         .setTitle(existing == null ? "Add Player Profile" : "Edit Player Profile")
-        .setView(col)
+        .setView(scroll)
         .setPositiveButton("Save", (d, w) -> saveProfile(context, app, existing, form, onDone))
         .setNegativeButton("Cancel", null)
         .show();

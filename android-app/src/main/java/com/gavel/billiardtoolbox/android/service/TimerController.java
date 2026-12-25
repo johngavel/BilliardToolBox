@@ -104,17 +104,22 @@ public final class TimerController {
   public void updateConfig(ShotClockConfig updated) {
     this.config = updated;
     stateMachine.updateConfig(updated);
+    lastCueLevel = stateMachine.snapshot().alertLevel();
     persistState();
-    notifyListeners(stateMachine.snapshot());
+    syncTickerAndNotify();
   }
 
   public void reloadFromStorage(ShotClockConfig updated) {
     this.config = updated;
-    stateMachine.updateConfig(updated);
-    stateMachine.resetMatchTimer();
-    stateMachine.onNewRack();
+    stateMachine.resetToConfig(updated);
+    lastCueLevel = ShotClockAlertLevel.NORMAL;
     restoreFromStorage();
-    notifyListeners(stateMachine.snapshot());
+    syncTickerAndNotify();
+  }
+
+  public void release() {
+    handler.removeCallbacks(tickRunnable);
+    releaseToneGenerator();
   }
 
   public void setShotDurationSeconds(int seconds) {
@@ -154,6 +159,7 @@ public final class TimerController {
 
   public void resetMatchTimer() {
     stateMachine.resetMatchTimer();
+    lastCueLevel = ShotClockAlertLevel.NORMAL;
     persistState();
     syncTickerAndNotify();
   }
@@ -177,7 +183,7 @@ public final class TimerController {
 
   public void onTurnAdvanced() {
     stateMachine.onTurnAdvanced();
-    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    lastCueLevel = stateMachine.snapshot().alertLevel();
     persistState();
     syncTickerAndNotify();
   }
@@ -267,7 +273,19 @@ public final class TimerController {
       int duration = level == ShotClockAlertLevel.EXPIRED ? EXPIRE_TONE_MS : WARN_TONE_MS;
       toneGenerator.startTone(tone, duration);
     } catch (RuntimeException ex) {
+      releaseToneGenerator();
       logger.log("WARN", "Audio cue skipped: " + ex.getMessage());
+    }
+  }
+
+  private void releaseToneGenerator() {
+    if (toneGenerator != null) {
+      try {
+        toneGenerator.release();
+      } catch (RuntimeException ex) {
+        logger.log("WARN", "ToneGenerator release warning: " + ex.getMessage());
+      }
+      toneGenerator = null;
     }
   }
 

@@ -22,6 +22,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -58,7 +59,7 @@ public final class UiSupport {
 
   private static final int PILL_CORNER_DP = 999;
   private static final int MIN_TOUCH_TARGET_DP = 48;
-  private static final int COMPACT_BUTTON_DP = 40;
+  private static final int COMPACT_BUTTON_DP = 48;
   private static final long MS_PER_SECOND = 1000L;
   private static final long SECONDS_PER_HOUR = 3600L;
   private static final long SECONDS_PER_MINUTE = 60L;
@@ -361,10 +362,12 @@ public final class UiSupport {
     int pad = dp(context, PAD_DIALOG);
     preview.setPadding(pad, dp(context, PAD_COMPACT), pad, dp(context, GAP_XS));
     preview.setTextIsSelectable(true);
+    ScrollView scroll = new ScrollView(context);
+    scroll.addView(preview);
 
     new MaterialAlertDialogBuilder(context)
         .setTitle(title)
-        .setView(preview)
+        .setView(scroll)
         .setPositiveButton(
             "Share Sheet",
             (d, w) -> {

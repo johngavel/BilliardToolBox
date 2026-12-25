@@ -50,7 +50,7 @@ android {
           storeFile file(ciKeystorePath)
           storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
           keyAlias System.getenv('ANDROID_KEY_ALIAS')
-          keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+          keyPassword(System.getenv('ANDROID_KEY_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD'))
         }
       }
     }
@@ -175,10 +175,16 @@ tasks.named('check').configure {
 
 def distDir = rootProject.layout.projectDirectory.dir('dist')
 
+def requireReleaseSigning = project.findProperty('requireReleaseSigning')?.toString()?.toBoolean() ?: false
+
 tasks.register('packageApk', Copy) {
   if (hasReleaseSigning) {
     dependsOn 'assembleRelease'
     from layout.buildDirectory.file('outputs/apk/release/android-app-release.apk')
+  } else if (requireReleaseSigning) {
+    doFirst {
+      throw new GradleException('Release signing is required (-PrequireReleaseSigning=true) but signing keystore is not configured.')
+    }
   } else {
     dependsOn 'assembleDebug'
     from layout.buildDirectory.file('outputs/apk/debug/android-app-debug.apk')

@@ -42,6 +42,22 @@ jobs:
             echo "ANDROID_KEYSTORE_PATH=/tmp/release.jks" >> "$GITHUB_ENV"
           fi
 
+      - name: Check non-Java copyright headers
+        run: |
+          missing=0
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              gradle/wrapper/*|gradlew|gradlew.bat)
+                continue
+                ;;
+            esac
+            if ! head -n 5 "$file" | grep -q "Copyright (c) 2026 John J. Gavel"; then
+              echo "Missing copyright header: $file" >&2
+              missing=1
+            fi
+          done < <(git ls-files -z '*.md' '*.sh' '*.yml' '*.yaml' '*.xml' '*.properties' '.codespellrc')
+          test "$missing" -eq 0
+
       - name: Verify, test, and package signed Android APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -56,7 +72,7 @@ jobs:
             spotbugsMain spotbugsTest \
             :android-app:lint \
             check \
-            :android-app:packageApk
+            :android-app:packageApk -PrequireReleaseSigning=true
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3

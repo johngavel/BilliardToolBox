@@ -217,8 +217,9 @@ public final class PracticeAnalyticsService {
             m ->
                 EqualizerMetricsHelper.matchesPlayer(
                         names, m.playerOneProfileId(), m.playerOneName(), s.query())
-                    || EqualizerMetricsHelper.matchesPlayer(
-                        names, m.playerTwoProfileId(), m.playerTwoName(), s.query()))
+                    || (m.discipline() != Discipline.PLAY_THE_GHOST
+                        && EqualizerMetricsHelper.matchesPlayer(
+                            names, m.playerTwoProfileId(), m.playerTwoName(), s.query())))
         .toList();
   }
 
@@ -283,7 +284,17 @@ public final class PracticeAnalyticsService {
     if (query.isEmpty()) {
       return pickDefaultSummary(session, evaluated, primaryId);
     }
-    return pickQueriedSummary(session.soloMode(), p1, p2, query, evaluated);
+    EqualizerMetricsHelper.MatchSides sides =
+        new EqualizerMetricsHelper.MatchSides(
+            p1,
+            session.soloMode() ? "" : p2,
+            session.playerOneProfileId(),
+            session.soloMode() ? null : session.playerTwoProfileId());
+    int side = EqualizerMetricsHelper.resolveQueriedSide(sides, query, primaryId);
+    if (side == 0) {
+      return null;
+    }
+    return evaluated.get(side - 1);
   }
 
   private static TpaPlayerSummary pickDefaultSummary(
@@ -293,16 +304,6 @@ public final class PracticeAnalyticsService {
             && EqualizerMetricsHelper.isSecondPlayerPrimary(
                 primaryId, session.playerOneProfileId(), session.playerTwoProfileId());
     return p2Primary ? evaluated.get(1) : evaluated.get(0);
-  }
-
-  private static TpaPlayerSummary pickQueriedSummary(
-      boolean solo, String p1, String p2, String query, List<TpaPlayerSummary> evaluated) {
-    boolean p1Match = p1.toLowerCase(Locale.ROOT).contains(query);
-    boolean p2Match = !solo && p2.toLowerCase(Locale.ROOT).contains(query);
-    if (!p1Match && !p2Match) {
-      return null;
-    }
-    return p1Match ? evaluated.get(0) : evaluated.get(1);
   }
 
   private static String normalizeQuery(String query) {

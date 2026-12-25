@@ -71,7 +71,7 @@ final class BreakLogFormDialog {
       MatchRecord activeMatch,
       List<PlayerProfile> profiles,
       LinearLayout col) {
-    String[] linkedProfileId = {resolveBreakerProfileId(activeMatch)};
+    String[] linkedProfileId = {resolveBreakerProfileId(activeMatch, profiles)};
     Spinner profileSpinner = buildProfileSpinner(context, profiles);
     EditText playerInput =
         UiSupport.makeInput(context, "Player Name", resolveBreakerName(activeMatch, profiles));
@@ -186,31 +186,54 @@ final class BreakLogFormDialog {
 
   private static void wireProfileBinding(
       Spinner spinner, EditText input, List<PlayerProfile> profiles, String[] linkedId) {
-    boolean[] updating = {false};
+    boolean[] writingText = {false};
+    int[] ignoreNextPos = {-1};
     int initialPos = findProfilePosition(profiles, linkedId[0]);
     if (initialPos > 0) {
-      updating[0] = true;
-      spinner.setSelection(initialPos);
-      updating[0] = false;
+      ignoreNextPos[0] = initialPos;
+      spinner.setSelection(initialPos, false);
     }
     spinner.setOnItemSelectedListener(
         new AdapterView.OnItemSelectedListener() {
           @Override
           public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-            if (pos > 0) {
-              PlayerProfile prof = profiles.get(pos - 1);
-              linkedId[0] = prof.id();
-              updating[0] = true;
-              input.setText(prof.name());
-              updating[0] = false;
-            } else {
-              linkedId[0] = null;
+            if (ignoreNextPos[0] == pos) {
+              ignoreNextPos[0] = -1;
+              return;
             }
+            ignoreNextPos[0] = -1;
+            applyProfileSelection(pos, profiles, input, linkedId, writingText);
           }
 
           @Override
           public void onNothingSelected(AdapterView<?> parent) {}
         });
+    attachManualNameReset(spinner, input, linkedId, writingText, ignoreNextPos);
+  }
+
+  private static void applyProfileSelection(
+      int pos,
+      List<PlayerProfile> profiles,
+      EditText input,
+      String[] linkedId,
+      boolean[] writingText) {
+    if (pos <= 0) {
+      linkedId[0] = null;
+      return;
+    }
+    PlayerProfile prof = profiles.get(pos - 1);
+    linkedId[0] = prof.id();
+    writingText[0] = true;
+    input.setText(prof.name());
+    writingText[0] = false;
+  }
+
+  private static void attachManualNameReset(
+      Spinner spinner,
+      EditText input,
+      String[] linkedId,
+      boolean[] writingText,
+      int[] ignoreNextPos) {
     input.addTextChangedListener(
         new TextWatcher() {
           @Override
@@ -218,8 +241,12 @@ final class BreakLogFormDialog {
 
           @Override
           public void onTextChanged(CharSequence s, int start, int before, int count) {
-            if (!updating[0]) {
+            if (!writingText[0]) {
               linkedId[0] = null;
+              if (spinner.getSelectedItemPosition() != 0) {
+                ignoreNextPos[0] = 0;
+                spinner.setSelection(0, false);
+              }
             }
           }
 
@@ -240,9 +267,9 @@ final class BreakLogFormDialog {
     return 0;
   }
 
-  private static String resolveBreakerProfileId(MatchRecord m) {
+  private static String resolveBreakerProfileId(MatchRecord m, List<PlayerProfile> profiles) {
     if (m == null) {
-      return null;
+      return profiles.isEmpty() ? null : profiles.get(0).id();
     }
     return m.breakerPlayer() == 2 && m.discipline() != Discipline.PLAY_THE_GHOST
         ? m.playerTwoProfileId()

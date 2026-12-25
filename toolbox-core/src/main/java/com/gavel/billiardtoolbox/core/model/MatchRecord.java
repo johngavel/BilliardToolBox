@@ -309,14 +309,18 @@ public record MatchRecord(
       LocalDate date, String newNotes, boolean isCompleted, boolean isEarly, Instant now) {
     boolean finalCompleted = !isEarly && isCompleted;
     int finalWinner = isEarly ? 0 : winnerPlayer;
+    PlayerSlot archivedP1 =
+        isEarly ? playerOne.withScoreAndMatchPoints(playerOne.score(), 0) : playerOne;
+    PlayerSlot archivedP2 =
+        isEarly ? playerTwo.withScoreAndMatchPoints(playerTwo.score(), 0) : playerTwo;
     return new MatchRecord(
         id,
         discipline,
         ghostBallCount,
         ghostBreakScratches,
         tableSize,
-        playerOne,
-        playerTwo,
+        archivedP1,
+        archivedP2,
         activePlayer,
         breakerPlayer,
         lagWinnerPlayer,

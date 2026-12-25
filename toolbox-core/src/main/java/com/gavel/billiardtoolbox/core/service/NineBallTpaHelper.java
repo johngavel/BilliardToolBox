@@ -5,6 +5,7 @@
 
 package com.gavel.billiardtoolbox.core.service;
 
+import com.gavel.billiardtoolbox.core.model.ActiveMatchState;
 import com.gavel.billiardtoolbox.core.model.BallStatus;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
@@ -15,6 +16,7 @@ import com.gavel.billiardtoolbox.core.model.TpaEndCategory;
 import com.gavel.billiardtoolbox.core.model.TpaFoulCategory;
 import com.gavel.billiardtoolbox.core.model.TpaInningEntry;
 import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
+import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import java.time.Instant;
 import java.util.List;
 
@@ -50,41 +52,125 @@ final class NineBallTpaHelper {
   }
 
   static MatchRecord completeRackWithTpa(
-      MatchRecord active,
-      NineBallRackState turnStartRackState,
-      boolean breakTurnOfCurrentRack,
-      MatchScoringService.NineBallRackWinTpa win,
-      Instant now) {
-    if (active.discipline() != Discipline.APA_NINE_BALL || !active.tpaEnabled()) {
-      throw new IllegalStateException("Expected Combined APA 9-Ball + TPA match");
-    }
+      ActiveMatchState state, MatchScoringService.NineBallRackWinTpa win, Instant now) {
+    MatchRecord active = requireCombinedNineBall(state.activeMatch());
+    NineBallRackState currentRack = rackOrFresh(active);
     NineBallRackState withNine =
-        active
-            .nineBallRackState()
-            .withBallStatus(ToolboxConstants.NINE_BALL_NUMBER, win.nineStatus());
-    int winner = win.nineStatus() == BallStatus.PLAYER_ONE ? 1 : 2;
-    int totalTurnBalls =
-        ApaNineBallEngine.countNewBallsPocketed(turnStartRackState, withNine, winner);
-    int brk = breakTurnOfCurrentRack ? Math.min(win.breakBallsMade(), totalTurnBalls) : 0;
-    int run = Math.max(0, totalTurnBalls - brk);
-    TpaTurnRequest req =
-        new TpaTurnRequest(
-            winner,
-            brk,
-            run,
-            true,
-            TpaEndCategory.WON_RACK,
-            TpaFoulCategory.NONE,
-            null,
-            false,
-            false,
-            false,
-            false,
-            win.kickInFirstBall(),
-            win.kickInMidRun());
+        currentRack.withBallStatus(ToolboxConstants.NINE_BALL_NUMBER, win.nineStatus());
+    TpaTurnRequest req = buildWinTurnRequest(state, withNine, win);
     MatchRecord withTpa = recordCombinedTurn(active, req, now);
     return ApaNineBallEngine.setBallStatus(
         withTpa, ToolboxConstants.NINE_BALL_NUMBER, win.nineStatus(), win.outcomeTag(), now);
+  }
+
+  static MatchRecord completeMidRackMatchWithTpa(
+      ActiveMatchState state,
+      int ballNumber,
+      MatchScoringService.NineBallRackWinTpa win,
+      Instant now) {
+    int ball =
+        ValidationUtils.requireRange(
+            ballNumber,
+            ToolboxConstants.OBJECT_BALL_MIN,
+            ToolboxConstants.NINE_BALL_NUMBER,
+            "ballNumber");
+    if (ball == ToolboxConstants.NINE_BALL_NUMBER) {
+      return completeRackWithTpa(state, win, now);
+    }
+    MatchRecord active = requireCombinedNineBall(state.activeMatch());
+    NineBallRackState nextRack = rackOrFresh(active).withBallStatus(ball, win.nineStatus());
+    TpaTurnRequest req = buildWinTurnRequest(state, nextRack, win);
+    MatchRecord withTpa = recordCombinedTurn(active, req, now);
+    return ApaNineBallEngine.setBallStatus(withTpa, ball, win.nineStatus(), "", now);
+  }
+
+  static boolean willCompleteMatch(MatchRecord active, int ballNumber, BallStatus status) {
+    if (active == null
+        || active.discipline() != Discipline.APA_NINE_BALL
+        || active.completed()
+        || active.lagPending()) {
+      return false;
+    }
+    NineBallRackState prev = rackOrFresh(active);
+    NineBallRackState next = prev.withBallStatus(ballNumber, status);
+    int newP1 = active.playerOneScore() + (next.playerOnePoints() - prev.playerOnePoints());
+    int newP2 = active.playerTwoScore() + (next.playerTwoPoints() - prev.playerTwoPoints());
+    return newP1 >= active.playerOneTarget() || newP2 >= active.playerTwoTarget();
+  }
+
+  static MatchRecord flushPendingWinTurnIfNeeded(ActiveMatchState state, Instant now) {
+    MatchRecord active = state.activeMatch();
+    if (!isFlushEligible(active)) {
+      return active;
+    }
+    int winner = active.winnerPlayer();
+    int unlogged =
+        ApaNineBallEngine.countNewBallsPocketed(
+            state.turnStartRackState(), active.nineBallRackState(), winner);
+    if (unlogged <= 0) {
+      return active;
+    }
+    TpaTurnRequest req = TpaTurnRequest.basic(winner, 0, unlogged, true, TpaEndCategory.WON_RACK);
+    List<TpaInningEntry> updatedInnings =
+        TpaCalculatorEngine.appendApaTurnEntry(
+            active.tpaInnings(), active.inningCount() + 1, active.currentRackNumber(), req);
+    return buildTurnRecord(
+        active,
+        new PlayerSlot[] {active.playerOne(), active.playerTwo()},
+        new int[] {active.activePlayer(), active.inningCount()},
+        updatedInnings,
+        now);
+  }
+
+  private static boolean isFlushEligible(MatchRecord active) {
+    return active != null
+        && active.discipline() == Discipline.APA_NINE_BALL
+        && active.tpaEnabled()
+        && active.completed()
+        && active.winnerPlayer() != 0;
+  }
+
+  private static TpaTurnRequest buildWinTurnRequest(
+      ActiveMatchState state,
+      NineBallRackState nextRack,
+      MatchScoringService.NineBallRackWinTpa win) {
+    MatchRecord active = state.activeMatch();
+    int winner = win.nineStatus() == BallStatus.PLAYER_ONE ? 1 : 2;
+    int totalTurnBalls =
+        ApaNineBallEngine.countNewBallsPocketed(state.turnStartRackState(), nextRack, winner);
+    boolean isBreakerBreak =
+        state.breakTurnOfCurrentRack()
+            && winner == active.breakerPlayer()
+            && winner == active.activePlayer();
+    int brk = isBreakerBreak ? Math.min(win.breakBallsMade(), totalTurnBalls) : 0;
+    int run = Math.max(0, totalTurnBalls - brk);
+    return new TpaTurnRequest(
+        winner,
+        brk,
+        run,
+        true,
+        TpaEndCategory.WON_RACK,
+        TpaFoulCategory.NONE,
+        null,
+        false,
+        false,
+        false,
+        false,
+        win.kickInFirstBall(),
+        win.kickInMidRun());
+  }
+
+  private static MatchRecord requireCombinedNineBall(MatchRecord active) {
+    if (active == null || active.discipline() != Discipline.APA_NINE_BALL || !active.tpaEnabled()) {
+      throw new IllegalStateException("Expected Combined APA 9-Ball + TPA match");
+    }
+    return active;
+  }
+
+  private static NineBallRackState rackOrFresh(MatchRecord active) {
+    return active.nineBallRackState() == null
+        ? NineBallRackState.freshRack()
+        : active.nineBallRackState();
   }
 
   private static MatchRecord buildTurnRecord(

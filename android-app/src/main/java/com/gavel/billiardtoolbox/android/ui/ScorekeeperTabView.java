@@ -48,6 +48,7 @@ public final class ScorekeeperTabView implements TimerController.Listener {
   private TextView compactClockLabel;
   private TextView headerMetaView;
   private MatchRecord renderedMatch;
+  private String lastRenderedMatchId;
   private LocalDate pendingArchiveDate;
 
   public ScorekeeperTabView(
@@ -109,6 +110,12 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     compactClockLabel = null;
     headerMetaView = null;
     renderedMatch = app.matchService().getActiveMatch();
+    String currentId = renderedMatch == null ? null : renderedMatch.id();
+    if (currentId == null || !currentId.equals(lastRenderedMatchId)) {
+      nineBallUiState.tapMode = ScorekeeperNineBallControls.TapMode.SHOOTER;
+      nineBallUiState.rackTag = ScorekeeperNineBallControls.RackTag.NONE;
+      lastRenderedMatchId = currentId;
+    }
     content.removeAllViews();
     if (renderedMatch == null) {
       renderEmptyState();
@@ -206,15 +213,9 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     headerMetaView =
         UiSupport.makeMutedText(context, formatHeaderMeta(match, snap.matchElapsedMillis()));
     metaRow.addView(headerMetaView, UiSupport.weightedParams(context, UiSupport.GAP_MD));
-    metaRow.addView(
-        UiSupport.makeSmallButton(
-            context, "-1 Inn", v -> mutate(() -> app.matchService().adjustInnings(-1))));
-    TextView innText = UiSupport.makeBodyText(context, " " + match.inningCount() + " Inn ");
-    innText.setTypeface(Typeface.DEFAULT_BOLD);
-    metaRow.addView(innText);
-    metaRow.addView(
-        UiSupport.makeSmallButton(
-            context, "+1 Inn", v -> mutate(() -> app.matchService().adjustInnings(1))));
+    if (match.discipline() != Discipline.PLAY_THE_GHOST) {
+      appendInningControls(metaRow, match);
+    }
     card.addView(metaRow);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
 
@@ -231,6 +232,23 @@ public final class ScorekeeperTabView implements TimerController.Listener {
         UiSupport.weightedParams(context, 0));
     card.addView(clockStrip);
     content.addView(card);
+  }
+
+  private void appendInningControls(LinearLayout metaRow, MatchRecord match) {
+    boolean canAdjustInn = !match.lagPending() && !match.completed();
+    View minusBtn =
+        UiSupport.makeSmallButton(
+            context, "-1 Inn", v -> mutate(() -> app.matchService().adjustInnings(-1)));
+    minusBtn.setEnabled(canAdjustInn);
+    metaRow.addView(minusBtn);
+    TextView innText = UiSupport.makeBodyText(context, " " + match.inningCount() + " Inn ");
+    innText.setTypeface(Typeface.DEFAULT_BOLD);
+    metaRow.addView(innText);
+    View plusBtn =
+        UiSupport.makeSmallButton(
+            context, "+1 Inn", v -> mutate(() -> app.matchService().adjustInnings(1)));
+    plusBtn.setEnabled(canAdjustInn);
+    metaRow.addView(plusBtn);
   }
 
   private String formatHeaderMeta(MatchRecord match, long liveTimerMs) {

@@ -311,6 +311,17 @@ public final class LocalRepository {
   }
 
   /**
+   * Loads persisted application settings or null when no settings file exists yet.
+   *
+   * @return saved settings or null on fresh install
+   * @throws IOException if storage fails
+   */
+  public AppSettings loadSavedSettingsOrNull() throws IOException {
+    return jsonStore.readObject(
+        resolve(ToolboxConstants.APP_SETTINGS_FILE), AppSettings.class, null);
+  }
+
+  /**
    * Loads application settings or defaults when absent.
    *
    * @param defaultNow timestamp for initial defaults
@@ -318,10 +329,10 @@ public final class LocalRepository {
    * @throws IOException if storage fails
    */
   public AppSettings loadSettings(Instant defaultNow) throws IOException {
-    return jsonStore.readObject(
-        resolve(ToolboxConstants.APP_SETTINGS_FILE),
-        AppSettings.class,
-        AppSettings.defaults(Objects.requireNonNull(defaultNow, "defaultNow")));
+    AppSettings saved = loadSavedSettingsOrNull();
+    return saved != null
+        ? saved
+        : AppSettings.defaults(Objects.requireNonNull(defaultNow, "defaultNow"));
   }
 
   /**

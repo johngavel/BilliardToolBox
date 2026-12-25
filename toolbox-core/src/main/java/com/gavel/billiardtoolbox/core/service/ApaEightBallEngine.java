@@ -46,6 +46,9 @@ public final class ApaEightBallEngine {
    * @return active initial {@link MatchRecord}
    */
   public static MatchRecord createMatch(MatchSetupRequest request, Instant now) {
+    if (request.discipline() != Discipline.APA_EIGHT_BALL) {
+      throw new IllegalArgumentException("Expected APA_EIGHT_BALL setup request");
+    }
     int sl1 = validateSl(request.playerOneSkillLevel(), "playerOneSkillLevel");
     int sl2 = validateSl(request.playerTwoSkillLevel(), "playerTwoSkillLevel");
     int[] race = ApaRaceCharts.eightBallRace(sl1, sl2);
@@ -233,8 +236,9 @@ public final class ApaEightBallEngine {
     if (!isWin) {
       return slot.advanceRackWin(slot.score(), 0, 0, true);
     }
-    int addBnr = breakAndRun ? 1 : 0;
-    int add8ob = "8OB".equalsIgnoreCase(tag) ? 1 : 0;
+    boolean is8ob = "8OB".equalsIgnoreCase(tag);
+    int addBnr = (!is8ob && (breakAndRun || "B&R".equalsIgnoreCase(tag))) ? 1 : 0;
+    int add8ob = is8ob ? 1 : 0;
     return slot.advanceRackWin(slot.score() + 1, addBnr, add8ob, true);
   }
 

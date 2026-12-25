@@ -41,7 +41,8 @@ public final class SettingsDialog {
   private record SettingsCallbacks(
       BiConsumer<String, String> exportHandler,
       Runnable triggerRestorePicker,
-      Runnable onSettingsChanged) {}
+      Runnable onSettingsChanged,
+      Runnable dismissParent) {}
 
   private SettingsDialog() {}
 
@@ -60,15 +61,22 @@ public final class SettingsDialog {
 
     SettingsFields fields = buildFields(context, current, col);
     AlertDialog[] dialogRef = new AlertDialog[1];
-    Runnable restoreAction =
+    Runnable dismissParent =
         () -> {
           if (dialogRef[0] != null) {
             dialogRef[0].dismiss();
           }
+        };
+    Runnable restoreAction =
+        () -> {
+          dismissParent.run();
           triggerRestorePicker.run();
         };
     addManagementButtons(
-        context, app, col, new SettingsCallbacks(exportHandler, restoreAction, onSettingsChanged));
+        context,
+        app,
+        col,
+        new SettingsCallbacks(exportHandler, restoreAction, onSettingsChanged, dismissParent));
 
     dialogRef[0] =
         new MaterialAlertDialogBuilder(context)
@@ -144,7 +152,9 @@ public final class SettingsDialog {
         UiSupport.makeSmallButton(
             context,
             "Clear All Local Data",
-            v -> confirmClearAll(context, app, callbacks.onSettingsChanged())));
+            v ->
+                confirmClearAll(
+                    context, app, callbacks.onSettingsChanged(), callbacks.dismissParent())));
   }
 
   private static void exportBackup(
@@ -195,7 +205,8 @@ public final class SettingsDialog {
     }
   }
 
-  private static void confirmClearAll(Context context, BilliardToolBoxApp app, Runnable onCleared) {
+  private static void confirmClearAll(
+      Context context, BilliardToolBoxApp app, Runnable onCleared, Runnable dismissParent) {
     new MaterialAlertDialogBuilder(context)
         .setTitle("Clear All Local Data?")
         .setMessage(
@@ -205,6 +216,7 @@ public final class SettingsDialog {
             (d, w) -> {
               try {
                 app.clearAllData();
+                dismissParent.run();
                 onCleared.run();
                 UiSupport.showToast(context, "Cleared local data");
               } catch (Exception ex) {

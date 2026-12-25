@@ -8,5 +8,6 @@
     <item name="colorOnPrimary">@android:color/white</item>
     <item name="android:windowBackground">@color/canvas_bg</item>
     <item name="android:statusBarColor">@color/card_bg</item>
+    <item name="android:windowLightStatusBar">true</item>
   </style>
 </resources>

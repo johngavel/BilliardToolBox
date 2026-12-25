@@ -33,6 +33,8 @@ import java.util.function.BiConsumer;
 /** Unified TPA History dialog with source/table/player/date filters and filtered Career TPA bar. */
 public final class TpaHistoryDialog {
 
+  private static final int PROGRESSION_PREVIEW = 5;
+
   private record FilterControls(
       Spinner sourceFilter, Spinner tableFilter, EditText playerFilter, LocalDate[] dateRange) {}
 
@@ -66,7 +68,7 @@ public final class TpaHistoryDialog {
                   }
                 });
 
-    root.addView(buildActionRow(context, app, exportHandler, () -> reloadRef[0].run()));
+    root.addView(buildActionRow(context, app, f, exportHandler, () -> reloadRef[0].run()));
     root.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
     root.addView(list);
     reloadRef[0].run();
@@ -94,6 +96,8 @@ public final class TpaHistoryDialog {
     }
     Spinner tableFilter = UiSupport.makeSpinner(context, sizeChoices);
     EditText playerFilter = UiSupport.makeInput(context, "Filter player", "");
+    DateFilterBar.bindSpinnerRefresh(sourceFilter, onApply);
+    DateFilterBar.bindSpinnerRefresh(tableFilter, onApply);
     root.addView(sourceFilter);
     root.addView(tableFilter);
     root.addView(playerFilter);
@@ -104,6 +108,7 @@ public final class TpaHistoryDialog {
   private static LinearLayout buildActionRow(
       Context context,
       BilliardToolBoxApp app,
+      FilterControls f,
       BiConsumer<String, String> exportHandler,
       Runnable onApply) {
     LinearLayout topBtns = UiSupport.makeRow(context);
@@ -112,30 +117,44 @@ public final class TpaHistoryDialog {
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     topBtns.addView(
         UiSupport.makeSmallButton(
-            context, "Export CSV", v -> exportAll(context, app, exportHandler, true)),
+            context, "Export CSV", v -> exportFiltered(context, app, f, exportHandler, true)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     topBtns.addView(
         UiSupport.makeSmallButton(
-            context, "Export JSON", v -> exportAll(context, app, exportHandler, false)),
+            context, "Export JSON", v -> exportFiltered(context, app, f, exportHandler, false)),
         UiSupport.weightedParams(context, 0));
     return topBtns;
   }
 
-  private static void exportAll(
+  private static void exportFiltered(
       Context context,
       BilliardToolBoxApp app,
+      FilterControls f,
       BiConsumer<String, String> exportHandler,
       boolean csv) {
     try {
-      List<TpaMatchRecord> all = app.tpaService().listHistory(null);
+      List<TpaMatchRecord> filtered = app.tpaService().listHistory(toTpaFilter(f));
       if (csv) {
-        exportHandler.accept("billiardtoolbox-tpa.csv", StatsExporter.exportTpaCsv(all));
+        exportHandler.accept("billiardtoolbox-tpa.csv", StatsExporter.exportTpaCsv(filtered));
       } else {
-        exportHandler.accept("billiardtoolbox-tpa.json", StatsExporter.exportJson(all));
+        exportHandler.accept("billiardtoolbox-tpa.json", StatsExporter.exportJson(filtered));
       }
     } catch (Exception ex) {
       UiSupport.showError(context, "Export Failed", ex);
     }
+  }
+
+  private static TpaSessionService.TpaFilter toTpaFilter(FilterControls f) {
+    TpaSourceType st =
+        f.sourceFilter().getSelectedItemPosition() == 0
+            ? null
+            : TpaSourceType.values()[f.sourceFilter().getSelectedItemPosition() - 1];
+    TableSize ts =
+        f.tableFilter().getSelectedItemPosition() == 0
+            ? null
+            : TableSize.values()[f.tableFilter().getSelectedItemPosition() - 1];
+    return new TpaSessionService.TpaFilter(
+        st, ts, f.playerFilter().getText().toString(), f.dateRange()[0], f.dateRange()[1]);
   }
 
   private static void populateHistory(
@@ -145,21 +164,9 @@ public final class TpaHistoryDialog {
       LinearLayout list,
       Runnable refreshAll) {
     list.removeAllViews();
-    TpaSourceType st =
-        f.sourceFilter().getSelectedItemPosition() == 0
-            ? null
-            : TpaSourceType.values()[f.sourceFilter().getSelectedItemPosition() - 1];
-    TableSize ts =
-        f.tableFilter().getSelectedItemPosition() == 0
-            ? null
-            : TableSize.values()[f.tableFilter().getSelectedItemPosition() - 1];
     String query = f.playerFilter().getText().toString();
     try {
-      List<TpaMatchRecord> rows =
-          app.tpaService()
-              .listHistory(
-                  new TpaSessionService.TpaFilter(
-                      st, ts, query, f.dateRange()[0], f.dateRange()[1]));
+      List<TpaMatchRecord> rows = app.tpaService().listHistory(toTpaFilter(f));
       appendSummaryBanner(context, app, rows, query, list);
       if (rows.isEmpty()) {
         list.addView(UiSupport.makeMutedText(context, "No TPA sessions match these filters."));
@@ -208,7 +215,27 @@ public final class TpaHistoryDialog {
                 + e.positionErrors()
                 + ")",
             true));
+    appendProgressionLine(context, sum.progression(), list);
     list.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+  }
+
+  private static void appendProgressionLine(
+      Context context,
+      List<PracticeAnalyticsService.TpaProgressionPoint> points,
+      LinearLayout list) {
+    if (points.isEmpty()) {
+      return;
+    }
+    StringBuilder sb = new StringBuilder("Progression: ");
+    int start = Math.max(0, points.size() - PROGRESSION_PREVIEW);
+    for (int i = start; i < points.size(); i++) {
+      PracticeAnalyticsService.TpaProgressionPoint pt = points.get(i);
+      if (i > start) {
+        sb.append(" -> ");
+      }
+      sb.append(pt.sessionDate()).append(' ').append(UiSupport.formatTpa(pt.cumulativeTpa()));
+    }
+    list.addView(UiSupport.makeMutedText(context, sb.toString()));
   }
 
   private static LinearLayout buildRecordCard(

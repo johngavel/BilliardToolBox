@@ -36,6 +36,15 @@ public record BreakLogEntry(
     cueBallControl = Objects.requireNonNull(cueBallControl, "cueBallControl");
     ballsMade =
         ValidationUtils.requireRange(ballsMade, 0, ToolboxConstants.TEN_BALL_NUMBER, "ballsMade");
+    boolean expectedWet = ballsMade > 0 && cueBallControl != BreakControl.SCRATCH;
+    if (wetBreak != expectedWet) {
+      throw new IllegalArgumentException(
+          "wetBreak must equal (ballsMade > 0 && cueBallControl != SCRATCH)");
+    }
+    if (instantMoneyBallWin && (ballsMade == 0 || cueBallControl == BreakControl.SCRATCH)) {
+      throw new IllegalArgumentException(
+          "Instant money-ball win requires at least 1 ball made without scratching");
+    }
     notes = ValidationUtils.normalizeNotes(notes);
     sessionDate = Objects.requireNonNull(sessionDate, "sessionDate");
     recordedAt = Objects.requireNonNull(recordedAt, "recordedAt");

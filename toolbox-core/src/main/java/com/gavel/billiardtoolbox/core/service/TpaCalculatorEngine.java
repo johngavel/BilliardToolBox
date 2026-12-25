@@ -94,13 +94,13 @@ public final class TpaCalculatorEngine {
       if (entry.player() != player) {
         continue;
       }
-      int breakErr = computeBreakErrors(entry);
-      balls += breakErr > 0 ? entry.runBallsCredited() : entry.totalBallsPocketed();
+      boolean breakErr = isBreakError(innings, i);
+      balls += creditedBalls(innings, i);
       miss += computeMissErrors(entry);
-      brk += breakErr;
+      brk += breakErr ? 1 : 0;
       kick += computeKickErrors(entry);
       safety += computeSafetyError(innings, i);
-      pos += computePositionErrors(entry);
+      pos += computePositionErrors(entry, breakErr);
     }
 
     TpaErrorCounts counts = new TpaErrorCounts(miss, brk, kick, safety, pos);
@@ -114,12 +114,19 @@ public final class TpaCalculatorEngine {
     return entry.easierThanSpotShot() ? 2 : 1;
   }
 
-  private static int computeBreakErrors(TpaInningEntry entry) {
-    boolean breakScratch =
-        entry.endCategory() == TpaEndCategory.NONE
-            && entry.runBallsCredited() == 0
-            && entry.foulCategory() == TpaFoulCategory.POCKET_FOUL;
-    return breakScratch ? 1 : 0;
+  static boolean isBreakError(List<TpaInningEntry> innings, int index) {
+    TpaInningEntry entry = innings.get(index);
+    boolean isOpeningTurnOfRack =
+        index == 0 || innings.get(index - 1).rackNumber() != entry.rackNumber();
+    return isOpeningTurnOfRack
+        && entry.endCategory() == TpaEndCategory.NONE
+        && entry.runBallsCredited() == 0
+        && entry.foulCategory() == TpaFoulCategory.POCKET_FOUL;
+  }
+
+  static int creditedBalls(List<TpaInningEntry> innings, int index) {
+    TpaInningEntry entry = innings.get(index);
+    return isBreakError(innings, index) ? entry.runBallsCredited() : entry.totalBallsPocketed();
   }
 
   private static int computeKickErrors(TpaInningEntry entry) {
@@ -137,36 +144,37 @@ public final class TpaCalculatorEngine {
     if (entry.soloSafetySuccessful() != null) {
       return Boolean.FALSE.equals(entry.soloSafetySuccessful()) ? 1 : 0;
     }
-    TpaInningEntry opponentTurn = findNextOpponentTurn(innings, index, entry.player());
-    if (opponentTurn == null) {
+    int oppIdx = findNextOpponentTurnIndex(innings, index, entry.player());
+    if (oppIdx < 0) {
       return 0;
     }
+    TpaInningEntry opponentTurn = innings.get(oppIdx);
     if (opponentTurn.kickInFirstBall()) {
       return 0;
     }
-    boolean oppScored = opponentTurn.totalBallsPocketed() > 0;
+    boolean oppScored = creditedBalls(innings, oppIdx) > 0;
     boolean oppMissedEasy =
         opponentTurn.endCategory() == TpaEndCategory.MISS && opponentTurn.easierThanSpotShot();
     return (oppScored || oppMissedEasy) ? 1 : 0;
   }
 
-  private static TpaInningEntry findNextOpponentTurn(
+  private static int findNextOpponentTurnIndex(
       List<TpaInningEntry> innings, int startIndex, int shooter) {
     int rack = innings.get(startIndex).rackNumber();
     for (int j = startIndex + 1; j < innings.size(); j++) {
       TpaInningEntry candidate = innings.get(j);
       if (candidate.rackNumber() != rack) {
-        return null;
+        return -1;
       }
       if (candidate.player() != shooter) {
-        return candidate;
+        return j;
       }
     }
-    return null;
+    return -1;
   }
 
-  private static int computePositionErrors(TpaInningEntry entry) {
-    if (computeBreakErrors(entry) > 0) {
+  private static int computePositionErrors(TpaInningEntry entry, boolean breakErr) {
+    if (breakErr) {
       return 0;
     }
     int errors = 0;
@@ -189,7 +197,11 @@ public final class TpaCalculatorEngine {
     if (posFiveA && entry.endCategory() == TpaEndCategory.NONE) {
       return false;
     }
-    if (entry.easierThanSpotShot() || entry.preplannedSafety()) {
+    boolean easyMissExempt =
+        entry.endCategory() == TpaEndCategory.MISS && entry.easierThanSpotShot();
+    boolean plannedSafeExempt =
+        entry.endCategory() == TpaEndCategory.SAFETY && entry.preplannedSafety();
+    if (easyMissExempt || plannedSafeExempt) {
       return false;
     }
     int nonBreakBalls = entry.runBallsCredited();

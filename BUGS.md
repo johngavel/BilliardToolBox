@@ -63,12 +63,33 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-039](#bug-039--designmd-4-lacks-modular-ui-decomposition-for-checkstyle-compliance-wcag-dark-contrast--touch-rules-delete-confirmations-and-spinnerchip-patterns) | Verified | Medium | Design / Architecture | `DESIGN.md §4` lacks modular `≤ 400` LOC UI class split, single `@color/accent` / Dark-Mode contrast & `48dp` accessibility specs, mandatory delete confirmations, enum spinner labels, and Rules/Log UI patterns | `v0.1.5` | `docs/DESIGN.md` |
 | [BUG-040](#bug-040--designmd-5-cites-stale-junit-5-and-omits-android-app-checkstylepmdspotbugs-wiring--xlint-flags-and-play-store-targetsdk-policy) | Verified | Medium | Design / Architecture | `DESIGN.md §5` cites stale `JUnit 5` and omits `:android-app` Checkstyle/PMD/SpotBugs registration, `-Xlint:deprecation`/`-Xlint:unchecked` compiler flags, and Play Store `targetSdk` upgrade policy | `v0.1.5` | `docs/DESIGN.md` |
 | [BUG-041](#bug-041--designmd-header-embeds-stale-implementation-status-and-omits-req--cross-references) | Verified | Low | Design / Architecture | `DESIGN.md` embeds a point-in-time Phase 1–3 status callout and omits `REQ-*` requirement cross-references across design sections | `v0.1.5` | `docs/DESIGN.md` |
+| [BUG-042](#bug-042--mid-rack-apa-9-ball-win-with-combined-tpa-drops-winning-turn-balls-and-corrupts-turnstartrackstate-on-sl-step-up) | Verified | Critical | Scorekeeper (9-Ball) | Mid-rack APA 9-Ball match win with Combined TPA drops winning-turn balls/safety errors and wipes `turnStartRackState` on SL Step-Up | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-043](#bug-043--combined-apa-9-ball--tpa-ball-9-tap-in-opponent-mode-previews-wrong-balls-misattributes-break-and-accepts-invalid-ninestatus) | Verified | Critical | Scorekeeper (9-Ball) | Combined 9-Ball + TPA ball-9 tap in `OPPONENT` mode previews wrong player's balls, misattributes break turn, accepts invalid `nineStatus`, and defaults `9OS` break balls to `0` | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-044](#bug-044--apa-9-ball-20-0-match-point-chart-has-three-wrong-loser-thresholds-for-skill-level-2) | Verified | High | Scorekeeper (9-Ball) | Official APA 9-Ball `20-0` chart has 3 off-by-1 loser thresholds for SL 2 (`12/14/16` instead of `13/15/17`) | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-045](#bug-045--missing-state-guards-in-matchscoringservice-and-apanineballengine-plus-scorekeeper-ui-state-leaks) | Verified | High | Scorekeeper (8-Ball) | Missing `completed` / `lagPending` / Ghost / `player` guards in `MatchScoringService` & `ApaNineBallEngine`, plus Ghost innings buttons, pre-lag highlight, TalkBack enum names, and leaked 9-Ball tap state | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-046](#bug-046--tpacalculatorengine-misclassifies-non-break-scratches-and-unscoped-nx-ui-blocks-dry-breaks-and-mislogs-scratch-on-8ob) | Verified | High | TPA & Analytics | Non-break first-ball scratches charged as Break Errors; unscoped `n`/`x` flags corrupt `5b`; UI blocks dry breaks (`AS-inst.pdf` Inning 6) and mislogs `Scratch on 8OB` without confirmation | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-047](#bug-047--tpasessionservicesaveandarchive-marks-unfinished-target-sessions-completed-and-tpamatchrecord-skips-p2-name-limits) | Verified | Medium | TPA & Analytics | Target-based TPA sessions can be archived as Completed before reaching `raceTarget` (or Saved Early after finishing); `TpaMatchRecord` skips single-line / 80-char check on `playerTwoName` | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-048](#bug-048--analytics-matches-the-ghost-and-breaks-dual-match-tie-breaking-history-exports-ignore-filters-and-omit-spinner-refresh--progression) | Verified | Medium | TPA & Analytics | Analytics matches `"The Ghost"` in player queries & breaks dual-match tie-breaks; History dialogs export unfiltered lists, omit spinner auto-refresh, distort Ghost Avg Innings, and omit TPA progression | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-049](#bug-049--summary-and-export-gaps-missing-5-error-totals-8ob9os-0-ball-final-tpa-racks-partial-9-ball-csv-racks-and-dual-kick-in-notation) | Verified | Medium | Core / Persistence | `MatchSummaryFormatter` omits 5-error totals, `8OB`/`9OS`, race target/status, and 0-ball final TPA racks; `StatsExporter` omits partial 9-Ball racks; `TpaInningEntry` drops mid-run `KI` with `(KI)` | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-050](#bug-050--backuprestoreservice-orphans-profileids-drops-settings-on-fresh-merge-crashes-on-duplicate-ids-and-can-wipe-or-mutate-built-in-drills) | Verified | High | Settings / Backup | Backup deduplication orphans `profileId` refs; fresh-install `MERGE_BY_ID` drops incoming `AppSettings`; duplicate profile IDs crash `nameMap()`; restore can wipe or mutate immutable built-in drills | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-051](#bug-051--jsonstore-and-backuprestoreservice-skip-schemaversion-minimum-checks-and-deserialize-before-rejecting-future-schemas) | Verified | High | Core / Persistence | `JsonStore` & `BackupRestoreService` omit `schemaVersion >= 1` validation and deserialize full payloads before inspecting `schemaVersion`, masking `SchemaVersionException` | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-052](#bug-052--mainactivity-saf-export-omits-truncate-mode-leaks-payload-on-cancel-and-risks-transactiontoolargeexception) | Verified | Medium | Core / Persistence | SAF export uses `"w"` instead of `"wt"` (trailing bytes on overwrite), never clears canceled payloads, and puts full export strings into `onSaveInstanceState` | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-053](#bug-053--settingsdialog-remains-open-after-clear-all-local-data-allowing-stale-settings-to-overwrite-reset-defaults) | Verified | Medium | Settings / Backup | Confirming "Clear All Local Data" leaves `SettingsDialog` open with stale pre-clear widgets that overwrite defaults if Save Settings is tapped | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-054](#bug-054--diagnosticlogmanagerreadall-ignores-rotated-log-files-and-lacks-size-cap) | Verified | Low | Help / About | `DiagnosticLogManager.readAll()` skips rotated `.2`/`.1` logs and can overflow `AlertDialog`/Intent limits on large logs | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-055](#bug-055--timercontroller-and-shotclockstatemachine-stale-reload-clobbered-paused-shots-duplicate-turn-cues-and-unreleased-tonegenerator) | Verified | High | Shot Clock | `reloadFromStorage()` leaves stale shot duration/cue/ticker; `updateConfig()` clobbers paused shots; `onTurnAdvanced()` fires duplicate cues when auto-reset is off; `ToneGenerator` never released | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-056](#bug-056--geometry-lab-wrong-natural-roll-angle-unreadable-light-stun-line-unlabeleddesynced-diamond-diagram-and-unguarded-mirror-math) | Verified | High | Drills & Lab | `CutAngleGuideView` plots `30°` roll line at wrong angle & low-contrast stun line in Light Mode; `DiamondRailGuideView` lacks labels & desyncs sliders/taps; `calculateMirrorAimOffset` lacks NaN/negative-span guards | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-057](#bug-057--break-log-invariant-and-standalone-profile-link-gaps-plus-unsorted-drillstatsservicesummarize-trend) | Verified | Medium | Drills & Lab | Break Log allows `instantMoneyBallWin` on 0 balls/scratch, omits `wetBreak` invariant in `BreakLogEntry`, standalone `BreakLogFormDialog` fails to link `playerProfileId`, and `DrillStatsService.summarize()` assumes caller pre-sorted newest-first | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-058](#bug-058--matchsetupprofilesyncswap-race-condition-and-manual-edit-spinner-desync-overwrite-custom-names-and-re-link-profiles) | Verified | High | Scorekeeper (8-Ball) | `MatchSetupProfileSync.swap()` async layout race and manual-edit spinner desync revert custom names/SLs and silently re-link unlinked profiles (also in TPA & Break setup forms) | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-059](#bug-059--wcag-aa-contrast-and-light-mode-status-bar-visibility-failures-in-shot-clock-and-active-cards) | Verified | High | Shot Clock | `ShotClockTabView` alert states render unreadable `1.71:1` Light / `2.68:1` Dark text; Light Mode status bar renders white-on-white system icons; Light Mode active-card muted text is `3.97:1` | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-060](#bug-060--touch-targets-below-48dp-negated-dead-ball-dimming-flattened-navmonochrome-icons-and-unwrapped-landscape-dialogs) | Verified | High | Scorekeeper (9-Ball) | Primary table-side buttons use `40dp` height (`< 48dp`); `BilliardBallDrawable` `setColor()` negates `DEAD_ALPHA`; bottom-nav `ic_ball_8` & monochrome launcher icon flatten to discs; unwrapped dialogs clip in Landscape | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-061](#bug-061--rulescatalog-search-is-accent-sensitive) | Verified | Low | Rules & Charts | `RulesCatalog.search()` is accent-sensitive (`"masse"` misses `rule:tpa-notation`) | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-062](#bug-062--release-signing-ignores-android_key_password-release-ci-omits-header-check-and-allows-debug-fallback-and--werror-not-enabled) | Verified | High | Build / CI | `android-app/build.gradle` ignores `ANDROID_KEY_PASSWORD`; `release.yml` omits header check and can silently publish debug APK; `-Werror` not enabled on Java compilation | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
 
 ---
 
 ## Open Issues
 
-*(None — all 41 logged issues resolved and verified via automated JVM/Robolectric CI; physical device acceptance checks remain tracked in `docs/TEST_PLAN.md`.)*
+*(None — all 62 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
 
 ---
 
@@ -1552,6 +1573,426 @@ Previously embedded stale Phase 1–3 status and zero `REQ-*` tags.
 - **Root cause:** `DESIGN.md` predated the `REQ-*` normalization in `docs/REQUIREMENTS.md`.
 - **Fix:** Replaced the status callout with an authoritative design header and tagged all sections of `docs/DESIGN.md` with `REQ-2.1.1` through `REQ-3.2`.
 - **Verification:** Verified all 21 `REQ-*` IDs are referenced in `docs/DESIGN.md`.
+
+---
+
+### BUG-042 — Mid-rack APA 9-Ball win with Combined TPA drops winning-turn balls and corrupts `turnStartRackState` on SL Step-Up
+
+- **Status:** Verified
+- **Severity:** Critical
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+When an APA 9-Ball match with Combined Accu-Stats TPA enabled reaches a player's SL target mid-rack (on balls `1–8` before pocketing the `9`-ball), the match locked immediately as `completed == true` without recording that final winning turn into `tpaInnings`, dropping both the clinching turn's balls and any opponent Safety Error from the immediately preceding turn. Additionally, `MatchScoringService.setNineBallStatus` checked `|| next.completed()`, overwriting `turnStartRackState` and forcing `breakTurnOfCurrentRack = true` on a mid-rack win so **Step Up SL (+1) & Continue** lost turn balls and misreported break-turn status (`REQ-2.1.4`, `REQ-2.1.5`, `REQ-2.4.1`, `DESIGN.md §2.2`).
+
+**Root Cause & Resolution**
+- **Root cause:** `ScorekeeperNineBallControls.handleBallTap` only prompted for Combined TPA completion when `ballNum == 9`; `MatchScoringService.setNineBallStatus` treated `next.completed()` as a rack reset instead of checking `next.rackHistory().size() != active.rackHistory().size()`.
+- **Fix:** Updated `MatchScoringService.setNineBallStatus` to compute `rackReset = next.rackHistory().size() != active.rackHistory().size()`; added `willCompleteMatchOnNineBallTap`, `completeNineBallMidRackWithTpa`, and `NineBallTpaHelper.flushPendingWinTurnIfNeeded` (flushed automatically on archive); updated `ScorekeeperNineBallControls` to prompt for the clinching mid-rack Combined TPA turn and cleanly unwind on SL Step-Up.
+- **Verification:** `CodeReviewRegressionTest.midRackNineBallCombinedTpa_recordsWinningTurnAndPreservesStepUpState` + full `./ci.sh` (`60/60` tests).
+
+---
+
+### BUG-043 — Combined APA 9-Ball + TPA ball-9 tap in `OPPONENT` mode previews wrong balls, misattributes break, and accepts invalid `nineStatus`
+
+- **Status:** Verified
+- **Severity:** Critical
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+In Combined APA 9-Ball + TPA mode, tapping ball `9` with `TapMode.OPPONENT` selected previewed `activePlayer`'s balls instead of the winning opponent's balls, let the non-breaker claim `breakBallsMade` on the opening break turn, and skipped logging balls `activePlayer` had already pocketed. In core, `NineBallTpaHelper.completeRackWithTpa` omitted validation that `win.nineStatus()` is `PLAYER_ONE` or `PLAYER_TWO` and `breakBallsMade >= 0`, and `promptNineBallTpaRackWin` defaulted break balls to `"0"` even when `RackTag.NINE_ON_SNAP` (`9OS`) was active (`REQ-2.1.5`, `DESIGN.md §2.2`).
+
+**Root Cause & Resolution**
+- **Root cause:** `previewCurrentNineBallTurnBalls()` only queried `activePlayer`, `NineBallTpaHelper.completeRackWithTpa` omitted `nineStatus` / `breakBallsMade` validation and `winner == breakerPlayer && winner == activePlayer` break-turn checks, and `promptNineBallTpaRackWin` hardcoded `"0"` for break balls.
+- **Fix:** Validated `PLAYER_ONE`/`PLAYER_TWO` and `breakBallsMade >= 0` in `NineBallTpaHelper`, added `MatchScoringService.previewCurrentNineBallTurnBalls(int player)`, restricted break-ball credit to `breakTurnOfCurrentRack && winner == active.breakerPlayer() && winner == active.activePlayer()`, blocked opponent ball-9 taps while the active shooter still has unlogged turn balls in `ScorekeeperNineBallControls`, and prefilled `9OS` break balls accurately.
+- **Verification:** `CodeReviewRegressionTest.nineBallTpaValidation_rejectsInvalidNineStatus_andSeparatesPlayerPreview` + full `./ci.sh`.
+
+---
+
+### BUG-044 — APA 9-Ball `20-0` match-point chart has three wrong loser thresholds for Skill Level 2
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`ApaRaceCharts.NINE_BALL_LOSER_THRESHOLDS[1]` (SL 2, target `19`) used `{4, 6, 8, 9, 11, 12, 14, 16}` instead of the official APA 9-Ball Score of Match thresholds `{4, 6, 8, 9, 11, 13, 15, 17}` (`15-5`: `11–12`, `14-6`: `13–14`, `13-7`: `15–16`, `12-8`: `17–18`), affecting both `nineBallMatchPoints(2, pts)` and `RulesTabView.showApaChartDialog` (`REQ-2.1.1`, `REQ-2.1.4`, `REQ-2.5.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** Typo in SL 2 cutoffs 6–8 in `ApaRaceCharts.java`.
+- **Fix:** Updated `NINE_BALL_LOSER_THRESHOLDS[1]` in `ApaRaceCharts.java` to `{4, 6, 8, 9, 11, 13, 15, 17}`.
+- **Verification:** `CodeReviewRegressionTest.apaNineBallSl2Thresholds_andMatchScoringGuards_enforceSpecification` + `ApaRaceChartsAndScoringTest.apaCharts_officialEightBallAndNineBallTables_matchSpecification`.
+
+---
+
+### BUG-045 — Missing state guards in `MatchScoringService` and `ApaNineBallEngine`, plus Scorekeeper UI state leaks
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Scorekeeper (8-Ball)
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+Several domain state-machine guards and Scorekeeper UI state resets were missing (`REQ-2.1.1`, `REQ-2.1.2`, `REQ-2.1.4`, `REQ-2.1.6`, `REQ-2.1.7`, `REQ-3.1`): `adjustInnings`/`advanceTurn`/`recordDefense`/`useTimeout` lacked `lagPending`/completed/Ghost/`player` guards; `startApaMatch` accepted Ghost; `archiveActiveMatch` allowed archiving unfinished matches as completed with stale 9-Ball `matchPoints`; `promoteWinnerSkillLevel` lacked completion/winner checks; `ScorekeeperTabView` exposed `-1/+1 Inn` in Ghost/lag/completed states and leaked `nineBallUiState` across matches; `ScorekeeperCardsHelper` showed `* SHOOTING` during lag; `ScorekeeperNineBallControls` exposed raw enum names to TalkBack.
+
+**Root Cause & Resolution**
+- **Root cause:** Incomplete state validation in `MatchScoringService` / `ApaNineBallEngine` / `MatchRecord` and missing UI state resets / TalkBack mapping.
+- **Fix:** Added `MatchTurnHelper` and enforced APA-ready + `ValidationUtils.requirePlayerNumber` guards across `MatchScoringService`, discipline checks in `ApaEightBallEngine`/`ApaNineBallEngine`, `!lagPending && completed && winnerPlayer == winner` in `promoteWinnerSkillLevel`, `effectiveEarly = endedEarly || !active.completed()` and zeroed early `matchPoints` in `MatchRecord.withArchiveStatus`, prevented `8OB` + `B&R` double-counting, hid Ghost `-1/+1 Inn`, disabled innings buttons during lag/completed, hid `* SHOOTING` while `lagPending`, reset `nineBallUiState` on match switch, and mapped TalkBack ball statuses to readable labels.
+- **Verification:** `CodeReviewRegressionTest.apaNineBallSl2Thresholds_andMatchScoringGuards_enforceSpecification` + `CodeReviewUiRegressionTest.touchTargetsScrollableShareDeadBallAlphaAndGhostInningsHide`.
+
+---
+
+### BUG-046 — `TpaCalculatorEngine` misclassifies non-break scratches and unscoped `n`/`x`; UI blocks dry breaks and mislogs `Scratch on 8OB`
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+Four Accu-Stats TPA accuracy bugs violated `REQ-2.1.2`, `REQ-2.1.3`, `REQ-2.4.1`, `REQ-2.4.2`, and `docs/AS-inst.pdf`: non-break `NONE + POCKET_FOUL` turns were charged as Break Errors instead of Position `5a`; unscoped `n`/`x` flags altered `5b` on unrelated end categories; both TPA UIs coerced `NONE + No Foul` into `POCKET_FOUL` (blocking dry breaks); and `ScorekeeperCombinedTpaCard` logged `"Scratch on 8OB"` as `MISS + POCKET_FOUL` without confirmation.
+
+**Root Cause & Resolution**
+- **Root cause:** Missing opening-turn-of-rack check for break errors, unscoped modifier evaluation and forwarding, unconditional foul coercion on `NONE`, and uniform `MISS` mapping on `"Scratch on 8OB"`.
+- **Fix:** Scoped `TpaCalculatorEngine.isBreakError(innings, index)` to opening rack turns (`index == 0 || prev.rackNumber() != rackNumber`) and shared `creditedBalls(innings, index)` across safety evaluation and `CsvSummaryColumnFormatter`; scoped `n` to `MISS` and `x` to `SAFETY` in `qualifiesForPositionFiveB` and UI builders (`TpaTurnEntryCard`, `ScorekeeperCombinedTpaCard`); added a dedicated `Dry Break (0 Err)` action (`NONE + NONE`); fixed `"Scratch on 8OB"` to `NONE + POCKET_FOUL` (`0` run balls) and added confirmation before recording `8-Ball Loss (Opp Wins)`.
+- **Verification:** `CodeReviewRegressionTest.tpaEngineNonBreakScratchAndScopedModifiers_computeAccurateErrorsAndDualKickIn` + `CodeReviewUiRegressionTest.combinedEightBallDryBreakAndConfirmedScratchOn8ob`.
+
+---
+
+### BUG-047 — `TpaSessionService.saveAndArchive` marks unfinished target sessions completed, and `TpaMatchRecord` skips P2 name limits
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`TpaSessionService.saveAndArchive` ignored `active.raceTarget()` and `active.completed()`, `TpaSetupAndSaveDialogs.showSaveDialog` offered both `"Save Completed"` and `"Save Early"` regardless of target completion, and `TpaMatchRecord` skipped single-line `<= 80` char validation on `playerTwoName` (`REQ-2.4.2`, `DESIGN.md §2.5 & §3`).
+
+**Root Cause & Resolution**
+- **Root cause:** Missing target-based completion enforcement in `saveAndArchive` / `showSaveDialog` and missing `ValidationUtils.requireSingleLine` call on `playerTwoName`.
+- **Fix:** Enforced `finalCompleted = active.completed()` / `finalEarly = !finalCompleted` when `raceTarget != null` in `TpaSessionService.saveAndArchive`; updated `TpaSetupAndSaveDialogs.showSaveDialog` to hide `"Save Completed"` before reaching target and `"Save Early"` once complete; validated `playerTwoName` via `ValidationUtils.requireSingleLine(..., 80, "playerTwoName")` in `TpaMatchRecord`.
+- **Verification:** `CodeReviewRegressionTest.tpaTargetArchiveValidation_andSummaryFiveErrorsAndZeroBallRacks`.
+
+---
+
+### BUG-048 — Analytics matches `"The Ghost"` and breaks dual-match tie-breaking; History exports ignore filters and omit spinner refresh & progression
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`PracticeAnalyticsService` matched `playerQuery` against `"The Ghost"` in `PLAY_THE_GHOST` matches and broke dual-match ties in favor of P1 instead of exact match or `primaryUser`; `MatchHistoryDialog` and `TpaHistoryDialog` exported unfiltered lists, filter spinners required manual Refresh clicks, Match History `Avg Innings` was diluted by Ghost matches (`0` innings) and omitted Win %, and TPA History omitted chronological TPA progression (`REQ-2.1.7`, `REQ-2.4.2`, `REQ-2.4.3`).
+
+**Root Cause & Resolution**
+- **Root cause:** Unfiltered Ghost P2 matching, naive dual-match tie-breaking, hardcoded `null` filter on history exports, missing spinner listeners, and incomplete summary banners.
+- **Fix:** Excluded `playerTwo` on `PLAY_THE_GHOST` in `PracticeAnalyticsService`, added `EqualizerMetricsHelper.resolveQueriedSide` tie-breaking (exact case-insensitive match -> `primaryUser` -> P1), added `DateFilterBar.bindSpinnerRefresh` across Match History / TPA History / Analytics filter spinners, exported filtered rows in Match & TPA History, excluded Ghost from Match History `Avg Innings` while adding P1 Win %, and added a chronological TPA progression line to `TpaHistoryDialog`.
+- **Verification:** `CodeReviewRegressionTest.analyticsIgnoresGhostName_andTieBreaksDualMatchQueries` + full `./ci.sh`.
+
+---
+
+### BUG-049 — Summary and export gaps: missing 5-error totals, `8OB`/`9OS`, 0-ball final TPA racks, partial 9-Ball CSV racks, and dual kick-in notation
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`MatchSummaryFormatter` omitted 5-error totals (`M/B/K/S/P`), `8OB`/`9OS`, TPA race target/status, and 0-ball final TPA racks; `StatsExporter.exportMatchesCsv` omitted deciding/active partial 9-Ball racks; and `TpaInningEntry.formatNotation()` dropped mid-run `KI` whenever `kickInFirstBall` was also set (`REQ-2.1.4`, `REQ-2.1.7`, `REQ-2.4.1`, `REQ-2.6.2`).
+
+**Root Cause & Resolution**
+- **Root cause:** Omitted summary fields, zero-ball heuristic in rack column builder, rack-history-only CSV formatting, and mutually exclusive `if / else if` for kick-in markers.
+- **Fix:** Updated `MatchSummaryFormatter` with `[M: B: K: S: P:]`, `8OB`/`9OS`, TPA status & race target, and entry-based final TPA rack detection; extracted `CsvSummaryColumnFormatter` to include deciding/partial 9-Ball racks in `StatsExporter.exportMatchesCsv`; changed `kickInMidRun` to an independent `if` in `TpaInningEntry.formatNotation()`.
+- **Verification:** `CodeReviewRegressionTest.tpaTargetArchiveValidation_andSummaryFiveErrorsAndZeroBallRacks` + `CodeReviewRegressionTest.tpaEngineNonBreakScratchAndScopedModifiers_computeAccurateErrorsAndDualKickIn`.
+
+---
+
+### BUG-050 — `BackupRestoreService` orphans `profileId`s, drops settings on fresh merge, crashes on duplicate IDs, and can wipe or mutate built-in drills
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Settings / Backup
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+Backup deduplication orphaned `profileId` references across histories and active sessions; fresh-install `MERGE_BY_ID` dropped incoming `AppSettings`; duplicate profile IDs in `applyReplace` crashed `PlayerProfileService.nameMap()`; and restoring empty or modified drills wiped or mutated the 6 immutable built-in drills (`REQ-2.3.1`, `REQ-2.6.1`, `REQ-2.6.3`, `DESIGN.md §2.4 & §3`).
+
+**Root Cause & Resolution**
+- **Root cause:** Missing ID-remap pass during player normalization, `now`-stamped default settings in `applyMerge`, missing per-ID deduplication in `applyReplace` / `nameMap()`, and missing built-in drill protection on restore.
+- **Fix:** Added `LocalRepository.loadSavedSettingsOrNull()` so fresh-install `MERGE_BY_ID` adopts incoming `AppSettings`; extracted `BackupRestoreHelper` to deduplicate by `id`, normalize players with transitive `idRemap`, remap `profileId`s across `matchHistory`, `tpaHistory`, `breakLogs`, and preserved active sessions (+ undo stacks), and protect all 6 canonical `SeedData.builtInDrills(...)` from deletion or mutation; added a `(a, b) -> b` merge function in `PlayerProfileService.nameMap()`.
+- **Verification:** `StorageClockDrillsRegressionTest.backupRestore_remapsProfilesPreservesFreshSettingsAndProtectsBuiltIns`.
+
+---
+
+### BUG-051 — `JsonStore` and `BackupRestoreService` skip `schemaVersion` minimum checks and deserialize before rejecting future schemas
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`JsonStore` and `BackupRestoreService` deserialized entire payloads before checking `schemaVersion` and accepted `<= 0` or missing `schemaVersion`, skipping `.bak` recovery on `{}`/`schemaVersion: 0` and masking `SchemaVersionException` on future schemas with incompatible fields (`REQ-2.6.3`, `REQ-3.1`, `DESIGN.md §3`).
+
+**Root Cause & Resolution**
+- **Root cause:** Missing pre-deserialization `JsonParser` `schemaVersion` inspection and missing `schemaVersion >= 1` guard in `JsonStore`, `SchemaEnvelope`, and `BackupRestoreService`.
+- **Fix:** Added `JsonStore.parseAndValidateSchemaHeader(String, int)` using `JsonParser` before `gson.fromJson()`, requiring an exact integer `schemaVersion >= 1`, throwing `SchemaVersionException` immediately for future schemas without `.bak` fallback, and triggering `.bak` recovery on corrupt/missing/`<= 0` versions; applied the same pre-check in `BackupRestoreService` and `SchemaEnvelope`.
+- **Verification:** `StorageClockDrillsRegressionTest.schemaVersionValidation_recoversZeroFromBakAndRejectsFutureBeforeDeserialization`.
+
+---
+
+### BUG-052 — `MainActivity` SAF export omits truncate mode, leaks payload on cancel, and risks `TransactionTooLargeException`
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+SAF exports opened files in default `"w"` mode (leaving trailing bytes when overwriting larger files), retained staged payloads when canceled (`uri == null`), and placed raw export strings in `onSaveInstanceState` risking `TransactionTooLargeException` (`REQ-2.1.7`, `REQ-2.6.3`, `REQ-3.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** Default `openOutputStream(uri)` mode, missing clear on cancel, and staging raw strings in `Bundle` instead of a temp cache file.
+- **Fix:** Extracted `MainActivitySafHelper` to open output streams with `"wt"` (with `"w"` fallback), clear staged payloads and cache files on cancel/completion, and stage pending export payloads in `context.getCacheDir()/pending-export.tmp` with only the cache filename saved in `Bundle`.
+- **Verification:** Verified via `:android-app:testDebugUnitTest` (`MainActivityTest`, `CodeReviewUiRegressionTest`) and full `./ci.sh` static analysis + lint.
+
+---
+
+### BUG-053 — `SettingsDialog` remains open after "Clear All Local Data", allowing stale settings to overwrite reset defaults
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Settings / Backup
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+Confirming **Clear All Local Data** in `SettingsDialog.confirmClearAll` left the parent `SettingsDialog` open holding stale pre-clear widgets and settings, letting a subsequent **Save Settings** tap overwrite the freshly reset defaults (`REQ-2.6.3`).
+
+**Root Cause & Resolution**
+- **Root cause:** `confirmClearAll` did not dismiss `dialogRef[0]` upon successful `app.clearAllData()`.
+- **Fix:** Passed `dismissParent` into `SettingsDialog.confirmClearAll` and dismissed `dialogRef[0]` immediately after `app.clearAllData()` succeeds.
+- **Verification:** `CodeReviewUiRegressionTest.settingsClearAllDismissesDialog_andShotClockExpiredSetsHighContrastLabels`.
+
+---
+
+### BUG-054 — `DiagnosticLogManager.readAll()` ignores rotated log files and lacks size cap
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Help / About
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`DiagnosticLogManager.readAll()` only read the active `billiardtoolbox.log` file, ignoring rotated `.2` and `.1` archives and imposing no size cap for dialog/share intent safety (`REQ-2.6.3`, `DESIGN.md §3`).
+
+**Root Cause & Resolution**
+- **Root cause:** `readAll()` read only `logFile` without combining `.2` -> `.1` -> active chronologically or capping returned tail chars.
+- **Fix:** Updated `DiagnosticLogManager.readAll()` to read `.2`, `.1`, and active `logFile` in chronological order with a `128 KB` tail cap and truncation marker.
+- **Verification:** `CodeReviewUiRegressionTest.diagnosticLogReadsRotatedFiles_andTimerReloadResetsCleanly`.
+
+---
+
+### BUG-055 — `TimerController` and `ShotClockStateMachine`: stale reload, clobbered paused shots, duplicate turn cues, and unreleased `ToneGenerator`
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Shot Clock
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`TimerController.reloadFromStorage()` left stale `shotDurationSeconds`, `lastCueLevel`, and active ticker callbacks after Replace restore or Clear All; `ShotClockStateMachine.updateConfig()` clobbered paused mid-shot timers and presets on unrelated Settings saves; `TimerController.onTurnAdvanced()` re-fired duplicate alert cues when `autoResetOnTurnChange` was off; and `ToneGenerator` was never released (`REQ-2.2.1`, `REQ-2.2.2`, `REQ-2.6.3`, `REQ-3.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** Incorrect call ordering in `reloadFromStorage()`, unconditional duration overwrite in `updateConfig()`, hardcoded `NORMAL` cue reset in `onTurnAdvanced()`, and missing `ToneGenerator` cleanup.
+- **Fix:** Guarded `ShotClockStateMachine.updateConfig()` to update duration only when `defaultShotSeconds` changed and the clock is idle at the full previous default, and added `resetToConfig(ShotClockConfig)`; updated `TimerController.reloadFromStorage()` to call `resetToConfig` -> reset `lastCueLevel` -> restore persisted state if non-null -> `syncTickerAndNotify()`; synced `lastCueLevel` from `snapshot().alertLevel()` in `onTurnAdvanced`/`updateConfig`; added `release()` and cleared broken `ToneGenerator` instances on `RuntimeException`.
+- **Verification:** `StorageClockDrillsRegressionTest.clockConfigAndMirrorGeometry_preservePausedPresetAndGuardInvalidSpans` + `CodeReviewUiRegressionTest.diagnosticLogReadsRotatedFiles_andTimerReloadResetsCleanly`.
+
+---
+
+### BUG-056 — Geometry Lab: wrong natural-roll angle, unreadable Light stun line, unlabeled/desynced diamond diagram, and unguarded Mirror math
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Drills & Lab
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`CutAngleGuideView` plotted the `30°` natural-roll deflection at `90° - min(θ, 30°)` (bending backwards on steep cuts) and drew its Light Mode stun line at `1.23:1` contrast; `DiamondRailGuideView` omitted `0..8` & `Cue`/`Aim` labels and desynced manual Compute / top-rail taps from sliders; and `GeometryCalculatorService.calculateMirrorAimOffset` lacked `Double.isFinite` and negative-`spanDiamonds` guards (`REQ-2.3.3`).
+
+**Root Cause & Resolution**
+- **Root cause:** Inverted roll angle formula, low-contrast stun paint color, missing canvas labels and slider/diagram resync, and missing input clamping in `calculateMirrorAimOffset`.
+- **Fix:** Fixed `CutAngleGuideView` natural-roll angle to `min(90°, cutDegrees + min(cutDegrees, 30°))` and switched `tangentPaint` to high-contrast `@color/ball_1`; drew the rail border plus `0..8` & `Cue`/`Aim` labels on `DiamondRailGuideView`; synchronized `SeekBar`s on manual Compute and resynced the diagram on top-rail tap in `GeometryLabDialog`; guarded `calculateMirrorAimOffset` against non-finite values and negative spans.
+- **Verification:** `StorageClockDrillsRegressionTest.clockConfigAndMirrorGeometry_preservePausedPresetAndGuardInvalidSpans` + `MainActivityDialogsTest.geometryLabAndSettings_showCorrectedHitFractionExtensionAndRestoreDismiss`.
+
+---
+
+### BUG-057 — Break Log invariant and standalone profile-link gaps, plus unsorted `DrillStatsService.summarize()` trend
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Drills & Lab
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`BreakLogEntry` did not enforce `wetBreak == (ballsMade > 0 && cueBallControl != SCRATCH)` or reject `instantMoneyBallWin` when `ballsMade == 0 || SCRATCH`; standalone `BreakLogFormDialog` left `playerProfileId` null while pre-filling `profiles.get(0).name()`; and `DrillStatsService.summarize()` assumed callers pre-sorted sessions newest-first (`REQ-2.3.1`, `REQ-2.3.2`, `REQ-2.6.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** Missing record validation in `BreakLogEntry`, `resolveBreakerProfileId(null)` ignoring `profiles`, and missing internal descending sort in `DrillStatsService.summarize()`.
+- **Fix:** Enforced both `wetBreak` and `instantMoneyBallWin` invariants in `BreakLogEntry`; updated `BreakLogFormDialog.resolveBreakerProfileId` to pre-link `profiles.get(0).id()` and sync the profile spinner when standalone; sorted sessions newest-first (`sessionDate` desc, `updatedAt` desc) inside `DrillStatsService.summarize()`.
+- **Verification:** `StorageClockDrillsRegressionTest.breakInvariants_rejectImpossibleWetAndSnapCombinations` + `StorageClockDrillsRegressionTest.drillTrendSortingAndRulesAccentSearch_matchSpecification` + `CodeReviewUiRegressionTest.standaloneBreakFormLinksPrimaryProfile_andMatchSetupSwapPreservesCustomName`.
+
+---
+
+### BUG-058 — `MatchSetupProfileSync.swap()` race condition and manual-edit spinner desync overwrite custom names and re-link profiles
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Scorekeeper (8-Ball)
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+Manually editing a player name in `MatchSetupDialog`, `TpaSetupAndSaveDialogs`, or `BreakLogFormDialog` cleared `profileId` without resetting the profile `Spinner` to `(Custom Player)`, and `MatchSetupProfileSync.swap()` cleared `suppress[0]` via `View.post(...)` before Android's deferred `AdapterView` callback fired `onItemSelected`, overwriting custom names/SLs (`REQ-2.1.1`, `REQ-2.6.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** Unsynchronized spinner selection on manual edit and `View.post` race against `AdapterView` deferred selection callbacks.
+- **Fix:** Replaced `View.post` suppression with per-spinner expected-position consumption (`ignoreNextPos`) in `MatchSetupProfileSync`, `TpaSetupAndSaveDialogs`, and `BreakLogFormDialog`, and reset the profile `Spinner` to index `0` (`(Custom Player)`) cleanly on manual name edits.
+- **Verification:** `CodeReviewUiRegressionTest.standaloneBreakFormLinksPrimaryProfile_andMatchSetupSwapPreservesCustomName`.
+
+---
+
+### BUG-059 — WCAG AA contrast and Light Mode status-bar visibility failures in Shot Clock and active cards
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Shot Clock
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`ShotClockTabView` alert states rendered secondary labels at `1.71:1` Light / `2.68:1` Dark contrast; Light Mode `statusBarColor` (`#FFFFFF`) lacked `windowLightStatusBar=true` (invisible white icons); and Light Mode `@color/text_muted` (`#64748B`) over `@color/accent_pill_bg` (`#E0ECF7`) fell below WCAG AA (`3.97:1`) (`REQ-3.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** Missing secondary label color updates in `applyAlertColors`, missing `windowLightStatusBar` in Light/Night themes, and slightly too light `text_muted` in Light Mode.
+- **Fix:** Updated `ShotClockTabView.applyAlertColors` to tint `statusLine`, `elapsedView`, and `extView` to `fgColor` in all alert states (`> 6:1` contrast); darkened Light Mode `text_muted` to `#475569` (`6.24:1` on active cards); added `android:windowLightStatusBar=true` in `res/values/themes.xml` and `false` in `res/values-night/themes.xml`.
+- **Verification:** `CodeReviewUiRegressionTest.settingsClearAllDismissesDialog_andShotClockExpiredSetsHighContrastLabels`.
+
+---
+
+### BUG-060 — Touch targets below `48dp`, negated dead-ball dimming, flattened nav/monochrome icons, and unwrapped Landscape dialogs
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`UiSupport.makeSmallButton` used `40dp` (`< 48dp`), `BilliardBallDrawable.draw` called `setAlpha()` before `setColor()` (negating dead-ball dimming), multi-path `ic_ball_8` and `ic_launcher_foreground` flattened under tint/monochrome masks, and `showShareSummaryDialog`, `DrillDialogs`, and `PlayerProfilesDialog` lacked `ScrollView` wrappers (`REQ-2.1.7`, `REQ-2.6.2`, `REQ-3.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** `40dp` compact button height, `Paint.setColor` overwriting alpha, non-cutout multi-path drawables under tint/monochrome masks, and missing `ScrollView` wrappers.
+- **Fix:** Raised `UiSupport.COMPACT_BUTTON_DP` to `48`; applied `alpha` after every `setColor()` call in `BilliardBallDrawable`; added `evenOdd` cutout `ic_tab_score.xml` (wired into `bottom_nav_menu.xml`) and `ic_launcher_monochrome.xml` (wired into `mipmap-anydpi/ic_launcher*.xml`); wrapped `showShareSummaryDialog`, `DrillDialogs.showDrillTemplateDialog`, and `PlayerProfilesDialog.showEditDialog` in `ScrollView`.
+- **Verification:** `CodeReviewUiRegressionTest.touchTargetsScrollableShareDeadBallAlphaAndGhostInningsHide` + Android Lint (`0` errors/warnings).
+
+---
+
+### BUG-061 — `RulesCatalog` search is accent-sensitive
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Rules & Charts
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`RulesCatalog.search()` performed raw lowercase matching without stripping diacritics, so searching `"masse"` missed `rule:tpa-notation` (`REQ-2.5.1`).
+
+**Root Cause & Resolution**
+- **Root cause:** Missing Unicode NFD accent folding in `RulesCatalog` and missing ASCII `"masse"` keyword in `SeedData`.
+- **Fix:** Added Unicode `Normalizer.Form.NFD` diacritic stripping in `RulesCatalog.search()` and added `"masse"` to `rule:tpa-notation` keywords in `SeedData`.
+- **Verification:** `StorageClockDrillsRegressionTest.drillTrendSortingAndRulesAccentSearch_matchSpecification`.
+
+---
+
+### BUG-062 — Release signing ignores `ANDROID_KEY_PASSWORD`, release CI omits header check and allows debug fallback, and `-Werror` not enabled
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Build / CI
+- **Found In:** `v0.1.5+` (`43aec6f`)
+- **Device / OS:** Comprehensive Code Review
+- **Reported:** 2026-12-25
+- **Fixed In:** `v0.1.5+` (2026-12-25)
+
+**Summary**
+`android-app/build.gradle` ignored `ANDROID_KEY_PASSWORD`, `.github/workflows/release.yml` omitted the MIT copyright header check and allowed `packageApk` to fall back to `assembleDebug` if signing env vars were missing, and root `build.gradle` lacked `-Werror` (`REQ-3.2`, `DESIGN.md §5`).
+
+**Root Cause & Resolution**
+- **Root cause:** Wrong env var on `keyPassword`, omitted header/signing guard in `release.yml`, and omitted `-Werror` flag in `build.gradle`.
+- **Fix:** Updated `android-app/build.gradle` to read `ANDROID_KEY_PASSWORD` (falling back to `ANDROID_KEYSTORE_PASSWORD` only when unset) and fail fast when `-PrequireReleaseSigning=true` is passed without signing credentials; added the MIT non-Java header check and `-PrequireReleaseSigning=true` to `.github/workflows/release.yml`; added `-Werror` to root `build.gradle`.
+- **Verification:** Full `./ci.sh` compilation under `-Werror` across `:toolbox-core` and `:android-app` (`debug`, `release`, `test`) and signed `dist/billiardtoolbox-android.apk` packaging.
 
 ---
 

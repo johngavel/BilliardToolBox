@@ -73,13 +73,19 @@ public final class GeometryCalculatorService {
    */
   public static double calculateMirrorAimOffset(
       double cueToRailDiamonds, double objectToRailDiamonds, double spanDiamonds) {
+    if (!Double.isFinite(cueToRailDiamonds)
+        || !Double.isFinite(objectToRailDiamonds)
+        || !Double.isFinite(spanDiamonds)) {
+      return 0.0;
+    }
     double cueDist = Math.max(0.0, cueToRailDiamonds);
     double objDist = Math.max(0.0, objectToRailDiamonds);
+    double span = Math.max(0.0, spanDiamonds);
     double denom = cueDist + objDist;
     if (denom <= 0.0) {
       return 0.0;
     }
-    return spanDiamonds * (cueDist / denom);
+    return span * (cueDist / denom);
   }
 
   /**

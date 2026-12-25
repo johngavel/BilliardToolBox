@@ -12,12 +12,16 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 /** Rotating file logger writing diagnostic messages up to 1 MB x 3 files. */
 public final class DiagnosticLogManager {
 
   private static final long MAX_BYTES = 1024L * 1024L;
+  private static final int MAX_READ_CHARS = 128 * 1024;
+  private static final String TRUNCATED_HEADER = "...(earlier log lines truncated)...\n";
+
   private final Path logFile;
 
   public DiagnosticLogManager(Path logFile) {
@@ -42,14 +46,28 @@ public final class DiagnosticLogManager {
   }
 
   public synchronized String readAll() {
-    if (!Files.exists(logFile)) {
-      return "(No diagnostic log entries recorded yet.)";
-    }
+    List<Path> files =
+        List.of(
+            logFile.resolveSibling(logFile.getFileName() + ".2"),
+            logFile.resolveSibling(logFile.getFileName() + ".1"),
+            logFile);
+    StringBuilder sb = new StringBuilder();
     try {
-      return new String(Files.readAllBytes(logFile), StandardCharsets.UTF_8);
+      for (Path p : files) {
+        if (Files.exists(p)) {
+          sb.append(new String(Files.readAllBytes(p), StandardCharsets.UTF_8));
+        }
+      }
     } catch (IOException ex) {
       return "Unable to read log file: " + ex.getMessage();
     }
+    if (sb.length() == 0) {
+      return "(No diagnostic log entries recorded yet.)";
+    }
+    if (sb.length() > MAX_READ_CHARS) {
+      return TRUNCATED_HEADER + sb.substring(sb.length() - MAX_READ_CHARS);
+    }
+    return sb.toString();
   }
 
   private void rotate() throws IOException {

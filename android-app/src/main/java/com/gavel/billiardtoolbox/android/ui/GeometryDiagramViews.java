@@ -27,20 +27,25 @@ final class GeometryDiagramViews {
     private static final float CORNER_RADIUS = 16f;
     private static final float RAIL_STROKE = 4f;
     private static final float RAY_STROKE = 4f;
-    private static final float DOT_OFFSET = 8f;
+    private static final float DOT_OFFSET = 10f;
     private static final float DOT_RADIUS = 4f;
-    private static final float CUE_OFFSET = 14f;
-    private static final float AIM_OFFSET = 12f;
-    private static final float CUE_RADIUS = 9f;
+    private static final float CUE_OFFSET = 20f;
+    private static final float AIM_OFFSET = 20f;
+    private static final float CUE_RADIUS = 8f;
     private static final float MAX_DIAMONDS = 8f;
     private static final double MAX_DIAMONDS_D = 8.0;
     private static final double TENTH_SCALE = 10.0;
     private static final float HALF = 0.5f;
+    private static final float LABEL_TEXT_PX = 20f;
+    private static final float TOP_LABEL_OFFSET = 26f;
+    private static final float BOT_LABEL_OFFSET = 12f;
+    private static final float MARKER_LABEL_OFFSET = 14f;
 
     private final Paint feltPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint railPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF felt = new RectF();
     private double cueDia = 5.0;
     private double aimDia = 3.0;
@@ -49,11 +54,16 @@ final class GeometryDiagramViews {
     DiamondRailGuideView(Context context) {
       super(context);
       feltPaint.setColor(UiSupport.color(context, R.color.accent_dark));
-      railPaint.setColor(UiSupport.color(context, R.color.text_muted));
+      railPaint.setColor(UiSupport.color(context, R.color.card_border));
+      railPaint.setStyle(Paint.Style.STROKE);
       railPaint.setStrokeWidth(RAIL_STROKE);
       rayPaint.setColor(Color.WHITE);
       rayPaint.setStrokeWidth(RAY_STROKE);
       dotPaint.setColor(UiSupport.color(context, R.color.ball_1));
+      labelPaint.setColor(Color.WHITE);
+      labelPaint.setTextAlign(Paint.Align.CENTER);
+      labelPaint.setTextSize(LABEL_TEXT_PX);
+      labelPaint.setFakeBoldText(true);
     }
 
     void setTapListener(BiConsumer<Boolean, Double> listener) {
@@ -107,12 +117,17 @@ final class GeometryDiagramViews {
       float h = getHeight();
       felt.set(MARGIN, MARGIN, w - MARGIN, h - MARGIN);
       canvas.drawRoundRect(felt, CORNER_RADIUS, CORNER_RADIUS, feltPaint);
+      canvas.drawRoundRect(felt, CORNER_RADIUS, CORNER_RADIUS, railPaint);
 
       int maxIdx = (int) MAX_DIAMONDS;
       for (int i = 0; i <= maxIdx; i++) {
         float x = felt.left + (felt.width() * i / MAX_DIAMONDS);
         canvas.drawCircle(x, felt.top + DOT_OFFSET, DOT_RADIUS, dotPaint);
         canvas.drawCircle(x, felt.bottom - DOT_OFFSET, DOT_RADIUS, dotPaint);
+        if (i > 0 && i < maxIdx) {
+          canvas.drawText(String.valueOf(i), x, felt.top + TOP_LABEL_OFFSET, labelPaint);
+          canvas.drawText(String.valueOf(i), x, felt.bottom - BOT_LABEL_OFFSET, labelPaint);
+        }
       }
 
       float cueX = felt.left + (felt.width() * (float) (cueDia / MAX_DIAMONDS_D));
@@ -121,6 +136,8 @@ final class GeometryDiagramViews {
       canvas.drawLine(cueX, felt.bottom - CUE_OFFSET, aimX, felt.top + AIM_OFFSET, rayPaint);
       canvas.drawLine(aimX, felt.top + AIM_OFFSET, reboundX, felt.bottom - CUE_OFFSET, rayPaint);
       canvas.drawCircle(cueX, felt.bottom - CUE_OFFSET, CUE_RADIUS, rayPaint);
+      canvas.drawText("Aim", aimX, felt.top + AIM_OFFSET + MARKER_LABEL_OFFSET, labelPaint);
+      canvas.drawText("Cue", cueX, felt.bottom - CUE_OFFSET - MARKER_LABEL_OFFSET, labelPaint);
     }
   }
 
@@ -131,9 +148,9 @@ final class GeometryDiagramViews {
     private static final float CORNER_RADIUS = 14f;
     private static final float BALL_RADIUS_RATIO = 0.13f;
     private static final float OB_X_RATIO = 0.62f;
-    private static final float OB_Y_RATIO = 0.48f;
+    private static final float OB_Y_RATIO = 0.56f;
     private static final float LINE_STROKE = 4f;
-    private static final float CUE_RAY_LEN_MULT = 3.2f;
+    private static final float CUE_RAY_LEN_MULT = 3.0f;
     private static final float TANGENT_LEN_MULT = 2.6f;
     private static final float RIGHT_ANGLE_DEG = 90f;
     private static final float NATURAL_ROLL_MAX_DEG = 30f;
@@ -161,7 +178,7 @@ final class GeometryDiagramViews {
       ghostPaint.setStrokeWidth(LINE_STROKE);
       cueLinePaint.setColor(Color.WHITE);
       cueLinePaint.setStrokeWidth(LINE_STROKE);
-      tangentPaint.setColor(UiSupport.color(context, R.color.clock_warn_fg));
+      tangentPaint.setColor(UiSupport.color(context, R.color.ball_1));
       tangentPaint.setStrokeWidth(LINE_STROKE);
       rollPaint.setColor(UiSupport.color(context, R.color.ball_6));
       rollPaint.setStrokeWidth(LINE_STROKE);
@@ -200,8 +217,8 @@ final class GeometryDiagramViews {
       float stunEndY = ghostY - (float) Math.sin(stunRad) * r * TANGENT_LEN_MULT;
       canvas.drawLine(ghostX, ghostY, stunEndX, stunEndY, tangentPaint);
 
-      double rollDeg = Math.min(cutDegrees, NATURAL_ROLL_MAX_DEG);
-      double rollRad = Math.toRadians(RIGHT_ANGLE_DEG - rollDeg);
+      double rollSep = Math.min(cutDegrees, NATURAL_ROLL_MAX_DEG);
+      double rollRad = Math.toRadians(Math.min(RIGHT_ANGLE_DEG, cutDegrees + rollSep));
       float rollEndX = ghostX + (float) Math.cos(rollRad) * r * TANGENT_LEN_MULT;
       float rollEndY = ghostY - (float) Math.sin(rollRad) * r * TANGENT_LEN_MULT;
       canvas.drawLine(ghostX, ghostY, rollEndX, rollEndY, rollPaint);

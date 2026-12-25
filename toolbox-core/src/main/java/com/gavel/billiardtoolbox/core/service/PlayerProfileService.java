@@ -128,7 +128,7 @@ public final class PlayerProfileService {
    */
   public Map<String, String> nameMap() throws IOException {
     return repository.loadPlayers().stream()
-        .collect(Collectors.toMap(PlayerProfile::id, PlayerProfile::name));
+        .collect(Collectors.toMap(PlayerProfile::id, PlayerProfile::name, (a, b) -> b));
   }
 
   /**

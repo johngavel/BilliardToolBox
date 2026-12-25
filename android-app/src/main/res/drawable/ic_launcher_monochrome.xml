@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <!-- Monochrome 8-Ball cutout (left) -->
+  <path
+      android:fillColor="#000000"
+      android:fillType="evenOdd"
+      android:pathData="M38,36 A15,15 0 1,0 38,66 A15,15 0 1,0 38,36 Z M38,43.5 A7.5,7.5 0 1,0 38,58.5 A7.5,7.5 0 1,0 38,43.5 Z M38,45.5 A2.6,2.2 0 1,0 38,49.9 A2.6,2.2 0 1,0 38,45.5 Z M38,46.6 A1.2,1.0 0 1,0 38,48.6 A1.2,1.0 0 1,0 38,46.6 Z M38,50.5 A3.0,2.6 0 1,0 38,55.7 A3.0,2.6 0 1,0 38,50.5 Z M38,51.8 A1.4,1.2 0 1,0 38,54.2 A1.4,1.2 0 1,0 38,51.8 Z"/>
+  <!-- Monochrome 9-Ball cutout (right) -->
+  <path
+      android:fillColor="#000000"
+      android:fillType="evenOdd"
+      android:pathData="M70,42 A15,15 0 1,0 70,72 A15,15 0 1,0 70,42 Z M70,44.4 A12.6,12.6 0 1,0 70,69.6 A12.6,12.6 0 1,0 70,44.4 Z M57.4,52.5 L62.5,52.5 L62.5,61.5 L57.4,61.5 Z M77.5,52.5 L82.6,52.5 L82.6,61.5 L77.5,61.5 Z M70,51.8 A2.8,2.5 0 1,0 70,56.8 A2.8,2.5 0 1,0 70,51.8 Z M70,53.0 A1.3,1.1 0 1,0 70,55.2 A1.3,1.1 0 1,0 70,53.0 Z M72.2,55.8 L67.8,61.2 L69.6,62.3 L73.6,57.2 Z"/>
+</vector>

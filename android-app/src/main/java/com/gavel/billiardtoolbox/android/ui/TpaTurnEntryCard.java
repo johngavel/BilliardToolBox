@@ -128,7 +128,15 @@ final class TpaTurnEntryCard {
         UiSupport.weightedParams(context, 0));
     card.addView(r1);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    addSecondaryActionRow(context, session, card, c, onSubmit);
+  }
 
+  private static void addSecondaryActionRow(
+      Context context,
+      TpaMatchRecord session,
+      LinearLayout card,
+      TurnControls c,
+      Consumer<TpaTurnRequest> onSubmit) {
     LinearLayout r2 = UiSupport.makeRow(context);
     r2.addView(
         UiSupport.makeSecondaryButton(
@@ -138,11 +146,32 @@ final class TpaTurnEntryCard {
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     r2.addView(
         UiSupport.makeSecondaryButton(
+            context, "Dry Break", v -> onSubmit.accept(toDryBreakRequest(session, c))),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    r2.addView(
+        UiSupport.makeSecondaryButton(
             context,
-            "Foul Only (Scratch/Break)",
+            "Foul Only",
             v -> onSubmit.accept(toRequest(session, c, TpaEndCategory.NONE, false))),
         UiSupport.weightedParams(context, 0));
     card.addView(r2);
+  }
+
+  private static TpaTurnRequest toDryBreakRequest(TpaMatchRecord session, TurnControls c) {
+    return new TpaTurnRequest(
+        session.activePlayer(),
+        parseNonNeg(c.breakInput().getText().toString()),
+        parseNonNeg(c.runInput().getText().toString()),
+        false,
+        TpaEndCategory.NONE,
+        TpaFoulCategory.NONE,
+        null,
+        false,
+        false,
+        false,
+        false,
+        c.kickFirst().isChecked(),
+        c.kickMid().isChecked());
   }
 
   private static TpaTurnRequest toRequest(
@@ -158,10 +187,10 @@ final class TpaTurnEntryCard {
         endCat,
         foul,
         soloSuccess,
-        c.easierSpot().isChecked(),
-        c.preSafety().isChecked(),
-        !session.soloMode() && c.pushOut().isChecked(),
-        c.miscue().isChecked(),
+        endCat == TpaEndCategory.MISS && c.easierSpot().isChecked(),
+        endCat == TpaEndCategory.SAFETY && c.preSafety().isChecked(),
+        !session.soloMode() && endCat == TpaEndCategory.SAFETY && c.pushOut().isChecked(),
+        endCat == TpaEndCategory.MISS && c.miscue().isChecked(),
         c.kickFirst().isChecked(),
         c.kickMid().isChecked());
   }

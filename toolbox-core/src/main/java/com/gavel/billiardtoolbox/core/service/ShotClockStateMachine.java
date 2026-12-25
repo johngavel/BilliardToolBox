@@ -64,17 +64,37 @@ public final class ShotClockStateMachine {
   }
 
   /**
-   * Updates timer configuration cleanly without losing active player state.
+   * Updates timer configuration cleanly without losing active player state, paused mid-shot
+   * countdowns, or custom presets.
    *
    * @param updated new configuration
    */
   public void updateConfig(ShotClockConfig updated) {
     syncTimers();
-    this.config = Objects.requireNonNull(updated, "updated");
-    if (!running && !timeoutMode) {
+    Objects.requireNonNull(updated, "updated");
+    int oldDefault = this.config.defaultShotSeconds();
+    this.config = updated;
+    boolean atFullOldDefault =
+        !running
+            && !timeoutMode
+            && shotDurationSeconds == oldDefault
+            && remainingMillis == (long) oldDefault * ToolboxConstants.MILLIS_PER_SECOND;
+    if (updated.defaultShotSeconds() != oldDefault && atFullOldDefault) {
       this.shotDurationSeconds = updated.defaultShotSeconds();
       this.remainingMillis = (long) shotDurationSeconds * ToolboxConstants.MILLIS_PER_SECOND;
     }
+  }
+
+  /**
+   * Resets match timer, per-rack extensions, and active shot duration back to {@code updated}
+   * defaults (used when reloading after backup restore or clearing local data).
+   *
+   * @param updated reloaded configuration
+   */
+  public void resetToConfig(ShotClockConfig updated) {
+    this.config = Objects.requireNonNull(updated, "updated");
+    this.shotDurationSeconds = updated.defaultShotSeconds();
+    resetMatchTimer();
   }
 
   /**

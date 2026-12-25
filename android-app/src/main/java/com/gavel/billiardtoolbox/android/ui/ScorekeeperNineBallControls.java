@@ -180,7 +180,7 @@ final class ScorekeeperNineBallControls {
     cell.setGravity(Gravity.CENTER_HORIZONTAL);
     ImageView icon = new ImageView(context);
     icon.setImageDrawable(new BilliardBallDrawable(context, ballNum, status));
-    icon.setContentDescription("Ball " + ballNum + " " + status.name());
+    icon.setContentDescription("Ball " + ballNum + " " + statusContentLabel(status));
     int sz = UiSupport.dp(context, BALL_ICON_DP);
     cell.addView(icon, new LinearLayout.LayoutParams(sz, sz));
     TextView cap = UiSupport.makeMutedText(context, statusShortLabel(status));
@@ -194,14 +194,26 @@ final class ScorekeeperNineBallControls {
     if (ballNum == ToolboxConstants.NINE_BALL_NUMBER && target == BallStatus.DEAD) {
       UiSupport.showToast(tc.context(), "9-ball spots back on foul (unpocketed)");
     }
-    boolean nineBallWinWithTpa =
-        tc.match().tpaEnabled()
-            && ballNum == ToolboxConstants.NINE_BALL_NUMBER
-            && (target == BallStatus.PLAYER_ONE || target == BallStatus.PLAYER_TWO);
-    if (nineBallWinWithTpa) {
-      promptNineBallTpaRackWin(tc, target);
+    if (shouldPromptTpaWin(tc, ballNum, target)) {
+      promptNineBallTpaWin(tc, ballNum, target);
       return;
     }
+    applyStandardBallTap(tc, ballNum, target);
+  }
+
+  private static boolean shouldPromptTpaWin(TapContext tc, int ballNum, BallStatus target) {
+    if (!tc.match().tpaEnabled()) {
+      return false;
+    }
+    boolean scoringTap = target == BallStatus.PLAYER_ONE || target == BallStatus.PLAYER_TWO;
+    if (!scoringTap) {
+      return false;
+    }
+    return ballNum == ToolboxConstants.NINE_BALL_NUMBER
+        || tc.app().matchService().willCompleteMatchOnNineBallTap(ballNum, target);
+  }
+
+  private static void applyStandardBallTap(TapContext tc, int ballNum, BallStatus target) {
     tc.mutate()
         .run(
             () -> {
@@ -217,62 +229,109 @@ final class ScorekeeperNineBallControls {
             });
   }
 
-  private static void promptNineBallTpaRackWin(TapContext tc, BallStatus nineStatus) {
-    Context context = tc.context();
-    LinearLayout col = UiSupport.makeColumn(context);
-    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
-    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+  private record WinPromptMeta(
+      int autoBalls, boolean breakTurn, boolean isNineBall, String defaultBreak) {}
 
-    int autoBalls = tc.app().matchService().previewCurrentNineBallTurnBalls() + 1;
-    boolean breakTurn = tc.app().matchService().isBreakTurnOfCurrentRack();
-    col.addView(
-        UiSupport.makeBodyText(
-            context,
-            "Auto-detected " + autoBalls + " ball(s) made this winning turn (including 9-ball)."));
-    EditText breakBalls =
-        UiSupport.makeNumberInput(context, "Break balls (0-" + autoBalls + ")", "0");
-    if (breakTurn) {
-      UiSupport.addLabeledField(
-          col, context, "Balls Pocketed on Break (remaining count as Run)", breakBalls);
+  private static void promptNineBallTpaWin(TapContext tc, int ballNum, BallStatus targetStatus) {
+    Context context = tc.context();
+    int winner = targetStatus == BallStatus.PLAYER_ONE ? 1 : 2;
+    if (hasUnloggedActiveShooterBalls(tc, winner)) {
+      UiSupport.showToast(
+          context, "End the active shooter's TPA turn first so their pocketed balls are recorded");
+      return;
     }
-    CheckBox kickFirst = new CheckBox(context);
-    kickFirst.setText(R.string.tpa_kick_first);
-    CheckBox kickMid = new CheckBox(context);
-    kickMid.setText(R.string.tpa_kick_mid);
-    col.addView(kickFirst);
-    col.addView(kickMid);
+    WinPromptMeta meta = computeWinPromptMeta(tc, ballNum, targetStatus, winner);
+    EditText breakBalls =
+        UiSupport.makeNumberInput(
+            context, "Break balls (0-" + meta.autoBalls() + ")", meta.defaultBreak());
+    CheckBox[] kickChecks = {new CheckBox(context), new CheckBox(context)};
+    LinearLayout col =
+        buildWinPromptView(
+            context,
+            meta.autoBalls(),
+            new boolean[] {meta.breakTurn(), meta.isNineBall()},
+            breakBalls,
+            kickChecks);
+    String title =
+        meta.isNineBall() ? "Complete Rack + Log TPA Win" : "Match Target Reached + Log TPA Turn";
+    String positive = meta.isNineBall() ? "Complete Rack" : "Complete Match";
 
     new MaterialAlertDialogBuilder(context)
-        .setTitle("Complete Rack + Log TPA Win")
+        .setTitle(title)
         .setView(col)
         .setPositiveButton(
-            "Complete Rack",
+            positive,
             (d, w) ->
                 submitNineBallTpaWin(
-                    tc, nineStatus, breakTurn, breakBalls, new CheckBox[] {kickFirst, kickMid}))
+                    tc,
+                    ballNum,
+                    targetStatus,
+                    meta.breakTurn() ? parseNonNeg(breakBalls.getText().toString()) : 0,
+                    kickChecks))
         .setNegativeButton("Cancel", null)
         .show();
   }
 
+  private static boolean hasUnloggedActiveShooterBalls(TapContext tc, int winner) {
+    int active = tc.match().activePlayer();
+    return winner != active && tc.app().matchService().previewCurrentNineBallTurnBalls(active) > 0;
+  }
+
+  private static WinPromptMeta computeWinPromptMeta(
+      TapContext tc, int ballNum, BallStatus targetStatus, int winner) {
+    boolean alreadyCredited = tc.match().nineBallRackState().statusOf(ballNum) == targetStatus;
+    int autoBalls =
+        tc.app().matchService().previewCurrentNineBallTurnBalls(winner) + (alreadyCredited ? 0 : 1);
+    boolean breakTurn =
+        tc.app().matchService().isBreakTurnOfCurrentRack()
+            && winner == tc.match().breakerPlayer()
+            && winner == tc.match().activePlayer();
+    boolean isNineBall = ballNum == ToolboxConstants.NINE_BALL_NUMBER;
+    boolean snapBreak = breakTurn && isNineBall && tc.uiState().rackTag == RackTag.NINE_ON_SNAP;
+    return new WinPromptMeta(
+        autoBalls, breakTurn, isNineBall, snapBreak ? String.valueOf(autoBalls) : "0");
+  }
+
+  private static LinearLayout buildWinPromptView(
+      Context context, int autoBalls, boolean[] flags, EditText breakBalls, CheckBox[] kickChecks) {
+    LinearLayout col = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
+    col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    col.addView(
+        UiSupport.makeBodyText(
+            context,
+            "Auto-detected "
+                + autoBalls
+                + " ball(s) made this winning turn"
+                + (flags[1] ? " (including 9-ball)." : " (match target reached mid-rack).")));
+    if (flags[0]) {
+      UiSupport.addLabeledField(
+          col, context, "Balls Pocketed on Break (remaining count as Run)", breakBalls);
+    }
+    kickChecks[0].setText(R.string.tpa_kick_first);
+    kickChecks[1].setText(R.string.tpa_kick_mid);
+    col.addView(kickChecks[0]);
+    col.addView(kickChecks[1]);
+    return col;
+  }
+
   private static void submitNineBallTpaWin(
-      TapContext tc,
-      BallStatus nineStatus,
-      boolean breakTurn,
-      EditText breakBalls,
-      CheckBox[] kickChecks) {
+      TapContext tc, int ballNum, BallStatus targetStatus, int breakBalls, CheckBox[] kickChecks) {
     tc.mutate()
         .run(
             () -> {
-              int brk = breakTurn ? parseNonNeg(breakBalls.getText().toString()) : 0;
-              tc.app()
-                  .matchService()
-                  .completeNineBallRackWithTpa(
-                      new MatchScoringService.NineBallRackWinTpa(
-                          nineStatus,
-                          tc.uiState().rackTag.tag,
-                          brk,
-                          kickChecks[0].isChecked(),
-                          kickChecks[1].isChecked()));
+              MatchScoringService.NineBallRackWinTpa payload =
+                  new MatchScoringService.NineBallRackWinTpa(
+                      targetStatus,
+                      tc.uiState().rackTag.tag,
+                      breakBalls,
+                      kickChecks[0].isChecked(),
+                      kickChecks[1].isChecked());
+              if (ballNum == ToolboxConstants.NINE_BALL_NUMBER) {
+                tc.app().matchService().completeNineBallRackWithTpa(payload);
+              } else {
+                tc.app().matchService().completeNineBallMidRackWithTpa(ballNum, payload);
+              }
               tc.uiState().rackTag = RackTag.NONE;
               tc.app().timerController().onNewRack();
             });
@@ -292,6 +351,15 @@ final class ScorekeeperNineBallControls {
       case UNPOCKETED -> "Open";
       case PLAYER_ONE -> "P1";
       case PLAYER_TWO -> "P2";
+      case DEAD -> "Dead";
+    };
+  }
+
+  private static String statusContentLabel(BallStatus status) {
+    return switch (status) {
+      case UNPOCKETED -> "Open";
+      case PLAYER_ONE -> "Made by Player 1";
+      case PLAYER_TWO -> "Made by Player 2";
       case DEAD -> "Dead";
     };
   }

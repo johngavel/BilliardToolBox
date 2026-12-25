@@ -37,6 +37,9 @@ public final class ApaNineBallEngine {
    * @return active initial {@link MatchRecord}
    */
   public static MatchRecord createMatch(MatchSetupRequest request, Instant now) {
+    if (request.discipline() != Discipline.APA_NINE_BALL) {
+      throw new IllegalArgumentException("Expected APA_NINE_BALL setup request");
+    }
     int sl1 = validateSl(request.playerOneSkillLevel(), "playerOneSkillLevel");
     int sl2 = validateSl(request.playerTwoSkillLevel(), "playerTwoSkillLevel");
     int target1 = pickTarget(request.customTargetOne(), sl1, "customTargetOne");
@@ -134,25 +137,34 @@ public final class ApaNineBallEngine {
     ensureNineBall(match);
     int winner = ValidationUtils.requirePlayerNumber(winnerPlayer, "winnerPlayer");
     int currentSl = winner == 1 ? match.playerOneSkillLevel() : match.playerTwoSkillLevel();
-    if (currentSl >= ToolboxConstants.NINE_BALL_MAX_SL) {
-      throw new IllegalStateException("Player is already at maximum APA 9-Ball Skill Level (SL 9)");
-    }
+    validateStepUpEligibility(match, winner, currentSl);
     int nextSl = currentSl + 1;
     int nextTarget = ApaRaceCharts.nineBallTargetPoints(nextSl);
     List<StepUpMilestone> milestones = appendMilestone(match, winner, currentSl, now);
-    PlayerSlot nextP1 =
-        winner == 1
-            ? match.playerOne().withSkillAndTarget(nextSl, nextTarget)
-            : match.playerOne().withScoreAndMatchPoints(match.playerOneScore(), 0);
-    PlayerSlot nextP2 =
-        winner == 2
-            ? match.playerTwo().withSkillAndTarget(nextSl, nextTarget)
-            : match.playerTwo().withScoreAndMatchPoints(match.playerTwoScore(), 0);
+    PlayerSlot nextP1 = updatedSlotForStepUp(match.playerOne(), winner == 1, nextSl, nextTarget);
+    PlayerSlot nextP2 = updatedSlotForStepUp(match.playerTwo(), winner == 2, nextSl, nextTarget);
     int nextRack =
         isCurrentRackAlreadyArchived(match)
             ? match.currentRackNumber() + 1
             : match.currentRackNumber();
     return match.withStepUp(nextP1, nextP2, nextRack, milestones, now);
+  }
+
+  private static void validateStepUpEligibility(MatchRecord match, int winner, int currentSl) {
+    if (currentSl >= ToolboxConstants.NINE_BALL_MAX_SL) {
+      throw new IllegalStateException("Player is already at maximum APA 9-Ball Skill Level (SL 9)");
+    }
+    if (match.lagPending() || !match.completed() || match.winnerPlayer() != winner) {
+      throw new IllegalStateException(
+          "Only the winning player of a completed 9-Ball match can step up Skill Level");
+    }
+  }
+
+  private static PlayerSlot updatedSlotForStepUp(
+      PlayerSlot slot, boolean promoted, int nextSl, int nextTarget) {
+    return promoted
+        ? slot.withSkillAndTarget(nextSl, nextTarget)
+        : slot.withScoreAndMatchPoints(slot.score(), 0);
   }
 
   private static boolean isCurrentRackAlreadyArchived(MatchRecord match) {
