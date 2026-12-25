@@ -28,3 +28,7 @@ build-number.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Local third-party reference PDFs
+Rules-Booklet-English.pdf
+Team-Manual-English.pdf

@@ -120,3 +120,62 @@ tasks.named('dependencyUpdates').configure {
     return v.contains('alpha') || v.contains('beta') || v.contains('-rc') || v.contains('-m')
   }
 }
+
+tasks.register('generateCoverageBadge') {
+  dependsOn ':toolbox-core:jacocoTestReport', ':android-app:jacocoTestReport'
+  def coreXml = project(':toolbox-core').layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml')
+  def appXml = project(':android-app').layout.buildDirectory.file('reports/jacoco/jacocoTestReport/jacocoTestReport.xml')
+  def badgeOut = layout.buildDirectory.file('reports/coverage-badge.json')
+  inputs.files(coreXml, appXml)
+  outputs.file(badgeOut)
+  doLast {
+    def readLineCounts = { File xmlFile ->
+      if (!xmlFile.exists()) {
+        throw new GradleException("Missing JaCoCo XML report: ${xmlFile}")
+      }
+      def docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+      docBuilder.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+      def doc = docBuilder.newDocumentBuilder().parse(xmlFile)
+      def root = doc.documentElement
+      long covered = 0L
+      long missed = 0L
+      def children = root.childNodes
+      for (int i = 0; i < children.length; i++) {
+        def node = children.item(i)
+        if (node.nodeName == 'counter' && node.attributes.getNamedItem('type')?.nodeValue == 'LINE') {
+          covered = node.attributes.getNamedItem('covered').nodeValue as long
+          missed = node.attributes.getNamedItem('missed').nodeValue as long
+        }
+      }
+      return [covered: covered, missed: missed]
+    }
+    def core = readLineCounts(coreXml.get().asFile)
+    def app = readLineCounts(appXml.get().asFile)
+    def pctOf = { Map m ->
+      long tot = m.covered + m.missed
+      return tot == 0L ? 0.0d : (m.covered * 100.0d) / tot
+    }
+    def total = [covered: core.covered + app.covered, missed: core.missed + app.missed]
+    double corePct = pctOf(core)
+    double appPct = pctOf(app)
+    double totalPct = pctOf(total)
+    String color =
+        totalPct >= 80.0d ? 'brightgreen' :
+        totalPct >= 70.0d ? 'green' :
+        totalPct >= 60.0d ? 'yellowgreen' :
+        totalPct >= 50.0d ? 'yellow' : 'orange'
+    String msg = String.format(java.util.Locale.US, '%.1f%%', totalPct)
+    File outFile = badgeOut.get().asFile
+    outFile.parentFile.mkdirs()
+    outFile.text = """{"schemaVersion":1,"label":"coverage","message":"${msg}","color":"${color}"}\n"""
+    logger.lifecycle(
+        String.format(
+            java.util.Locale.US,
+            'JaCoCo Line Coverage -> core: %.1f%% (%d/%d) | android-app: %.1f%% (%d/%d) | total: %.1f%% (%d/%d)',
+            corePct, core.covered, core.covered + core.missed,
+            appPct, app.covered, app.covered + app.missed,
+            totalPct, total.covered, total.covered + total.missed
+        )
+    )
+  }
+}

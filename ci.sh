@@ -47,14 +47,15 @@ codespell
 
 check_headers
 
-echo "==> Running Gradle formatting, static analysis, lint, and tests..."
+echo "==> Running Gradle formatting, static analysis, lint, tests, and coverage..."
 ./gradlew --no-daemon \
   spotlessCheck \
   checkstyleMain checkstyleTest \
   pmdMain pmdTest \
   spotbugsMain spotbugsTest \
   :android-app:lint \
-  check
+  check \
+  generateCoverageBadge
 
 echo "==> Packaging signed Android APK into dist/..."
 ./gradlew --no-daemon :android-app:packageApk

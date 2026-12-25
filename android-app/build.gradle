@@ -5,9 +5,14 @@
 
 plugins {
   id 'com.android.application'
+  id 'jacoco'
   id 'checkstyle'
   id 'pmd'
   id 'com.github.spotbugs'
+}
+
+jacoco {
+  toolVersion = '0.8.14'
 }
 
 def keystorePropsFile = rootProject.file('keystore.properties')
@@ -57,6 +62,9 @@ android {
   }
 
   buildTypes {
+    debug {
+      enableUnitTestCoverage = true
+    }
     release {
       minifyEnabled = false
       if (hasReleaseSigning) {
@@ -68,6 +76,12 @@ android {
   testOptions {
     unitTests {
       includeAndroidResources = true
+      all {
+        jacoco {
+          includeNoLocationClasses = true
+          excludes = ['jdk.internal.*']
+        }
+      }
     }
   }
 
@@ -167,6 +181,26 @@ tasks.register('spotbugsTest', com.github.spotbugs.snom.SpotBugsTask) {
     html.required = true
     xml.required = false
   }
+}
+
+tasks.register('jacocoTestReport', JacocoReport) {
+  dependsOn 'testDebugUnitTest'
+  reports {
+    xml.required = true
+    html.required = true
+  }
+  classDirectories.setFrom(
+      fileTree(layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')) {
+        include 'com/gavel/billiardtoolbox/**'
+        exclude '**/R.class', '**/R$*.class', '**/BuildConfig.class'
+      }
+  )
+  sourceDirectories.setFrom(files('src/main/java'))
+  executionData.setFrom(
+      fileTree(layout.buildDirectory) {
+        include 'outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec', 'jacoco/testDebugUnitTest.exec'
+      }
+  )
 }
 
 tasks.named('check').configure {

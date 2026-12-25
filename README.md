@@ -2,6 +2,22 @@
 
 # BilliardToolBox (`Billiard ToolBox`)
 
+[![CI](https://github.com/johngavel/BilliardToolBox/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/johngavel/BilliardToolBox/actions/workflows/ci.yml)
+[![Release](https://github.com/johngavel/BilliardToolBox/actions/workflows/release.yml/badge.svg)](https://github.com/johngavel/BilliardToolBox/actions/workflows/release.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/johngavel/BilliardToolBox/badges/coverage.json)](https://github.com/johngavel/BilliardToolBox/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/johngavel/BilliardToolBox?include_prereleases&color=4682B4)](https://github.com/johngavel/BilliardToolBox/releases)
+[![Downloads](https://img.shields.io/github/downloads/johngavel/BilliardToolBox/total?color=4682B4)](https://github.com/johngavel/BilliardToolBox/releases)
+[![Last Commit](https://img.shields.io/github/last-commit/johngavel/BilliardToolBox?color=4682B4)](https://github.com/johngavel/BilliardToolBox/commits/main)
+[![Issues](https://img.shields.io/github/issues/johngavel/BilliardToolBox?color=4682B4)](https://github.com/johngavel/BilliardToolBox/issues)
+[![License: MIT](https://img.shields.io/github/license/johngavel/BilliardToolBox?color=4682B4)](LICENSE)
+
+[![Android API 26+](https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white)](android-app/build.gradle)
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](build.gradle)
+[![Gradle 9.6.0](https://img.shields.io/badge/Gradle-9.6.0-02303A?logo=gradle&logoColor=white)](gradle/wrapper/gradle-wrapper.properties)
+[![Code Quality](https://img.shields.io/badge/Quality-Spotless%20%7C%20Checkstyle%20%7C%20PMD%20%7C%20SpotBugs-4682B4)](ci.sh)
+[![Tests](https://img.shields.io/badge/Tests-JUnit%206%20%7C%20Robolectric-4682B4)](docs/TRACEABILITY_MATRIX.md)
+[![100% Offline](https://img.shields.io/badge/Storage-100%25%20Local%20Offline-4682B4)](docs/PRIVACY_POLICY.md)
+
 Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtoolbox`) written in Java 21 with Android Views, **APA-based 8-Ball and 9-Ball** rules/scoring, and 100% local offline storage.
 
 ## Core Features (v1)
@@ -14,7 +30,7 @@ Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtool
 
 ## Download & Install
 
-Pre-built signed test release APKs (`v0.1.0`–`v0.1.5`) are available on [**GitHub Releases**](https://github.com/johngavel/BilliardToolBox/releases) (**`v1.0.0`** follows Phase 4 physical device acceptance testing):
+Pre-built signed test release APKs (`v0.1.0`–`v0.1.6`) are available on [**GitHub Releases**](https://github.com/johngavel/BilliardToolBox/releases) (**`v1.0.0`** follows Phase 4 physical device acceptance testing):
 
 | Platform | Asset | Install / Run |
 | :--- | :--- | :--- |
