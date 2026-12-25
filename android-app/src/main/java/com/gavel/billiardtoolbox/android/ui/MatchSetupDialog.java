@@ -154,7 +154,7 @@ public final class MatchSetupDialog {
     form.addView(
         UiSupport.makeDateButton(context, f.selectedDate()[0], d -> f.selectedDate()[0] = d));
     UiSupport.addLabeledField(form, context, "Session Notes (Optional)", f.notesInput());
-    bindDisciplineToggle(f, profiles, apaOnly, new View[] {ghostBallsField, ghostRaceField});
+    bindDisciplineToggle(f, profiles, apaOnly, new View[] {ghostBallsField, ghostRaceField}, sync);
   }
 
   private static void wireBothProfiles(
@@ -180,7 +180,7 @@ public final class MatchSetupDialog {
             f.p2ProfileId(),
             sync));
     if (!profiles.isEmpty()) {
-      f.p1Spinner().setSelection(1);
+      f.p1Spinner().setSelection(MatchSetupProfileSync.FIRST_SAVED_POSITION);
     }
   }
 
@@ -213,13 +213,21 @@ public final class MatchSetupDialog {
   }
 
   private static void bindDisciplineToggle(
-      SetupFields f, List<PlayerProfile> profiles, View[] apaOnly, View[] ghostOnly) {
+      SetupFields f,
+      List<PlayerProfile> profiles,
+      View[] apaOnly,
+      View[] ghostOnly,
+      MatchSetupProfileSync.SyncState sync) {
     Runnable refresh =
         () -> {
           Discipline d = (Discipline) f.discSpinner().getSelectedItem();
           boolean ghost = d == Discipline.PLAY_THE_GHOST;
           setVisibilityAll(apaOnly, ghost ? View.GONE : View.VISIBLE);
           setVisibilityAll(ghostOnly, ghost ? View.VISIBLE : View.GONE);
+          if (ghost) {
+            MatchSetupProfileSync.clearGenericForSolo(
+                f.p1Spinner(), f.p1Name(), f.p1ProfileId(), sync);
+          }
           MatchSetupProfileSync.syncSkillForProfile(d, profiles, f.p1ProfileId()[0], f.sl1());
           MatchSetupProfileSync.syncSkillForProfile(d, profiles, f.p2ProfileId()[0], f.sl2());
         };
@@ -302,6 +310,7 @@ public final class MatchSetupDialog {
   private static List<String> buildProfileLabels(List<PlayerProfile> profiles) {
     List<String> labels = new ArrayList<>();
     labels.add("(Custom Player)");
+    labels.add("Generic (Untracked Opponent)");
     for (PlayerProfile p : profiles) {
       labels.add(p.name() + " (8B SL" + p.eightBallSl() + " / 9B SL" + p.nineBallSl() + ")");
     }

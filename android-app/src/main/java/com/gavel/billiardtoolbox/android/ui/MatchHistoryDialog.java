@@ -13,6 +13,7 @@ import android.widget.Spinner;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.service.MatchScoringService;
@@ -184,7 +185,7 @@ public final class MatchHistoryDialog {
     for (MatchRecord m : matches) {
       if (m.completed() && !m.endedEarly()) {
         completed++;
-        if (m.winnerPlayer() == 1) {
+        if (isTrackedSideWinner(m)) {
           p1Wins++;
         }
       }
@@ -207,6 +208,15 @@ public final class MatchHistoryDialog {
                 avgInn),
             true));
     listContainer.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+  }
+
+  private static boolean isTrackedSideWinner(MatchRecord m) {
+    int trackedSide =
+        PlayerProfile.isGenericId(m.playerOneProfileId())
+                && !PlayerProfile.isGenericId(m.playerTwoProfileId())
+            ? 2
+            : 1;
+    return m.winnerPlayer() == trackedSide;
   }
 
   private static LinearLayout buildMatchCard(

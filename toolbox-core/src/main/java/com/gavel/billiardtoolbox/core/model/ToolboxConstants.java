@@ -9,6 +9,8 @@ package com.gavel.billiardtoolbox.core.model;
 public final class ToolboxConstants {
 
   public static final int SCHEMA_VERSION = 1;
+  public static final String GENERIC_PLAYER_ID = "generic";
+  public static final String GENERIC_PLAYER_NAME = "Generic";
   public static final int MAX_PLAYER_NAME_LENGTH = 80;
   public static final int MAX_DRILL_NAME_LENGTH = 120;
   public static final int MAX_NOTE_LENGTH = 500;

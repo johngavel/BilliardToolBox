@@ -5,6 +5,7 @@
 
 package com.gavel.billiardtoolbox.core.service;
 
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaAction;
@@ -109,16 +110,13 @@ public final class TpaSessionService {
 
   /** Starts a new standalone 1-Player Solo or 2-Player 1v1 TPA session. */
   public TpaMatchRecord startSession(TpaSetupRequest request) throws IOException {
-    if (!request.soloMode()
-        && request.playerOneProfileId() != null
-        && request.playerOneProfileId().equals(request.playerTwoProfileId())) {
-      throw new IllegalArgumentException(
-          "Player 1 and Player 2 cannot use the same saved player profile");
-    }
+    String[] ids = validateAndNormalizeProfileIds(request);
     Instant now = clock.instant();
     TpaSourceType source =
         request.soloMode() ? TpaSourceType.STANDALONE_SOLO : TpaSourceType.STANDALONE_1V1;
     int starter = request.soloMode() ? 1 : request.startingPlayer();
+    String p1Name = resolveSetupName(ids[0], request.playerOneName());
+    String p2Name = request.soloMode() ? "" : resolveSetupName(ids[1], request.playerTwoName());
     TpaMatchRecord session =
         new TpaMatchRecord(
             UUID.randomUUID().toString(),
@@ -126,10 +124,10 @@ public final class TpaSessionService {
             source,
             request.disciplineLabel(),
             request.tableSize(),
-            request.playerOneProfileId(),
-            request.soloMode() ? null : request.playerTwoProfileId(),
-            request.playerOneName(),
-            request.soloMode() ? "" : request.playerTwoName(),
+            ids[0],
+            ids[1],
+            p1Name,
+            p2Name,
             0,
             0,
             request.raceTarget(),
@@ -147,6 +145,24 @@ public final class TpaSessionService {
             now);
     persist(new TpaAction.ActiveTpaState(session, List.of()));
     return session;
+  }
+
+  private static String[] validateAndNormalizeProfileIds(TpaSetupRequest request) {
+    String p1Id = PlayerProfile.normalizeProfileId(request.playerOneProfileId());
+    String p2Id =
+        request.soloMode() ? null : PlayerProfile.normalizeProfileId(request.playerTwoProfileId());
+    if (request.soloMode() && PlayerProfile.isGenericId(p1Id)) {
+      throw new IllegalArgumentException("Generic player ID is not allowed in Solo TPA mode");
+    }
+    if (!request.soloMode() && p1Id != null && p1Id.equals(p2Id)) {
+      throw new IllegalArgumentException(
+          "Player 1 and Player 2 cannot use the same player profile");
+    }
+    return new String[] {p1Id, p2Id};
+  }
+
+  private static String resolveSetupName(String profileId, String rawName) {
+    return PlayerProfile.isGenericId(profileId) ? ToolboxConstants.GENERIC_PLAYER_NAME : rawName;
   }
 
   /** Logs an inning frame inside the active standalone TPA session and updates undo atomically. */

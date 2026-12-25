@@ -22,6 +22,7 @@ import com.gavel.billiardtoolbox.core.model.BreakLogEntry;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
+import com.gavel.billiardtoolbox.core.model.PlayerSlot;
 import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.gavel.billiardtoolbox.core.service.BreakLogService;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -268,21 +269,37 @@ final class BreakLogFormDialog {
   }
 
   private static String resolveBreakerProfileId(MatchRecord m, List<PlayerProfile> profiles) {
-    if (m == null) {
-      return profiles.isEmpty() ? null : profiles.get(0).id();
+    PlayerSlot slot = resolveNonGenericSlot(m);
+    if (slot != null) {
+      return slot.profileId();
     }
-    return m.breakerPlayer() == 2 && m.discipline() != Discipline.PLAY_THE_GHOST
-        ? m.playerTwoProfileId()
-        : m.playerOneProfileId();
+    return profiles.isEmpty() ? null : profiles.get(0).id();
   }
 
   private static String resolveBreakerName(MatchRecord m, List<PlayerProfile> profiles) {
-    if (m != null) {
-      return m.breakerPlayer() == 2 && m.discipline() != Discipline.PLAY_THE_GHOST
-          ? m.playerTwoName()
-          : m.playerOneName();
+    PlayerSlot slot = resolveNonGenericSlot(m);
+    if (slot != null) {
+      return slot.name();
     }
     return profiles.isEmpty() ? "Player 1" : profiles.get(0).name();
+  }
+
+  private static PlayerSlot resolveNonGenericSlot(MatchRecord m) {
+    if (m == null) {
+      return null;
+    }
+    boolean p2Breaker = m.breakerPlayer() == 2 && m.discipline() != Discipline.PLAY_THE_GHOST;
+    PlayerSlot primary = p2Breaker ? m.playerTwo() : m.playerOne();
+    if (!PlayerProfile.isGenericId(primary.profileId())) {
+      return primary;
+    }
+    if (m.discipline() != Discipline.PLAY_THE_GHOST) {
+      PlayerSlot other = p2Breaker ? m.playerOne() : m.playerTwo();
+      if (!PlayerProfile.isGenericId(other.profileId())) {
+        return other;
+      }
+    }
+    return null;
   }
 
   private static List<PlayerProfile> loadProfilesQuietly(BilliardToolBoxApp app) {

@@ -5,7 +5,9 @@
 
 package com.gavel.billiardtoolbox.core.service;
 
+import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import java.io.IOException;
@@ -66,8 +68,14 @@ final class MatchHistoryHelper {
       return true;
     }
     String q = playerQuery.trim().toLowerCase(Locale.ROOT);
-    return m.playerOneName().toLowerCase(Locale.ROOT).contains(q)
-        || m.playerTwoName().toLowerCase(Locale.ROOT).contains(q);
+    boolean p1 =
+        !PlayerProfile.isGenericId(m.playerOneProfileId())
+            && m.playerOneName().toLowerCase(Locale.ROOT).contains(q);
+    boolean p2 =
+        m.discipline() != Discipline.PLAY_THE_GHOST
+            && !PlayerProfile.isGenericId(m.playerTwoProfileId())
+            && m.playerTwoName().toLowerCase(Locale.ROOT).contains(q);
+    return p1 || p2;
   }
 
   MatchRecord updateSavedMatchMetadata(

@@ -67,8 +67,15 @@ final class BackupRestoreHelper {
   }
 
   static NormalizedPlayers normalizePlayers(List<PlayerProfile> candidates) {
+    List<PlayerProfile> allowed =
+        candidates.stream()
+            .filter(
+                p ->
+                    !PlayerProfile.isGenericId(p.id())
+                        && !PlayerProfile.isReservedGenericName(p.name()))
+            .toList();
     List<PlayerProfile> uniqueById =
-        dedupeById(candidates, PlayerProfile::id, PlayerProfile::updatedAt);
+        dedupeById(allowed, PlayerProfile::id, PlayerProfile::updatedAt);
     Map<String, PlayerProfile> byLowerName = new LinkedHashMap<>();
     Map<String, String> idRemap = new LinkedHashMap<>();
     for (PlayerProfile p : uniqueById) {

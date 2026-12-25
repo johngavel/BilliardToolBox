@@ -9,6 +9,7 @@ import com.gavel.billiardtoolbox.core.model.AnalyticsDisciplineFilter;
 import com.gavel.billiardtoolbox.core.model.BreakLogEntry;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.PlayerSlot;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
@@ -72,6 +73,9 @@ final class EqualizerMetricsHelper {
         continue;
       }
       int side = targetSide(m, names, query, primaryId);
+      if (side == 0) {
+        continue;
+      }
       PlayerSlot slot = side == 1 ? m.playerOne() : m.playerTwo();
       count++;
       if (m.completed() && !m.endedEarly()) {
@@ -104,6 +108,9 @@ final class EqualizerMetricsHelper {
         continue;
       }
       int side = targetSide(m, names, query, primaryId);
+      if (side == 0) {
+        continue;
+      }
       PlayerSlot slot = side == 1 ? m.playerOne() : m.playerTwo();
       count++;
       if (m.completed() && !m.endedEarly()) {
@@ -140,7 +147,10 @@ final class EqualizerMetricsHelper {
   static boolean matchesPlayer(
       Map<String, String> names, String profileId, String fallback, String query) {
     if (query.isEmpty()) {
-      return true;
+      return !PlayerProfile.isGenericId(profileId);
+    }
+    if (PlayerProfile.isGenericId(profileId)) {
+      return false;
     }
     String live = PlayerProfileService.resolveName(names, profileId, fallback);
     return live.toLowerCase(Locale.ROOT).contains(query);
@@ -156,11 +166,30 @@ final class EqualizerMetricsHelper {
     return primaryId != null && primaryId.equals(p2ProfileId) && !primaryId.equals(p1ProfileId);
   }
 
+  static int resolveDefaultSide(
+      String primaryId, String p1ProfileId, String p2ProfileId, boolean soloMode) {
+    boolean p1Gen = PlayerProfile.isGenericId(p1ProfileId);
+    boolean p2Gen = soloMode || PlayerProfile.isGenericId(p2ProfileId);
+    if (p1Gen && p2Gen) {
+      return 0;
+    }
+    if (!p2Gen && isSecondPlayerPrimary(primaryId, p1ProfileId, p2ProfileId)) {
+      return 2;
+    }
+    if (!p1Gen && primaryId != null && primaryId.equals(p1ProfileId)) {
+      return 1;
+    }
+    return p1Gen ? 2 : 1;
+  }
+
   static int resolveQueriedSide(MatchSides sides, String query, String primaryId) {
     String p1Lower = sides.p1Name().toLowerCase(Locale.ROOT);
     String p2Lower = sides.p2Name().toLowerCase(Locale.ROOT);
-    boolean p1Match = p1Lower.contains(query);
-    boolean p2Match = !p2Lower.isEmpty() && p2Lower.contains(query);
+    boolean p1Match = !PlayerProfile.isGenericId(sides.p1ProfileId()) && p1Lower.contains(query);
+    boolean p2Match =
+        !PlayerProfile.isGenericId(sides.p2ProfileId())
+            && !p2Lower.isEmpty()
+            && p2Lower.contains(query);
     if (!p1Match && !p2Match) {
       return 0;
     }
@@ -183,18 +212,16 @@ final class EqualizerMetricsHelper {
   private static int targetSide(
       MatchRecord m, Map<String, String> names, String query, String primaryId) {
     if (query.isEmpty()) {
-      return isSecondPlayerPrimary(primaryId, m.playerOneProfileId(), m.playerTwoProfileId())
-          ? 2
-          : 1;
+      return resolveDefaultSide(
+          primaryId,
+          m.playerOneProfileId(),
+          m.playerTwoProfileId(),
+          m.discipline() == Discipline.PLAY_THE_GHOST);
     }
     String p1 = PlayerProfileService.resolveName(names, m.playerOneProfileId(), m.playerOneName());
     String p2 = PlayerProfileService.resolveName(names, m.playerTwoProfileId(), m.playerTwoName());
-    int side =
-        resolveQueriedSide(
-            new MatchSides(p1, p2, m.playerOneProfileId(), m.playerTwoProfileId()),
-            query,
-            primaryId);
-    return side == 2 ? 2 : 1;
+    return resolveQueriedSide(
+        new MatchSides(p1, p2, m.playerOneProfileId(), m.playerTwoProfileId()), query, primaryId);
   }
 
   private static double pct(int num, int den) {

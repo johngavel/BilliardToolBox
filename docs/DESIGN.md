@@ -171,7 +171,7 @@ stateDiagram-v2
 #### `PlayerSlot` (Embedded Value Record)
 | Field (`PlayerSlot`) | Type | Notes |
 | :--- | :--- | :--- |
-| `profileId` | `String` (nullable UUID) | Links to `players.json`; dynamically resolves renamed profiles; unlinked if edited manually; `p1.profileId != p2.profileId` in 1v1 |
+| `profileId` | `String` (nullable UUID or `"generic"`) | Links to `players.json` (dynamically resolves renamed profiles), or reserved built-in `"generic"` for untracked opponents (`REQ-2.6.1`); unlinked if edited manually; `p1.profileId != p2.profileId` (including `"generic"` vs `"generic"`) in 1v1 |
 | `name` | `String` | Non-blank fallback snapshot, trimmed, single-line, ≤ 80 chars |
 | `skillLevel` | `int` | `2..7` (8-Ball), `1..9` (9-Ball), or `1` (Ghost) |
 | `target` | `int` | Racks to win (8-Ball / Ghost) or ball points target (9-Ball) |
@@ -264,7 +264,7 @@ stateDiagram-v2
   - **Bidirectional Linked APA+TPA Sync:** Editing `sessionDate` or `notes` in either `MatchScoringService` or `TpaSessionService` updates the paired record when `linkedMatchId != null`. Deleting a `MatchRecord` deletes its linked `TpaMatchRecord`; deleting a linked `TpaMatchRecord` clears `tpaEnabled` (or detaches link) on the parent `MatchRecord` so edits never resurrect deleted TPA rows.
 - **Practice Analytics (`PracticeAnalyticsService` — `REQ-2.4.3`):**
   - `computeDashboard(playerQuery, disciplineFilter, tableSize, fromDate, toDate)` supports `AnalyticsDisciplineFilter` (`ALL`, `APA_EIGHT_BALL`, `APA_NINE_BALL`, `PLAY_THE_GHOST`, `STANDALONE_TPA`).
-  - **Default Player Attribution:** When `playerQuery` is blank, resolves the `primaryUser` profile ID from `PlayerProfileService`; if that profile played as Player 2 in a 2-player match/TPA session, attributes metrics to Player 2, otherwise Player 1.
+  - **Default Player Attribution & `generic` Exclusion:** Player queries ignore `"The Ghost"` and any slot with `profileId = "generic"` (`PlayerProfile.isGenericId`). When `playerQuery` is blank, `EqualizerMetricsHelper.resolveDefaultSide` attributes each 2-player match/TPA session to the `primaryUser` profile if present (even as Player 2), otherwise skips a `generic` side (attributing to Player 2 when Player 1 is `generic`), otherwise defaults to Player 1; records where both sides are `generic` return `0` and are excluded from player averages and Career TPA.
   - **Completed-Match Denominators:** `Win %` (8-Ball & 9-Ball) and 9-Ball `Average 20-0 Match Points` divide strictly by **completed** matches (`m.completed() && !m.endedEarly()`), preventing unfinished early-saved sessions from diluting stats. Displays `Break Scratch %` alongside `Wet Break %` and `Center-Park %`.
 - **Geometry Calculator (`GeometryCalculatorService` — `REQ-2.3.3`):**
   - `calculateCornerFive(cue, track)`: $\text{aim} = \text{clamp}(\text{cue} - \text{track},\; 0,\; 80)$.
@@ -276,7 +276,7 @@ stateDiagram-v2
   - `exportTpaCsv`: Includes `RacksSummary` column formatted per rack (`R1(4-2); ...`).
   - `exportJson`: Available across Match History, TPA History, Drill Sessions, and Break Logs.
   - `MatchSummaryFormatter`: Includes **Lag Winner**, 9-Ball `20-0` split & `StepUpMilestone` checkpoints, **Ghost Run-Out % / B&R / Snap / Break Scratches**, TPA & 5-error totals, and rack-by-rack breakdown including active or match-ending partial 9-Ball racks (omitting break-scratch uncredited balls in TPA rack counts).
-- **Player Profiles (`PlayerProfileService` — `REQ-2.6.1`):** Case-insensitive unique names (`1–80` chars single-line), single-`primaryUser` enforcement, dynamic `profileId -> name` resolution across `MatchScoringService`, `TpaSessionService`, `BreakLogService`, and `PracticeAnalyticsService`, and fallback to stored name snapshots if deleted.
+- **Player Profiles & Built-In `generic` Player ID (`PlayerProfile`, `PlayerProfileService` — `REQ-2.6.1`):** Case-insensitive unique names (`1–80` chars single-line), single-`primaryUser` enforcement, reserved built-in sentinel `ToolboxConstants.GENERIC_PLAYER_ID = "generic"` (`"Generic"`) rejected from `players.json` (both ID `"generic"` and name `"Generic"` case-insensitively) and rejected in solo modes (`GhostMatchEngine`, `1P Solo TPA`) and `BreakLogEntry`. `PlayerProfileService.resolveName` returns `"Generic"` for `"generic"` without profile lookup, while dynamically resolving saved `profileId -> name` across `MatchScoringService`, `TpaSessionService`, `BreakLogService`, and `PracticeAnalyticsService` (falling back to stored name snapshots if deleted). `MatchHistoryHelper` and `TpaHistoryHelper` skip `generic` slots during player-name filtering.
 
 ---
 
@@ -302,7 +302,7 @@ Context.getFilesDir()/billiardtoolbox/
   - Export suggests timestamped filename `billiardtoolbox-backup-YYYYMMDD-HHMMSS.json` and excludes active in-progress sessions (`active-match`, `tpa-active`, `timer-state`).
   - **Pre-Mutation Validation:** Parses and validates the entire `BackupBundle` (schema version, non-null settings, valid records) before writing any store so malformed backups leave local data untouched.
   - **Replace All:** Clears `active-match.json`, `tpa-active.json`, and `timer-state.json`, then writes all restored stores cleanly and reloads in-memory services via `BilliardToolBoxApp.reloadAfterRestore()`.
-  - **Merge by ID (`newer updatedAt wins`):** Preserves active in-progress sessions, merges each history/drill/profile store by `id` keeping strictly newer `updatedAt`, deduplicates case-insensitive duplicate `PlayerProfile` names across distinct UUIDs (keeping the newer entry while remapping or preserving snapshots cleanly), and enforces the single-`primaryUser` invariant (keeping the most recently updated primary profile).
+  - **Merge by ID (`newer updatedAt wins`):** Preserves active in-progress sessions, merges each history/drill/profile store by `id` keeping strictly newer `updatedAt`, strips any reserved `"generic"` entry from `players.json` while preserving `profileId = "generic"` references on restored matches/TPA records, deduplicates case-insensitive duplicate `PlayerProfile` names across distinct UUIDs (keeping the newer entry while remapping or preserving snapshots cleanly), and enforces the single-`primaryUser` invariant (keeping the most recently updated primary profile).
 - **Bounds & Full History Retention:** Undo stacks capped at **50 entries**; history stores (`match-history`, `tpa-history`, `break-logs`, `drill-sessions`) retain **unlimited full history**; notes capped at **500 chars**; player/drill names capped at **80 / 120 chars**.
 
 ---

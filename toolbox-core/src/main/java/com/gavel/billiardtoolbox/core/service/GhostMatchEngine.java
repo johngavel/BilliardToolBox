@@ -8,6 +8,7 @@ package com.gavel.billiardtoolbox.core.service;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.GhostMatchState;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.PlayerSlot;
 import com.gavel.billiardtoolbox.core.model.RackRecord;
 import com.gavel.billiardtoolbox.core.model.TableSize;
@@ -42,6 +43,10 @@ public final class GhostMatchEngine {
    * @return initial {@link MatchRecord}
    */
   public static MatchRecord createMatch(GhostSetupRequest request, Instant now) {
+    if (PlayerProfile.isGenericId(request.playerProfileId())) {
+      throw new IllegalArgumentException(
+          "Generic player ID is not allowed in Play-the-Ghost solo mode");
+    }
     int balls = validateGhostBallCount(request.ghostBallCount());
     int target = ValidationUtils.requirePositive(request.raceTarget(), "raceTarget");
     PlayerSlot p1 =

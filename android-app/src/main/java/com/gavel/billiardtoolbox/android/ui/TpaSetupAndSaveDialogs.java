@@ -17,6 +17,7 @@ import android.widget.Spinner;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.TableSize;
+import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.service.TpaSessionService;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -72,17 +73,18 @@ final class TpaSetupAndSaveDialogs {
     EditText discInput = UiSupport.makeInput(context, "Discipline label", "9-Ball Practice");
     Spinner tableSpinner = UiSupport.makeSpinner(context, List.of(TableSize.values()));
     tableSpinner.setSelection(app.settings().defaultTableSize().ordinal());
-    List<String> profNames = buildProfileLabels(profiles);
+    boolean allowGeneric = !soloMode;
+    List<String> profNames = buildProfileLabels(profiles, allowGeneric);
     Spinner p1Spinner = UiSupport.makeSpinner(context, profNames);
     Spinner p2Spinner = UiSupport.makeSpinner(context, profNames);
     EditText p1Name = UiSupport.makeInput(context, "Player 1 Name", "Player 1");
     EditText p2Name = UiSupport.makeInput(context, "Player 2 Name", "Player 2");
     String[] p1Id = {null};
     String[] p2Id = {null};
-    bindProfileSpinner(p1Spinner, p1Name, profiles, p1Id);
-    bindProfileSpinner(p2Spinner, p2Name, profiles, p2Id);
+    bindProfileSpinner(p1Spinner, p1Name, profiles, p1Id, allowGeneric);
+    bindProfileSpinner(p2Spinner, p2Name, profiles, p2Id, allowGeneric);
     if (!profiles.isEmpty()) {
-      p1Spinner.setSelection(1);
+      p1Spinner.setSelection(allowGeneric ? 2 : 1);
     }
     SetupForm fields =
         new SetupForm(
@@ -194,9 +196,13 @@ final class TpaSetupAndSaveDialogs {
     }
   }
 
-  private static List<String> buildProfileLabels(List<PlayerProfile> profiles) {
+  private static List<String> buildProfileLabels(
+      List<PlayerProfile> profiles, boolean includeGeneric) {
     List<String> profNames = new ArrayList<>();
     profNames.add("(Custom Player)");
+    if (includeGeneric) {
+      profNames.add("Generic (Untracked Opponent)");
+    }
     for (PlayerProfile p : profiles) {
       profNames.add(p.name());
     }
@@ -204,8 +210,12 @@ final class TpaSetupAndSaveDialogs {
   }
 
   private static void bindProfileSpinner(
-      Spinner spinner, EditText nameInput, List<PlayerProfile> profiles, String[] idRef) {
-    boolean[] writingText = {false};
+      Spinner spinner,
+      EditText nameInput,
+      List<PlayerProfile> profiles,
+      String[] idRef,
+      boolean includeGeneric) {
+    boolean[] flags = {false, includeGeneric};
     int[] ignoreNextPos = {-1};
     spinner.setOnItemSelectedListener(
         new AdapterView.OnItemSelectedListener() {
@@ -216,30 +226,32 @@ final class TpaSetupAndSaveDialogs {
               return;
             }
             ignoreNextPos[0] = -1;
-            applyProfileSelection(pos, profiles, nameInput, idRef, writingText);
+            applyProfileSelection(pos, profiles, nameInput, idRef, flags);
           }
 
           @Override
           public void onNothingSelected(AdapterView<?> parent) {}
         });
-    attachManualNameReset(spinner, nameInput, idRef, writingText, ignoreNextPos);
+    attachManualNameReset(spinner, nameInput, idRef, flags, ignoreNextPos);
   }
 
   private static void applyProfileSelection(
-      int pos,
-      List<PlayerProfile> profiles,
-      EditText nameInput,
-      String[] idRef,
-      boolean[] writingText) {
+      int pos, List<PlayerProfile> profiles, EditText nameInput, String[] idRef, boolean[] flags) {
+    boolean includeGeneric = flags[1];
     if (pos <= 0) {
       idRef[0] = null;
       return;
     }
-    PlayerProfile p = profiles.get(pos - 1);
-    idRef[0] = p.id();
-    writingText[0] = true;
-    nameInput.setText(p.name());
-    writingText[0] = false;
+    flags[0] = true;
+    if (includeGeneric && pos == 1) {
+      idRef[0] = ToolboxConstants.GENERIC_PLAYER_ID;
+      nameInput.setText(ToolboxConstants.GENERIC_PLAYER_NAME);
+    } else {
+      PlayerProfile p = profiles.get(pos - (includeGeneric ? 2 : 1));
+      idRef[0] = p.id();
+      nameInput.setText(p.name());
+    }
+    flags[0] = false;
   }
 
   private static void attachManualNameReset(

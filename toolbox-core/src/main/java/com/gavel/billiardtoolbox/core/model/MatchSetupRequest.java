@@ -32,18 +32,28 @@ public record MatchSetupRequest(
   /** Validates match setup values cleanly at boundary. */
   public MatchSetupRequest {
     discipline = Objects.requireNonNull(discipline, "discipline");
+    playerOneProfileId = PlayerProfile.normalizeProfileId(playerOneProfileId);
+    playerTwoProfileId = PlayerProfile.normalizeProfileId(playerTwoProfileId);
+    if (discipline == Discipline.PLAY_THE_GHOST && PlayerProfile.isGenericId(playerOneProfileId)) {
+      throw new IllegalArgumentException(
+          "Generic player ID is not allowed in Play-the-Ghost solo mode");
+    }
     if (discipline != Discipline.PLAY_THE_GHOST
         && playerOneProfileId != null
         && playerOneProfileId.equals(playerTwoProfileId)) {
       throw new IllegalArgumentException(
-          "Player 1 and Player 2 cannot use the same saved player profile");
+          "Player 1 and Player 2 cannot use the same player profile");
     }
     playerOneName =
-        ValidationUtils.requireSingleLine(
-            playerOneName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerOneName");
+        PlayerProfile.isGenericId(playerOneProfileId)
+            ? ToolboxConstants.GENERIC_PLAYER_NAME
+            : ValidationUtils.requireSingleLine(
+                playerOneName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerOneName");
     playerTwoName =
-        ValidationUtils.requireSingleLine(
-            playerTwoName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerTwoName");
+        PlayerProfile.isGenericId(playerTwoProfileId)
+            ? ToolboxConstants.GENERIC_PLAYER_NAME
+            : ValidationUtils.requireSingleLine(
+                playerTwoName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "playerTwoName");
     startingBreakerPlayer =
         ValidationUtils.requireRange(startingBreakerPlayer, 0, 2, "startingBreakerPlayer");
     sessionDate = Objects.requireNonNull(sessionDate, "sessionDate");

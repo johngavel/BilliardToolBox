@@ -6,6 +6,7 @@
 package com.gavel.billiardtoolbox.core.service;
 
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
+import com.gavel.billiardtoolbox.core.model.PlayerProfile;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import java.io.IOException;
@@ -188,7 +189,13 @@ final class TpaHistoryHelper {
       return true;
     }
     String q = query.trim().toLowerCase(Locale.ROOT);
-    return r.playerOneName().toLowerCase(Locale.ROOT).contains(q)
-        || r.playerTwoName().toLowerCase(Locale.ROOT).contains(q);
+    boolean p1 =
+        !PlayerProfile.isGenericId(r.playerOneProfileId())
+            && r.playerOneName().toLowerCase(Locale.ROOT).contains(q);
+    boolean p2 =
+        !r.soloMode()
+            && !PlayerProfile.isGenericId(r.playerTwoProfileId())
+            && r.playerTwoName().toLowerCase(Locale.ROOT).contains(q);
+    return p1 || p2;
   }
 }

@@ -299,11 +299,13 @@ public final class PracticeAnalyticsService {
 
   private static TpaPlayerSummary pickDefaultSummary(
       TpaMatchRecord session, List<TpaPlayerSummary> evaluated, String primaryId) {
-    boolean p2Primary =
-        !session.soloMode()
-            && EqualizerMetricsHelper.isSecondPlayerPrimary(
-                primaryId, session.playerOneProfileId(), session.playerTwoProfileId());
-    return p2Primary ? evaluated.get(1) : evaluated.get(0);
+    int side =
+        EqualizerMetricsHelper.resolveDefaultSide(
+            primaryId,
+            session.playerOneProfileId(),
+            session.playerTwoProfileId(),
+            session.soloMode());
+    return side == 0 ? null : evaluated.get(side - 1);
   }
 
   private static String normalizeQuery(String query) {

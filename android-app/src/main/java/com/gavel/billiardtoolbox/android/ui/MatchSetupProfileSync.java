@@ -11,13 +11,17 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.Spinner;
+import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.PlayerProfile;
+import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import java.util.List;
 
 /** Profile-spinner, skill-level sync, and race-free player-swap helper for MatchSetupDialog. */
 final class MatchSetupProfileSync {
 
+  static final int GENERIC_POSITION = 1;
+  static final int FIRST_SAVED_POSITION = 2;
   private static final int SL2_EDIT_INDEX = 3;
 
   static final class SyncState {
@@ -67,7 +71,14 @@ final class MatchSetupProfileSync {
       b.idRef()[0] = null;
       return;
     }
-    PlayerProfile prof = b.profiles().get(pos - 1);
+    if (pos == GENERIC_POSITION) {
+      b.idRef()[0] = ToolboxConstants.GENERIC_PLAYER_ID;
+      b.sync().writingText = true;
+      b.nameInput().setText(ToolboxConstants.GENERIC_PLAYER_NAME);
+      b.sync().writingText = false;
+      return;
+    }
+    PlayerProfile prof = b.profiles().get(pos - FIRST_SAVED_POSITION);
     b.idRef()[0] = prof.id();
     b.sync().writingText = true;
     b.nameInput().setText(prof.name());
@@ -75,6 +86,18 @@ final class MatchSetupProfileSync {
     int sl = d == Discipline.APA_NINE_BALL ? prof.nineBallSl() : prof.eightBallSl();
     b.slInput().setText(String.valueOf(sl));
     b.sync().writingText = false;
+  }
+
+  static void clearGenericForSolo(
+      Spinner spinner, EditText nameInput, String[] idRef, SyncState sync) {
+    if (!PlayerProfile.isGenericId(idRef[0])) {
+      return;
+    }
+    idRef[0] = null;
+    sync.writingText = true;
+    selectSilently(spinner, 0, sync, 0);
+    nameInput.setText(R.string.default_player_one_name);
+    sync.writingText = false;
   }
 
   private static void wireManualNameUnlink(ProfileBinding b) {

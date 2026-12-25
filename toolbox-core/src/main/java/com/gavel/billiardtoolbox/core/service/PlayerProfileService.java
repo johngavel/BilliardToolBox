@@ -142,6 +142,9 @@ public final class PlayerProfileService {
    */
   public static String resolveName(
       Map<String, String> names, String profileId, String fallbackSnapshot) {
+    if (PlayerProfile.isGenericId(profileId)) {
+      return ToolboxConstants.GENERIC_PLAYER_NAME;
+    }
     if (profileId != null && names != null) {
       String liveName = names.get(profileId);
       if (liveName != null && !liveName.isBlank()) {

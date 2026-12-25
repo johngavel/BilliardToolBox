@@ -29,6 +29,9 @@ public record BreakLogEntry(
   /** Validates break log fields. */
   public BreakLogEntry {
     id = ValidationUtils.requireId(id, "BreakLogEntry.id");
+    if (PlayerProfile.isGenericId(playerProfileId)) {
+      throw new IllegalArgumentException("Generic player ID is not tracked in Break Logs");
+    }
     playerName =
         ValidationUtils.requireSingleLine(
             playerName, ToolboxConstants.MAX_PLAYER_NAME_LENGTH, "BreakLogEntry.playerName");

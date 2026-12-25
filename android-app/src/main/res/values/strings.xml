@@ -13,6 +13,7 @@
   <string name="action_about">Help &amp; About</string>
   <string name="break_instant_win">8-on-Break / 9-on-Snap Win</string>
   <string name="setup_include_tpa">Include Accu-Stats TPA Tracking</string>
+  <string name="default_player_one_name">Player 1</string>
   <string name="compact_shot_format">%1$s: %2$s%3$s</string>
   <string name="tpa_preplanned_safety_x">Pre-planned Safety (x)</string>
   <string name="tpa_solo_safety_ok">Solo Safety Successful</string>
