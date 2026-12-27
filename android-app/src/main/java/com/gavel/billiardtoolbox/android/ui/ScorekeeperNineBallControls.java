@@ -57,6 +57,19 @@ final class ScorekeeperNineBallControls {
   static final class RackUiState {
     TapMode tapMode = TapMode.SHOOTER;
     RackTag rackTag = RackTag.NONE;
+
+    void restore(String tapModeName, String rackTagName) {
+      try {
+        tapMode = tapModeName == null ? TapMode.SHOOTER : TapMode.valueOf(tapModeName);
+      } catch (IllegalArgumentException ignored) {
+        tapMode = TapMode.SHOOTER;
+      }
+      try {
+        rackTag = rackTagName == null ? RackTag.NONE : RackTag.valueOf(rackTagName);
+      } catch (IllegalArgumentException ignored) {
+        rackTag = RackTag.NONE;
+      }
+    }
   }
 
   private record TapContext(

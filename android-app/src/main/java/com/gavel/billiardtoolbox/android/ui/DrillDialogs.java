@@ -27,7 +27,6 @@ final class DrillDialogs {
   private static final int IDX_ATTEMPTS = 1;
   private static final int IDX_RUN = 2;
   private static final int IDX_HIGH_RUN = 3;
-  private static final int LIVE_STATE_LEN = 4;
 
   private record SessionForm(Drill drill, EditText[] fields, LocalDate date) {}
 
@@ -46,10 +45,7 @@ final class DrillDialogs {
         UiSupport.makeNumberInput(context, "Attempts", String.valueOf(drill.targetAttempts()));
     EditText highRunInput = UiSupport.makeNumberInput(context, "High Run", "0");
     addLiveCounterBlock(
-        context,
-        col,
-        drill.targetAttempts(),
-        new EditText[] {hitsInput, attemptsInput, highRunInput});
+        context, app, col, drill, new EditText[] {hitsInput, attemptsInput, highRunInput});
 
     UiSupport.addLabeledField(col, context, "Hits", hitsInput);
     UiSupport.addLabeledField(col, context, "Attempts", attemptsInput);
@@ -60,25 +56,31 @@ final class DrillDialogs {
     UiSupport.addLabeledField(col, context, "Session Notes (Optional)", notes);
 
     EditText[] all = {hitsInput, attemptsInput, highRunInput, notes};
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Log Drill: " + drill.name())
-        .setView(scroll)
-        .setPositiveButton(
-            "Save Session",
-            (d, w) -> saveSession(context, app, new SessionForm(drill, all, date[0]), onSaved))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Log Drill: " + drill.name())
+            .setView(scroll)
+            .setPositiveButton("Save Session", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> saveSession(context, app, new SessionForm(drill, all, date[0]), onSaved));
   }
 
   private static void addLiveCounterBlock(
-      Context context, LinearLayout col, int defaultTarget, EditText[] countFields) {
-    int[] live = new int[LIVE_STATE_LEN];
+      Context context,
+      BilliardToolBoxApp app,
+      LinearLayout col,
+      Drill drill,
+      EditText[] countFields) {
+    int[] live = app.getOrCreateDrillDraft(drill.id());
     TextView liveView = UiSupport.makeSectionTitle(context, "Live: 0 / 0 (0.0%)  |  High Run: 0");
-    Runnable sync = () -> syncLiveInputs(live, defaultTarget, liveView, countFields);
+    Runnable sync = () -> syncLiveInputs(live, drill.targetAttempts(), liveView, countFields);
     col.addView(liveView);
     col.addView(buildLiveCounterRow(context, live, sync));
     col.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
     col.addView(UiSupport.makeMutedText(context, "Or enter final counts directly:"));
+    sync.run();
   }
 
   private static void syncLiveInputs(
@@ -141,7 +143,7 @@ final class DrillDialogs {
     return row;
   }
 
-  private static void saveSession(
+  private static boolean saveSession(
       Context context, BilliardToolBoxApp app, SessionForm f, Runnable onSaved) {
     try {
       EditText[] fields = f.fields();
@@ -158,10 +160,13 @@ final class DrillDialogs {
                   highRun,
                   fields[IDX_HIGH_RUN].getText().toString(),
                   f.date()));
+      app.clearDrillDraft(f.drill().id());
       onSaved.run();
       UiSupport.showToast(context, "Logged drill session");
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Save Drill Error", ex);
+      return false;
     }
   }
 
@@ -193,17 +198,18 @@ final class DrillDialogs {
     EditText[] fields = {name, area, desc, target};
     ScrollView scroll = new ScrollView(context);
     scroll.addView(col);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(existing == null ? "Create Custom Drill" : "Edit Custom Drill")
-        .setView(scroll)
-        .setPositiveButton(
-            existing == null ? "Create" : "Save",
-            (d, w) -> saveTemplate(context, app, existing, fields, onSaved))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(existing == null ? "Create Custom Drill" : "Edit Custom Drill")
+            .setView(scroll)
+            .setPositiveButton(existing == null ? "Create" : "Save", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> saveTemplate(context, app, existing, fields, onSaved));
   }
 
-  private static void saveTemplate(
+  private static boolean saveTemplate(
       Context context,
       BilliardToolBoxApp app,
       Drill existing,
@@ -220,8 +226,10 @@ final class DrillDialogs {
         app.drillService().updateCustomDrill(existing.id(), n, a, desc, tgt);
       }
       onSaved.run();
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Invalid Drill", ex);
+      return false;
     }
   }
 

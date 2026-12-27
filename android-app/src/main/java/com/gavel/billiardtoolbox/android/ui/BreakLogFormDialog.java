@@ -60,12 +60,15 @@ final class BreakLogFormDialog {
     scroll.addView(col);
 
     BreakForm form = buildForm(context, app, activeMatch, profiles, col);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Log Break Shot")
-        .setView(scroll)
-        .setPositiveButton("Save Break", (d, w) -> saveBreak(context, app, form, onSaved))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Log Break Shot")
+            .setView(scroll)
+            .setPositiveButton("Save Break", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> saveBreak(context, app, form, onSaved));
   }
 
   private static BreakForm buildForm(
@@ -123,7 +126,7 @@ final class BreakLogFormDialog {
     UiSupport.addLabeledField(col, context, "Notes (Optional)", f.notes());
   }
 
-  private static void saveBreak(
+  private static boolean saveBreak(
       Context context, BilliardToolBoxApp app, BreakForm f, Runnable onSaved) {
     try {
       int made = Integer.parseInt(f.ballsInput().getText().toString().trim());
@@ -144,8 +147,10 @@ final class BreakLogFormDialog {
       if (onSaved != null) {
         onSaved.run();
       }
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Invalid Break Entry", ex);
+      return false;
     }
   }
 

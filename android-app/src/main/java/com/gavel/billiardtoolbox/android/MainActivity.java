@@ -17,27 +17,24 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.android.ui.AboutAndLogsDialog;
+import com.gavel.billiardtoolbox.android.ui.DialogLifecycleHelper;
 import com.gavel.billiardtoolbox.android.ui.DrillsTabView;
 import com.gavel.billiardtoolbox.android.ui.RulesTabView;
 import com.gavel.billiardtoolbox.android.ui.ScorekeeperTabView;
 import com.gavel.billiardtoolbox.android.ui.SettingsDialog;
 import com.gavel.billiardtoolbox.android.ui.ShotClockTabView;
 import com.gavel.billiardtoolbox.android.ui.TpaTabView;
-import com.gavel.billiardtoolbox.android.ui.UiSupport;
-import com.gavel.billiardtoolbox.core.model.BackupBundle;
-import com.gavel.billiardtoolbox.core.model.BackupRestoreMode;
 import com.gavel.billiardtoolbox.core.model.StartupTab;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 
 /** Single-activity host coordinating the 5 offline tabs, SAF export/backup, and toolbar actions. */
 public class MainActivity extends AppCompatActivity {
 
   private static final String STATE_TAB_INDEX = "tab_index";
   private static final String STATE_EXPORT_FILE = "export_cache_file";
+  private static final String STATE_NINE_TAP_MODE = "nine_tap_mode";
+  private static final String STATE_NINE_RACK_TAG = "nine_rack_tag";
   private static final int TAB_SCOREKEEPER = 0;
   private static final int TAB_SHOT_CLOCK = 1;
   private static final int TAB_TPA = 2;
@@ -73,7 +70,7 @@ public class MainActivity extends AppCompatActivity {
     bottomNav = findViewById(R.id.bottom_navigation);
 
     registerSafLaunchers();
-    initTabViews();
+    initTabViews(savedInstanceState);
     applyKeepScreenOn();
 
     int initialIndex = resolveInitialTabIndex(savedInstanceState);
@@ -110,9 +107,14 @@ public class MainActivity extends AppCompatActivity {
             new ActivityResultContracts.OpenDocument(), this::promptRestoreFromUri);
   }
 
-  private void initTabViews() {
+  private void initTabViews(Bundle savedInstanceState) {
     scorekeeperTab =
         new ScorekeeperTabView(this, app, this::launchExport, this::invalidateOptionsMenu);
+    if (savedInstanceState != null) {
+      scorekeeperTab.restoreNineBallUiState(
+          savedInstanceState.getString(STATE_NINE_TAP_MODE),
+          savedInstanceState.getString(STATE_NINE_RACK_TAG));
+    }
     shotClockTab = new ShotClockTabView(this, app);
     tpaTab = new TpaTabView(this, app, this::launchExport, this::invalidateOptionsMenu);
     drillsTab = new DrillsTabView(this, app, this::launchExport);
@@ -144,6 +146,10 @@ public class MainActivity extends AppCompatActivity {
   protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putInt(STATE_TAB_INDEX, currentTabIndex);
+    if (scorekeeperTab != null) {
+      outState.putString(STATE_NINE_TAP_MODE, scorekeeperTab.nineBallTapModeName());
+      outState.putString(STATE_NINE_RACK_TAG, scorekeeperTab.nineBallRackTagName());
+    }
     if (!app.pendingExportPayload().isEmpty()) {
       outState.putString(STATE_EXPORT_FILE, MainActivitySafHelper.EXPORT_CACHE_NAME);
     }
@@ -151,8 +157,10 @@ public class MainActivity extends AppCompatActivity {
 
   @Override
   protected void onDestroy() {
+    DialogLifecycleHelper.dismissAll(this);
     if (isFinishing()) {
       MainActivitySafHelper.clearStagedPayload(this, app);
+      app.timerController().release();
     }
     super.onDestroy();
   }
@@ -317,60 +325,10 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void writePendingExportToUri(Uri uri) {
-    if (uri == null) {
-      MainActivitySafHelper.clearStagedPayload(this, app);
-      return;
-    }
-    try (OutputStream out = MainActivitySafHelper.openTruncatedOutputStream(this, uri)) {
-      if (out != null) {
-        out.write(app.pendingExportPayload().getBytes(StandardCharsets.UTF_8));
-        MainActivitySafHelper.clearStagedPayload(this, app);
-        UiSupport.showToast(this, "Export saved");
-      }
-    } catch (Exception ex) {
-      MainActivitySafHelper.clearStagedPayload(this, app);
-      UiSupport.showError(this, "Export Write Error", ex);
-    }
+    MainActivitySafHelper.writePendingExportAsync(this, app, uri);
   }
 
   private void promptRestoreFromUri(Uri uri) {
-    if (uri == null) {
-      return;
-    }
-    final String json;
-    try {
-      json = MainActivitySafHelper.readUriText(this, uri);
-    } catch (Exception ex) {
-      UiSupport.showError(this, "Unable to Read Backup File", ex);
-      return;
-    }
-    if (json == null) {
-      return;
-    }
-    new MaterialAlertDialogBuilder(this)
-        .setTitle("Restore Backup Mode")
-        .setMessage("Choose Merge by ID (keep newer records cleanly) or Replace All local history.")
-        .setPositiveButton(
-            "Merge by ID", (d, w) -> executeRestore(json, BackupRestoreMode.MERGE_BY_ID))
-        .setNeutralButton("Replace All", (d, w) -> executeRestore(json, BackupRestoreMode.REPLACE))
-        .setNegativeButton("Cancel", null)
-        .show();
-  }
-
-  private void executeRestore(String json, BackupRestoreMode mode) {
-    try {
-      BackupBundle.BackupRestoreResult result = app.backupService().restoreBackupJson(json, mode);
-      app.reloadAfterRestore();
-      onGlobalDataOrSettingsChanged();
-      UiSupport.showToast(
-          this,
-          "Restored "
-              + result.matchesRestored()
-              + " matches & "
-              + result.tpaSessionsRestored()
-              + " TPA sessions");
-    } catch (Exception ex) {
-      UiSupport.showError(this, "Restore Failed", ex);
-    }
+    MainActivitySafHelper.promptRestoreAsync(this, app, uri, this::onGlobalDataOrSettingsChanged);
   }
 }

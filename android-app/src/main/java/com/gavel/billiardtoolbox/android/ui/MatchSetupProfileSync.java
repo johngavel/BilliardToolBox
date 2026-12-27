@@ -26,6 +26,7 @@ final class MatchSetupProfileSync {
 
   static final class SyncState {
     boolean writingText;
+    boolean p1AllowsGeneric = true;
     final int[] ignoreNextPos = {-1, -1};
   }
 
@@ -35,6 +36,13 @@ final class MatchSetupProfileSync {
       EditText nameInput,
       EditText slInput,
       Spinner discSpinner,
+      List<PlayerProfile> profiles,
+      String[] idRef,
+      SyncState sync) {}
+
+  record GenericToggle(
+      Spinner spinner,
+      EditText nameInput,
       List<PlayerProfile> profiles,
       String[] idRef,
       SyncState sync) {}
@@ -71,14 +79,16 @@ final class MatchSetupProfileSync {
       b.idRef()[0] = null;
       return;
     }
-    if (pos == GENERIC_POSITION) {
+    boolean allowGeneric = b.slotIndex() != 0 || b.sync().p1AllowsGeneric;
+    if (allowGeneric && pos == GENERIC_POSITION) {
       b.idRef()[0] = ToolboxConstants.GENERIC_PLAYER_ID;
       b.sync().writingText = true;
       b.nameInput().setText(ToolboxConstants.GENERIC_PLAYER_NAME);
       b.sync().writingText = false;
       return;
     }
-    PlayerProfile prof = b.profiles().get(pos - FIRST_SAVED_POSITION);
+    int firstSaved = allowGeneric ? FIRST_SAVED_POSITION : 1;
+    PlayerProfile prof = b.profiles().get(pos - firstSaved);
     b.idRef()[0] = prof.id();
     b.sync().writingText = true;
     b.nameInput().setText(prof.name());
@@ -88,16 +98,43 @@ final class MatchSetupProfileSync {
     b.sync().writingText = false;
   }
 
-  static void clearGenericForSolo(
-      Spinner spinner, EditText nameInput, String[] idRef, SyncState sync) {
-    if (!PlayerProfile.isGenericId(idRef[0])) {
+  static void setPlayerOneGenericAllowed(
+      GenericToggle target, boolean allowGeneric, List<String> labels) {
+    SyncState sync = target.sync();
+    if (sync.p1AllowsGeneric == allowGeneric) {
       return;
     }
-    idRef[0] = null;
-    sync.writingText = true;
-    selectSilently(spinner, 0, sync, 0);
-    nameInput.setText(R.string.default_player_one_name);
-    sync.writingText = false;
+    sync.p1AllowsGeneric = allowGeneric;
+    if (!allowGeneric && PlayerProfile.isGenericId(target.idRef()[0])) {
+      target.idRef()[0] = null;
+      sync.writingText = true;
+      target.nameInput().setText(R.string.default_player_one_name);
+      sync.writingText = false;
+    }
+    int targetPos = resolveSpinnerPosition(target.profiles(), target.idRef()[0], allowGeneric);
+    android.widget.ArrayAdapter<String> adapter =
+        new android.widget.ArrayAdapter<>(
+            target.spinner().getContext(), android.R.layout.simple_spinner_dropdown_item, labels);
+    sync.ignoreNextPos[0] = targetPos;
+    target.spinner().setAdapter(adapter);
+    target.spinner().setSelection(targetPos);
+  }
+
+  private static int resolveSpinnerPosition(
+      List<PlayerProfile> profiles, String profileId, boolean allowGeneric) {
+    if (profileId == null) {
+      return 0;
+    }
+    if (allowGeneric && PlayerProfile.isGenericId(profileId)) {
+      return GENERIC_POSITION;
+    }
+    int firstSaved = allowGeneric ? FIRST_SAVED_POSITION : 1;
+    for (int i = 0; i < profiles.size(); i++) {
+      if (profiles.get(i).id().equals(profileId)) {
+        return firstSaved + i;
+      }
+    }
+    return 0;
   }
 
   private static void wireManualNameUnlink(ProfileBinding b) {

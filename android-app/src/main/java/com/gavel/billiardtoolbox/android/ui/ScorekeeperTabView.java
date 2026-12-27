@@ -44,11 +44,14 @@ public final class ScorekeeperTabView implements TimerController.Listener {
   private final LinearLayout content;
   private final ScorekeeperNineBallControls.RackUiState nineBallUiState =
       new ScorekeeperNineBallControls.RackUiState();
+  private final TpaUiWidgets.TurnDraft tpaDraft = new TpaUiWidgets.TurnDraft();
 
   private TextView compactClockLabel;
   private TextView headerMetaView;
   private MatchRecord renderedMatch;
   private String lastRenderedMatchId;
+  private int lastDraftRackNumber = -1;
+  private int lastDraftTpaCount = -1;
   private LocalDate pendingArchiveDate;
 
   public ScorekeeperTabView(
@@ -78,6 +81,19 @@ public final class ScorekeeperTabView implements TimerController.Listener {
 
   public void onDetached() {
     app.timerController().removeListener(this);
+  }
+
+  public String nineBallTapModeName() {
+    return nineBallUiState.tapMode.name();
+  }
+
+  public String nineBallRackTagName() {
+    return nineBallUiState.rackTag.name();
+  }
+
+  public void restoreNineBallUiState(String tapModeName, String rackTagName) {
+    nineBallUiState.restore(tapModeName, rackTagName);
+    render();
   }
 
   @Override
@@ -111,10 +127,19 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     headerMetaView = null;
     renderedMatch = app.matchService().getActiveMatch();
     String currentId = renderedMatch == null ? null : renderedMatch.id();
+    int rackNum = renderedMatch == null ? -1 : renderedMatch.currentRackNumber();
+    int tpaCount = renderedMatch == null ? -1 : renderedMatch.tpaInnings().size();
     if (currentId == null || !currentId.equals(lastRenderedMatchId)) {
       nineBallUiState.tapMode = ScorekeeperNineBallControls.TapMode.SHOOTER;
       nineBallUiState.rackTag = ScorekeeperNineBallControls.RackTag.NONE;
+      tpaDraft.reset();
       lastRenderedMatchId = currentId;
+      lastDraftRackNumber = rackNum;
+      lastDraftTpaCount = tpaCount;
+    } else if (rackNum != lastDraftRackNumber || tpaCount != lastDraftTpaCount) {
+      tpaDraft.reset();
+      lastDraftRackNumber = rackNum;
+      lastDraftTpaCount = tpaCount;
     }
     content.removeAllViews();
     if (renderedMatch == null) {
@@ -181,7 +206,8 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     }
     appendScoringControls(match);
     if (match.tpaEnabled()) {
-      content.addView(ScorekeeperCombinedTpaCard.build(context, app, match, this::mutate));
+      content.addView(
+          ScorekeeperCombinedTpaCard.build(context, app, match, tpaDraft, this::mutate));
     }
     renderMatchActionCard(match);
   }

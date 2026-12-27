@@ -13,6 +13,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.7] — 2026-12-27
+
+### Added
+- **Headless Visual UI Mockup Suite (`UiMockupTest`):** Added Robolectric Native Graphics (`1080×2400`, `w360dp-h800dp-xxhdpi`) layout mockups generating 19 PNG previews into `android-app/build/mockups/`.
+- **Complete HTML Javadoc Generation (`generateJavadoc`):** Wired per-module (`:toolbox-core:javadoc`, `:android-app:javadoc`) and unified complete HTML Javadoc (`build/docs/javadoc/index.html`, `-Xdoclint:all,-missing`, `-Werror`) into `./ci.sh`, `.github/workflows/ci.yml`, and `.github/workflows/release.yml`.
+- **Regression Tests (`90` Total Passing, `72.8%` JaCoCo Line Coverage):** Added `ScorekeeperAndTpaUxRegressionTest`, `CodeReviewV2RegressionTest`, and `CodeReviewV2UiRegressionTest` (`52` `:toolbox-core` + `38` `:android-app` tests).
+
+### Changed
+- **Scorekeeper & Linked TPA UX (`BUG-063`–`BUG-069`):** Made inline Shot Clock optional in Match Setup (unchecked by default, hidden during match when off), replaced `"* "` prefixes on 9-Ball mode/rack-tag buttons with filled accent highlights, replaced the `"Reset Ball"` mode with direct second-tap ball reset, replaced numeric Break/Run Ball inputs with tactile `48dp` `-` / `+` steppers (greyed out when auto-filled in 9-Ball), replaced stacked TPA modifier checkboxes with a collapsible 2-column chip panel + `?` guide dialog, moved 8-Ball `Stalemate Rack (X)` underneath `Won Rack (*)` in Combined TPA mode, and tightened button padding to prevent mid-word wraps on `360dp` phones.
+
+### Fixed
+- **Code Review Audit (`BUG-070`–`BUG-080`):** Started the elapsed match timer automatically on match start even when inline Shot Clock is disabled, stripped legacy `"generic"` / `"Generic"` profiles prior to `BackupBundle` deserialization, auto-credited unlogged Combined 9-Ball TPA pocketed balls with `0` errors on Stalemate Rack, omitted `"Generic"` from Player 1 in Play-the-Ghost setup, preserved in-progress Combined TPA draft inputs across Scorekeeper re-renders, released `ToneGenerator` cleanly in lifecycle hooks, offloaded SAF I/O / backup restore / rotated log reads off the Main Thread, prevented `WindowLeaked` dialogs and preserved 9-Ball mode/tag & live Drill counter drafts across rotation, kept invalid form dialogs open on validation error, added explicit null-stream SAF errors and `Replace All` confirmation, fixed neutral win-rate labeling in Match History, and aligned release CI and documentation.
+
+---
+
 ## [0.1.6] — 2026-12-25
 
 ### Added

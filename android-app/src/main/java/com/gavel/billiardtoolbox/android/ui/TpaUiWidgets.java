@@ -19,7 +19,12 @@ import com.gavel.billiardtoolbox.R;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /** Shared TPA UI widgets: tactile -/+ ball steppers and collapsible shot-modifier chips + help. */
 final class TpaUiWidgets {
@@ -38,6 +43,22 @@ final class TpaUiWidgets {
     return btn;
   }
 
+  static void bindSpinnerSelection(
+      android.widget.Spinner spinner, int initialPos, IntConsumer onSelected) {
+    spinner.setSelection(Math.max(0, Math.min(spinner.getCount() - 1, initialPos)));
+    spinner.setOnItemSelectedListener(
+        new android.widget.AdapterView.OnItemSelectedListener() {
+          @Override
+          public void onItemSelected(
+              android.widget.AdapterView<?> parent, View view, int pos, long id) {
+            onSelected.accept(pos);
+          }
+
+          @Override
+          public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+  }
+
   static void applySelectableStyle(Context context, MaterialButton btn, boolean selected) {
     btn.setSelected(selected);
     if (selected) {
@@ -52,6 +73,27 @@ final class TpaUiWidgets {
     }
   }
 
+  /** Preserves in-progress combined TPA turn inputs across non-turn-ending Scorekeeper renders. */
+  static final class TurnDraft {
+    int breakBalls;
+    int runBalls;
+    int foulPos;
+    int eightWinPos;
+    int eightLossPos;
+    boolean modifiersExpanded;
+    final Set<String> selectedModifiers = new HashSet<>();
+
+    void reset() {
+      breakBalls = 0;
+      runBalls = 0;
+      foulPos = 0;
+      eightWinPos = 0;
+      eightLossPos = 0;
+      modifiersExpanded = false;
+      selectedModifiers.clear();
+    }
+  }
+
   /** Tactile - / [count] / + stepper control supporting optional disabled/greyed-out state. */
   static final class BallStepper {
     private final LinearLayout view;
@@ -60,11 +102,23 @@ final class TpaUiWidgets {
     private final TextView valueText;
     private final int maxValue;
     private final boolean enabled;
+    private final IntConsumer onChange;
     private int value;
 
     BallStepper(Context context, String label, int initial, int maxValue, boolean enabled) {
+      this(context, label, initial, maxValue, enabled, null);
+    }
+
+    BallStepper(
+        Context context,
+        String label,
+        int initial,
+        int maxValue,
+        boolean enabled,
+        IntConsumer onChange) {
       this.maxValue = Math.max(0, maxValue);
       this.enabled = enabled;
+      this.onChange = onChange;
       this.value = Math.max(0, Math.min(this.maxValue, initial));
       this.minusBtn = makeStepButton(context, "-", v -> adjust(-1), "Decrease " + label);
       this.plusBtn = makeStepButton(context, "+", v -> adjust(1), "Increase " + label);
@@ -101,6 +155,9 @@ final class TpaUiWidgets {
       if (next != value) {
         value = next;
         refresh();
+        if (onChange != null) {
+          onChange.accept(value);
+        }
       }
     }
 
@@ -151,15 +208,29 @@ final class TpaUiWidgets {
     private final MaterialButton toggleHeader;
     private final LinearLayout chipsBody;
     private final List<ModifierOption> options;
+    private final Consumer<Boolean> onExpandChanged;
+    private final BiConsumer<String, Boolean> onSelectionChanged;
     private boolean expanded;
 
     ModifierPanel(Context context, List<ModifierOption> options) {
+      this(context, options, false, null, null);
+    }
+
+    ModifierPanel(
+        Context context,
+        List<ModifierOption> options,
+        boolean initialExpanded,
+        Consumer<Boolean> onExpandChanged,
+        BiConsumer<String, Boolean> onSelectionChanged) {
       this.context = context;
       this.options = List.copyOf(options);
+      this.onExpandChanged = onExpandChanged;
+      this.onSelectionChanged = onSelectionChanged;
+      this.expanded = initialExpanded;
       this.container = UiSupport.makeColumn(context);
       this.toggleHeader = UiSupport.makeSmallButton(context, "", v -> toggleExpanded());
       this.chipsBody = buildChipsGrid();
-      this.chipsBody.setVisibility(View.GONE);
+      this.chipsBody.setVisibility(expanded ? View.VISIBLE : View.GONE);
 
       LinearLayout headerRow = UiSupport.makeRow(context);
       headerRow.addView(toggleHeader, UiSupport.weightedParams(context, UiSupport.GAP_XS));
@@ -195,6 +266,9 @@ final class TpaUiWidgets {
       expanded = !expanded;
       chipsBody.setVisibility(expanded ? View.VISIBLE : View.GONE);
       refreshHeaderText();
+      if (onExpandChanged != null) {
+        onExpandChanged.accept(expanded);
+      }
     }
 
     private LinearLayout buildChipsGrid() {
@@ -225,6 +299,9 @@ final class TpaUiWidgets {
             opt.selected = !opt.selected;
             TpaUiWidgets.applySelectableStyle(context, chip, opt.selected);
             refreshHeaderText();
+            if (onSelectionChanged != null) {
+              onSelectionChanged.accept(opt.key, opt.selected);
+            }
           });
       return chip;
     }

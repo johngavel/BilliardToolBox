@@ -79,14 +79,15 @@ public final class SettingsDialog {
         new SettingsCallbacks(exportHandler, restoreAction, onSettingsChanged, dismissParent));
 
     dialogRef[0] =
-        new MaterialAlertDialogBuilder(context)
-            .setTitle("Settings & Local Backup")
-            .setView(scroll)
-            .setPositiveButton(
-                "Save Settings",
-                (d, w) -> saveSettings(context, app, current, fields, onSettingsChanged))
-            .setNegativeButton("Cancel", null)
-            .show();
+        DialogLifecycleHelper.showValidated(
+            context,
+            new MaterialAlertDialogBuilder(context)
+                .setTitle("Settings & Local Backup")
+                .setView(scroll)
+                .setPositiveButton("Save Settings", null)
+                .setNegativeButton("Cancel", null)
+                .create(),
+            () -> saveSettings(context, app, current, fields, onSettingsChanged));
   }
 
   private static SettingsFields buildFields(
@@ -167,7 +168,7 @@ public final class SettingsDialog {
     }
   }
 
-  private static void saveSettings(
+  private static boolean saveSettings(
       Context context,
       BilliardToolBoxApp app,
       AppSettings current,
@@ -200,8 +201,10 @@ public final class SettingsDialog {
       app.updateSettings(updated);
       onSettingsChanged.run();
       UiSupport.showToast(context, "Saved settings");
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Invalid Settings", ex);
+      return false;
     }
   }
 

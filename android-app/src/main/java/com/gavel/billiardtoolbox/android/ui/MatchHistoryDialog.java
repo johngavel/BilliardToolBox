@@ -201,7 +201,7 @@ public final class MatchHistoryDialog {
             context,
             String.format(
                 Locale.US,
-                "Matches: %d | Completed: %d (P1 Win %.0f%%) | Avg Inn: %.1f",
+                "Matches: %d | Completed: %d (Win %.0f%%) | Avg Inn: %.1f",
                 matches.size(),
                 completed,
                 winPct,

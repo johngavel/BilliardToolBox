@@ -214,6 +214,15 @@ public final class ShotClockStateMachine {
     resetShot();
   }
 
+  /** Starts the elapsed match timer independently of whether the per-shot countdown is running. */
+  public void startMatchTimer() {
+    syncTimers();
+    if (!matchTimerRunning) {
+      this.matchTimerRunning = true;
+      this.matchLastTickMillis = clock.millis();
+    }
+  }
+
   /**
    * Captures an atomic anchor-timestamped snapshot for persistence across process death.
    *

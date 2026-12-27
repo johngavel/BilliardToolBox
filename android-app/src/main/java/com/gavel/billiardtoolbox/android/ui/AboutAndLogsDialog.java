@@ -36,30 +36,42 @@ public final class AboutAndLogsDialog {
             + "\n\nLocal Data Directory:\n"
             + app.repository().getDataDir();
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("About Billiard ToolBox")
-        .setMessage(message)
-        .setPositiveButton("Close", null)
-        .setNeutralButton("Diagnostic Logs", (d, w) -> showDiagnosticLogs(context, app))
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("About Billiard ToolBox")
+            .setMessage(message)
+            .setPositiveButton("Close", null)
+            .setNeutralButton("Diagnostic Logs", (d, w) -> showDiagnosticLogs(context, app))
+            .create());
   }
 
   private static void showDiagnosticLogs(Context context, BilliardToolBoxApp app) {
-    String logs = app.logger().readAll();
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Diagnostic Logs")
-        .setMessage(logs)
-        .setPositiveButton(
-            "Share Log",
-            (d, w) -> {
-              Intent intent = new Intent(Intent.ACTION_SEND);
-              intent.setType("text/plain");
-              intent.putExtra(Intent.EXTRA_SUBJECT, "Billiard ToolBox Logs");
-              intent.putExtra(Intent.EXTRA_TEXT, logs);
-              context.startActivity(Intent.createChooser(intent, "Share Diagnostic Logs"));
-            })
-        .setNeutralButton("Copy Log", (d, w) -> UiSupport.copyToClipboard(context, "Logs", logs))
-        .setNegativeButton("Close", null)
-        .show();
+    app.runIo(
+        () -> {
+          String logs = app.logger().readAll();
+          app.runOnMain(
+              () ->
+                  DialogLifecycleHelper.showTracked(
+                      context,
+                      new MaterialAlertDialogBuilder(context)
+                          .setTitle("Diagnostic Logs")
+                          .setMessage(logs)
+                          .setPositiveButton(
+                              "Share Log",
+                              (d, w) -> {
+                                Intent intent = new Intent(Intent.ACTION_SEND);
+                                intent.setType("text/plain");
+                                intent.putExtra(Intent.EXTRA_SUBJECT, "Billiard ToolBox Logs");
+                                intent.putExtra(Intent.EXTRA_TEXT, logs);
+                                context.startActivity(
+                                    Intent.createChooser(intent, "Share Diagnostic Logs"));
+                              })
+                          .setNeutralButton(
+                              "Copy Log",
+                              (d, w) -> UiSupport.copyToClipboard(context, "Logs", logs))
+                          .setNegativeButton("Close", null)
+                          .create()));
+        });
   }
 }

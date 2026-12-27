@@ -5,9 +5,15 @@
 
 package com.gavel.billiardtoolbox.android;
 
+import android.app.Activity;
 import android.content.Context;
 import android.net.Uri;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.android.ui.DialogLifecycleHelper;
+import com.gavel.billiardtoolbox.android.ui.UiSupport;
+import com.gavel.billiardtoolbox.core.model.BackupBundle;
+import com.gavel.billiardtoolbox.core.model.BackupRestoreMode;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -80,5 +86,138 @@ final class MainActivitySafHelper {
       }
       return new String(buffer.toByteArray(), StandardCharsets.UTF_8);
     }
+  }
+
+  static void writePendingExportAsync(Activity activity, BilliardToolBoxApp app, Uri uri) {
+    if (uri == null) {
+      clearStagedPayload(activity, app);
+      return;
+    }
+    String payload = app.pendingExportPayload();
+    app.runIo(
+        () -> {
+          try (OutputStream out = openTruncatedOutputStream(activity, uri)) {
+            if (out == null) {
+              throw new IOException("Document provider returned a null output stream");
+            }
+            out.write(payload.getBytes(StandardCharsets.UTF_8));
+            clearStagedPayload(activity, app);
+            postExportSuccess(activity, app);
+          } catch (Exception ex) {
+            clearStagedPayload(activity, app);
+            postError(activity, app, "Export Write Error", ex);
+          }
+        });
+  }
+
+  static void promptRestoreAsync(
+      Activity activity, BilliardToolBoxApp app, Uri uri, Runnable onRestored) {
+    if (uri == null) {
+      return;
+    }
+    app.runIo(
+        () -> {
+          try {
+            String json = readUriText(activity, uri);
+            if (json == null) {
+              throw new IOException("Document provider returned a null input stream");
+            }
+            app.runOnMain(
+                () -> {
+                  if (!activity.isFinishing() && !activity.isDestroyed()) {
+                    showRestoreModeDialog(activity, app, json, onRestored);
+                  }
+                });
+          } catch (Exception ex) {
+            postError(activity, app, "Unable to Read Backup File", ex);
+          }
+        });
+  }
+
+  private static void showRestoreModeDialog(
+      Activity activity, BilliardToolBoxApp app, String json, Runnable onRestored) {
+    DialogLifecycleHelper.showTracked(
+        activity,
+        new MaterialAlertDialogBuilder(activity)
+            .setTitle("Restore Backup Mode")
+            .setMessage(
+                "Choose Merge by ID (keep newer records cleanly) or Replace All (overwrites local"
+                    + " history and clears active match, TPA session, and timers).")
+            .setPositiveButton(
+                "Merge by ID",
+                (d, w) ->
+                    executeRestoreAsync(
+                        activity, app, json, BackupRestoreMode.MERGE_BY_ID, onRestored))
+            .setNeutralButton(
+                "Replace All", (d, w) -> confirmReplaceAll(activity, app, json, onRestored))
+            .setNegativeButton("Cancel", null)
+            .create());
+  }
+
+  private static void confirmReplaceAll(
+      Activity activity, BilliardToolBoxApp app, String json, Runnable onRestored) {
+    DialogLifecycleHelper.showTracked(
+        activity,
+        new MaterialAlertDialogBuilder(activity)
+            .setTitle("Confirm Replace All")
+            .setMessage(
+                "Replace All will overwrite all local histories and clear any active in-progress"
+                    + " match, TPA session, and shot clock timer. Continue?")
+            .setPositiveButton(
+                "Replace All",
+                (d, w) ->
+                    executeRestoreAsync(activity, app, json, BackupRestoreMode.REPLACE, onRestored))
+            .setNegativeButton("Cancel", null)
+            .create());
+  }
+
+  private static void executeRestoreAsync(
+      Activity activity,
+      BilliardToolBoxApp app,
+      String json,
+      BackupRestoreMode mode,
+      Runnable onRestored) {
+    app.runIo(
+        () -> {
+          try {
+            BackupBundle.BackupRestoreResult result =
+                app.backupService().restoreBackupJson(json, mode);
+            app.runOnMain(
+                () -> {
+                  app.reloadAfterRestore();
+                  if (!activity.isFinishing() && !activity.isDestroyed()) {
+                    onRestored.run();
+                    UiSupport.showToast(
+                        activity,
+                        "Restored "
+                            + result.matchesRestored()
+                            + " matches & "
+                            + result.tpaSessionsRestored()
+                            + " TPA sessions");
+                  }
+                });
+          } catch (Exception ex) {
+            postError(activity, app, "Restore Failed", ex);
+          }
+        });
+  }
+
+  private static void postExportSuccess(Activity activity, BilliardToolBoxApp app) {
+    app.runOnMain(
+        () -> {
+          if (!activity.isFinishing() && !activity.isDestroyed()) {
+            UiSupport.showToast(activity, "Export saved");
+          }
+        });
+  }
+
+  private static void postError(
+      Activity activity, BilliardToolBoxApp app, String title, Exception ex) {
+    app.runOnMain(
+        () -> {
+          if (!activity.isFinishing() && !activity.isDestroyed()) {
+            UiSupport.showError(activity, title, ex);
+          }
+        });
   }
 }

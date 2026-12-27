@@ -7,6 +7,8 @@ package com.gavel.billiardtoolbox.android.app;
 
 import android.app.Application;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.appcompat.app.AppCompatDelegate;
 import com.gavel.billiardtoolbox.android.service.TimerController;
 import com.gavel.billiardtoolbox.core.model.ActiveMatchState;
@@ -25,14 +27,22 @@ import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import com.gavel.billiardtoolbox.core.storage.SeedData;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /** Application container wiring local storage, pure-Java services, settings, and timers. */
 public class BilliardToolBoxApp extends Application {
 
   private static final int MAX_TAB_INDEX = 4;
+  private static final int DRILL_DRAFT_LEN = 4;
 
   private final Clock clock = Clock.systemDefaultZone();
+  private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  private final Map<String, int[]> drillDrafts = new HashMap<>();
+  private Executor ioExecutor = Executors.newSingleThreadExecutor();
   private AndroidPaths paths;
   private DiagnosticLogManager logger;
   private LocalRepository repository;
@@ -149,6 +159,30 @@ public class BilliardToolBoxApp extends Application {
 
   public void setPendingExportPayload(String payload) {
     this.pendingExportPayload = payload == null ? "" : payload;
+  }
+
+  public void runIo(Runnable task) {
+    ioExecutor.execute(task);
+  }
+
+  public void runOnMain(Runnable task) {
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+      task.run();
+    } else {
+      mainHandler.post(task);
+    }
+  }
+
+  public void setIoExecutorForTesting(Executor executor) {
+    this.ioExecutor = executor == null ? Executors.newSingleThreadExecutor() : executor;
+  }
+
+  public int[] getOrCreateDrillDraft(String drillId) {
+    return drillDrafts.computeIfAbsent(drillId, k -> new int[DRILL_DRAFT_LEN]);
+  }
+
+  public void clearDrillDraft(String drillId) {
+    drillDrafts.remove(drillId);
   }
 
   public void updateSettings(AppSettings updated) throws IOException {

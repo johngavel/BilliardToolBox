@@ -18,6 +18,7 @@ import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
@@ -137,11 +138,14 @@ public final class MatchScoringService {
   /** Records a mutually agreed APA 8-Ball or 9-Ball stalemated rack ({@code X}). */
   public MatchRecord recordStalemateRack() throws IOException {
     MatchRecord active = requireApaReady();
-    MatchRecord next =
-        active.discipline() == Discipline.APA_EIGHT_BALL
-            ? ApaEightBallEngine.recordStalemate(
-                active, currentState.rackBaseline(), clock.instant())
-            : ApaNineBallEngine.recordStalemate(active, clock.instant());
+    Instant now = clock.instant();
+    MatchRecord next;
+    if (active.discipline() == Discipline.APA_EIGHT_BALL) {
+      next = ApaEightBallEngine.recordStalemate(active, currentState.rackBaseline(), now);
+    } else {
+      MatchRecord flushed = NineBallTpaHelper.flushPendingStalemateTurnsIfNeeded(currentState, now);
+      next = ApaNineBallEngine.recordStalemate(flushed, now);
+    }
     return applyRackMutation("Stalemate Rack", next);
   }
 

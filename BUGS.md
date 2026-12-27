@@ -91,16 +91,159 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-067](#bug-067--replace-linked-tpa-break-balls-and-runturn-balls-text-inputs-with-plusminus-stepper-buttons) | Verified | Medium | TPA & Analytics | Replace numeric text inputs for Break Balls and Run/Turn Balls in Linked & Standalone TPA with `-` / `+` stepper buttons (greyed out when auto-filled in 9-Ball) | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
 | [BUG-068](#bug-068--move-8-ball-stalemate-rack-x-button-underneath-won-rack-in-combined-tpa-mode) | Verified | Low | Scorekeeper (8-Ball) | In APA 8-Ball + Combined TPA, move `Stalemate Rack (X)` underneath `Won Rack (*)` / `8-Ball Loss` instead of rendering a separate top card | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
 | [BUG-069](#bug-069--reword-tpa-turn-modifier-tags-add-inline-help-descriptions-and-compact-vertical-layout) | Verified | Medium | TPA & Analytics | Reword TPA Turn modifier tags, add `?` help dialog, and replace vertical checkbox stack with a collapsible 2-column chip panel | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
+| [BUG-070](#bug-070--elapsed-match-timer-stays-at-0000-and-archives-0-when-shot-clock-is-disabled) | Verified | High | Shot Clock | Elapsed Match Timer stays stuck at `00:00` (and archives `elapsedMillis = 0`) when Shot Clock is disabled or not manually started | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-071](#bug-071--backuprestoreservicedecodebundle-rejects-legacy-backups-containing-a-generic-profile-before-stripping-it) | Verified | High | Settings / Backup | `BackupRestoreService.decodeBundle` fails on legacy backups containing a `"generic"` / `"Generic"` profile before `normalizePlayers` can strip it | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-072](#bug-072--combined-apa-9-ball--tpa-drops-unlogged-current-turn-balls-on-a-stalemate-rack) | Verified | Medium | Scorekeeper (9-Ball) | Combined APA 9-Ball + TPA silently drops unlogged current-turn pocketed balls when `Stalemate Rack` is recorded | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-073](#bug-073--matchsetupdialog-exposes-generic-in-player-1-spinner-during-play-the-ghost-mode) | Verified | Medium | Play-the-Ghost | `MatchSetupDialog` leaves `"Generic (Untracked Opponent)"` selectable in Player 1 spinner in Play-the-Ghost mode | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-074](#bug-074--scorekeepercombinedtpacard-wipes-in-progress-turn-inputs-on-scorekeeper-mutations) | Verified | Medium | TPA & Analytics | `ScorekeeperCombinedTpaCard` resets Break Balls, Foul spinner, and Modifier chips whenever a ball, mode/tag, `+Safe`, `TO`, or `±1 Inn` is tapped | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-075](#bug-075--timercontrollerrelease-is-never-called-in-production-lifecycle-leaking-tonegenerator) | Verified | Medium | Shot Clock | `TimerController.release()` is never invoked in production lifecycle (`MainActivity.onDestroy`), leaking `ToneGenerator` and `tickRunnable` | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-076](#bug-076--synchronous-saf-io-backup-restore-and-rotated-log-reads-run-on-the-main-thread) | Verified | Medium | Core / Persistence | SAF export/restore file I/O, full backup restore, and rotating log reads execute synchronously on the Android Main Thread | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-077](#bug-077--screen-rotation-leaks-open-alertdialogs-and-loses-live-drill-counter-and-9-ball-mode-state) | Verified | Medium | Drills & Lab | Screen rotation leaks open `AlertDialog` windows and discards live Drill counter progress and 9-Ball tap-mode / rack-tag selection | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-078](#bug-078--form-dialogs-auto-dismiss-on-validation-error-saf-null-streams-fail-silently-and-replace-all-lacks-active-session-warning) | Verified | Low | Settings / Backup | Form dialogs auto-dismiss on validation error; SAF null streams fail silently without clearing staged payloads; `Replace All` wipes active sessions without warning | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-079](#bug-079--matchhistorydialog-summary-pill-mislabels-tracked-win-rate-as-p1-win-when-player-1-is-generic) | Verified | Low | TPA & Analytics | `MatchHistoryDialog` summary pill hardcodes `"(P1 Win ...)"` even when Player 1 is `Generic` and Player 2 is the tracked player | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-080](#bug-080--release-workflow-omits-generatejavadoc-and-documentation-has-minor-drift-vs-code) | Verified | Low | Build / CI | `.github/workflows/release.yml` omits `generateJavadoc`; `TRACEABILITY_MATRIX.md`, `DESIGN.md`, and `CODING_STANDARDS.md` have minor drift | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
 
 ---
 
 ## Open Issues
 
-*(None — all 69 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
+*(None — all 80 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
 
 ---
 
 ## Resolved Issues
+
+### BUG-070 — Elapsed Match Timer stays at `00:00` and archives `0` when Shot Clock is disabled
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Shot Clock
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added `ShotClockStateMachine.startMatchTimer()` and `TimerController.startMatchTimer()` and invoked it from `MatchSetupDialog.startMatch()` after `resetMatchTimer()` / `onNewRack()` so elapsed match duration ticks and persists independently of whether the inline per-shot countdown is enabled. Verified via `CodeReviewV2RegressionTest` and `CodeReviewV2UiRegressionTest`.
+
+### BUG-071 — `BackupRestoreService.decodeBundle` rejects legacy backups containing a `"generic"` profile before stripping it
+
+- **Status:** Verified
+- **Severity:** High
+- **Area:** Settings / Backup
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added `BackupRestoreService.stripReservedGenericPlayers(JsonObject)` prior to `GSON.fromJson(...)` in `decodeBundle()` so legacy `"generic"` / `"Generic"` entries in the raw `players` JSON array are stripped cleanly before `PlayerProfile` validation while preserving `profileId = "generic"` references on matches and TPA sessions. Verified via `CodeReviewV2RegressionTest`.
+
+### BUG-072 — Combined APA 9-Ball + TPA drops unlogged current-turn balls on a Stalemate Rack
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added `NineBallTpaHelper.flushPendingStalemateTurnsIfNeeded()` called inside `MatchScoringService.recordStalemateRack()` to credit any unlogged balls pocketed since `turnStartRackState` as a neutral `NONE` / `NONE` entry for the stalemated rack, and updated `TpaCalculatorEngine.qualifiesForPositionFiveB()` so neutral non-foul stalemate flushes charge `0` errors and undo cleanly. Verified via `CodeReviewV2RegressionTest`.
+
+### BUG-073 — `MatchSetupDialog` exposes `"Generic"` in Player 1 spinner during Play-the-Ghost mode
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Play-the-Ghost
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Updated `MatchSetupDialog` and `MatchSetupProfileSync.setPlayerOneGenericAllowed()` to dynamically omit `"Generic (Untracked Opponent)"` from `p1Spinner` whenever Play-the-Ghost is selected and restore it in APA modes while preserving any selected saved profile. Verified via `CodeReviewV2UiRegressionTest`.
+
+### BUG-074 — `ScorekeeperCombinedTpaCard` wipes in-progress turn inputs on Scorekeeper mutations
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added `TpaUiWidgets.TurnDraft` held by `ScorekeeperTabView` and wired `ScorekeeperCombinedTpaCard` steppers, spinners, and collapsible `ModifierPanel` to preserve in-progress turn inputs across non-turn-ending Scorekeeper re-renders, resetting only when a turn is submitted, rack changes, or match changes. Verified via `CodeReviewV2UiRegressionTest`.
+
+### BUG-075 — `TimerController.release()` is never called in production lifecycle, leaking `ToneGenerator`
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Shot Clock
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Released `ToneGenerator` in `TimerController.removeListener()` when no listeners remain attached and called `app.timerController().release()` in `MainActivity.onDestroy()` when finishing.
+
+### BUG-076 — Synchronous SAF I/O, backup restore, and rotated log reads run on the Main Thread
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added a shared single-thread background executor (`runIo` / `runOnMain`) in `BilliardToolBoxApp` and offloaded SAF export writes, SAF backup reads/restores (`MainActivitySafHelper`), and rotated diagnostic log reads (`AboutAndLogsDialog`) off the Android Main Thread.
+
+### BUG-077 — Screen rotation leaks open `AlertDialog`s and loses live Drill counter and 9-Ball mode state
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Drills & Lab
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added `DialogLifecycleHelper` (`showTracked`, `showValidated`, `dismissAll`) called from `MainActivity.onDestroy()`, persisted `nineBallUiState` (`TapMode` + `RackTag`) through `MainActivity.onSaveInstanceState`, and backed `DrillDialogs` live counters with per-drill drafts in `BilliardToolBoxApp` so reopening resumes where you left off. Verified via `CodeReviewV2UiRegressionTest`.
+
+### BUG-078 — Form dialogs auto-dismiss on validation error, SAF null streams fail silently, and `Replace All` lacks active-session warning
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Settings / Backup
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Wired all 6 form dialogs (`MatchSetupDialog`, `SettingsDialog`, `PlayerProfilesDialog`, `TpaSetupAndSaveDialogs`, `DrillDialogs`, `BreakLogFormDialog`) through `DialogLifecycleHelper.showValidated()` so invalid forms remain open; added explicit error reporting and staged-payload cleanup on null SAF streams; and added an explicit confirmation dialog before `Replace All` wipes active sessions. Verified via `CodeReviewV2UiRegressionTest`.
+
+### BUG-079 — `MatchHistoryDialog` summary pill mislabels tracked win rate as `"P1 Win"` when Player 1 is `Generic`
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Updated `MatchHistoryDialog` summary pill to display `"(Win %.0f%%)"` instead of `"(P1 Win %.0f%%)"`. Verified via `CodeReviewV2UiRegressionTest`.
+
+### BUG-080 — Release workflow omits `generateJavadoc` and documentation has minor drift vs code
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Build / CI
+- **Found In:** `v0.1.6` (`bdad32d`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added `generateJavadoc` to `.github/workflows/release.yml` and aligned `docs/TRACEABILITY_MATRIX.md` (`v0.1.6`, `90/90` tests, `generateJavadoc` / `generateCoverageBadge`), `docs/DESIGN.md` (`shotClockEnabled`, `RackBaseline`), and `docs/CODING_STANDARDS.md` (`DEFAULT_SHOT_SECONDS = 20`).
 
 ### BUG-063 — Mid-word button text wrapping on `360dp` phones in 9-Ball Scorekeeper and Shot Clock
 

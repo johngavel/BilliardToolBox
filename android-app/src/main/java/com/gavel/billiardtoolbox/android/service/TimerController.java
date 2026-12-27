@@ -91,6 +91,9 @@ public final class TimerController {
 
   public void removeListener(Listener listener) {
     listeners.remove(listener);
+    if (listeners.isEmpty()) {
+      releaseToneGenerator();
+    }
   }
 
   public ShotClockStateMachine.Snapshot snapshot() {
@@ -160,6 +163,12 @@ public final class TimerController {
   public void resetMatchTimer() {
     stateMachine.resetMatchTimer();
     lastCueLevel = ShotClockAlertLevel.NORMAL;
+    persistState();
+    syncTickerAndNotify();
+  }
+
+  public void startMatchTimer() {
+    stateMachine.startMatchTimer();
     persistState();
     syncTickerAndNotify();
   }

@@ -56,12 +56,15 @@ final class TpaSetupAndSaveDialogs {
     scroll.addView(form);
 
     SetupForm fields = buildSetupForm(context, app, soloMode, profiles, form);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(soloMode ? "New 1P Solo TPA Session" : "New 2P 1v1 TPA Session")
-        .setView(scroll)
-        .setPositiveButton("Start", (d, w) -> startSession(context, app, fields, onCreated))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(soloMode ? "New 1P Solo TPA Session" : "New 2P 1v1 TPA Session")
+            .setView(scroll)
+            .setPositiveButton("Start", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> startSession(context, app, fields, onCreated));
   }
 
   private static SetupForm buildSetupForm(
@@ -120,7 +123,7 @@ final class TpaSetupAndSaveDialogs {
     UiSupport.addLabeledField(form, context, "Session Notes (Optional)", f.notes());
   }
 
-  private static void startSession(
+  private static boolean startSession(
       Context context, BilliardToolBoxApp app, SetupForm f, Runnable onCreated) {
     try {
       int starter = f.soloMode() ? 1 : f.starterSpinner().getSelectedItemPosition() + 1;
@@ -140,8 +143,10 @@ final class TpaSetupAndSaveDialogs {
                   f.date()[0],
                   f.notes().getText().toString()));
       onCreated.run();
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Unable to Start TPA Session", ex);
+      return false;
     }
   }
 

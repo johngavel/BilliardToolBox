@@ -40,7 +40,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
   - **Cyclomatic complexity:** Keep **≤ 10** per method (prefer enums, lookup maps, and small helpers over long `if/else if` chains).
   - **Nesting depth:** Keep **≤ 3 levels** using early returns / guard clauses.
   - **Parameter count:** Keep **≤ 5 parameters** per method (group related inputs into a small record/request object when needed).
-  - **No magic numbers or hardcoded keys:** Extract thresholds and filenames (`MAX_UNDO_STACK = 50`, `MAX_NOTE_LENGTH = 500`, `DEFAULT_SHOT_SECONDS = 30`, JSON filenames) into named `static final` constants.
+  - **No magic numbers or hardcoded keys:** Extract thresholds and filenames (`MAX_UNDO_STACK = 50`, `MAX_NOTE_LENGTH = 500`, `DEFAULT_SHOT_SECONDS = 20`, JSON filenames) into named `static final` constants.
   - **No duplicated logic:** Extract shared helpers instead of copying blocks across methods or classes.
 
 ---

@@ -78,12 +78,15 @@ public final class MatchSetupDialog {
 
     SetupFields fields = createFields(context, app, startWithGhost, profiles);
     attachFormLayout(context, form, fields, profiles);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("New Practice Match")
-        .setView(scroll)
-        .setPositiveButton("Start Match", (d, w) -> startMatch(context, app, fields, onCreated))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("New Practice Match")
+            .setView(scroll)
+            .setPositiveButton("Start Match", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> startMatch(context, app, fields, onCreated));
   }
 
   private static SetupFields createFields(
@@ -95,7 +98,7 @@ public final class MatchSetupDialog {
     discSpinner.setSelection(startWithGhost ? 2 : 0);
     Spinner tableSpinner = UiSupport.makeSpinner(context, List.of(TableSize.values()));
     tableSpinner.setSelection(app.settings().defaultTableSize().ordinal());
-    List<String> profileLabels = buildProfileLabels(profiles);
+    List<String> profileLabels = buildProfileLabels(profiles, true);
     Spinner ghostBalls = UiSupport.makeSpinner(context, GHOST_BALL_OPTIONS);
     ghostBalls.setSelection(GHOST_NINE_INDEX);
     CheckBox tpaCheck = new CheckBox(context);
@@ -230,10 +233,11 @@ public final class MatchSetupDialog {
           boolean ghost = d == Discipline.PLAY_THE_GHOST;
           setVisibilityAll(apaOnly, ghost ? View.GONE : View.VISIBLE);
           setVisibilityAll(ghostOnly, ghost ? View.VISIBLE : View.GONE);
-          if (ghost) {
-            MatchSetupProfileSync.clearGenericForSolo(
-                f.p1Spinner(), f.p1Name(), f.p1ProfileId(), sync);
-          }
+          MatchSetupProfileSync.setPlayerOneGenericAllowed(
+              new MatchSetupProfileSync.GenericToggle(
+                  f.p1Spinner(), f.p1Name(), profiles, f.p1ProfileId(), sync),
+              !ghost,
+              buildProfileLabels(profiles, !ghost));
           MatchSetupProfileSync.syncSkillForProfile(d, profiles, f.p1ProfileId()[0], f.sl1());
           MatchSetupProfileSync.syncSkillForProfile(d, profiles, f.p2ProfileId()[0], f.sl2());
         };
@@ -251,7 +255,7 @@ public final class MatchSetupDialog {
     refresh.run();
   }
 
-  private static void startMatch(
+  private static boolean startMatch(
       Context context, BilliardToolBoxApp app, SetupFields f, Runnable onCreated) {
     try {
       Discipline d = (Discipline) f.discSpinner().getSelectedItem();
@@ -263,9 +267,12 @@ public final class MatchSetupDialog {
       }
       app.timerController().resetMatchTimer();
       app.timerController().onNewRack();
+      app.timerController().startMatchTimer();
       onCreated.run();
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Unable to Start Match", ex);
+      return false;
     }
   }
 
@@ -315,10 +322,13 @@ public final class MatchSetupDialog {
     }
   }
 
-  private static List<String> buildProfileLabels(List<PlayerProfile> profiles) {
+  private static List<String> buildProfileLabels(
+      List<PlayerProfile> profiles, boolean allowGeneric) {
     List<String> labels = new ArrayList<>();
     labels.add("(Custom Player)");
-    labels.add("Generic (Untracked Opponent)");
+    if (allowGeneric) {
+      labels.add("Generic (Untracked Opponent)");
+    }
     for (PlayerProfile p : profiles) {
       labels.add(p.name() + " (8B SL" + p.eightBallSl() + " / 9B SL" + p.nineBallSl() + ")");
     }

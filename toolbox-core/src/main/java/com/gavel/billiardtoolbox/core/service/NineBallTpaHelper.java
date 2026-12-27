@@ -122,6 +122,36 @@ final class NineBallTpaHelper {
         now);
   }
 
+  static MatchRecord flushPendingStalemateTurnsIfNeeded(ActiveMatchState state, Instant now) {
+    MatchRecord active = state.activeMatch();
+    if (active == null || active.discipline() != Discipline.APA_NINE_BALL || !active.tpaEnabled()) {
+      return active;
+    }
+    int first = active.activePlayer();
+    int second = first == 1 ? 2 : 1;
+    List<TpaInningEntry> updatedInnings = active.tpaInnings();
+    for (int player : new int[] {first, second}) {
+      int unlogged =
+          ApaNineBallEngine.countNewBallsPocketed(
+              state.turnStartRackState(), active.nineBallRackState(), player);
+      if (unlogged > 0) {
+        TpaTurnRequest req = TpaTurnRequest.basic(player, 0, unlogged, false, TpaEndCategory.NONE);
+        updatedInnings =
+            TpaCalculatorEngine.appendApaTurnEntry(
+                updatedInnings, active.inningCount() + 1, active.currentRackNumber(), req);
+      }
+    }
+    if (updatedInnings == active.tpaInnings()) {
+      return active;
+    }
+    return buildTurnRecord(
+        active,
+        new PlayerSlot[] {active.playerOne(), active.playerTwo()},
+        new int[] {active.activePlayer(), active.inningCount()},
+        updatedInnings,
+        now);
+  }
+
   private static boolean isFlushEligible(MatchRecord active) {
     return active != null
         && active.discipline() == Discipline.APA_NINE_BALL

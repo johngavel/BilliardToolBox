@@ -194,7 +194,8 @@ public final class TpaCalculatorEngine {
     if (entry.rackWon()) {
       return false;
     }
-    if (posFiveA && entry.endCategory() == TpaEndCategory.NONE) {
+    if (entry.endCategory() == TpaEndCategory.NONE
+        && (posFiveA || entry.foulCategory() == TpaFoulCategory.NONE)) {
       return false;
     }
     boolean easyMissExempt =

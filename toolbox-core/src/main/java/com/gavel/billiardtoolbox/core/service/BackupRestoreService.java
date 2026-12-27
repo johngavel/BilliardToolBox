@@ -20,6 +20,8 @@ import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.storage.JsonStore;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.time.Clock;
@@ -91,9 +93,10 @@ public final class BackupRestoreService {
   }
 
   private BackupBundle decodeBundle(JsonObject root) throws IOException {
+    JsonObject sanitized = stripReservedGenericPlayers(root);
     final BackupBundle bundle;
     try {
-      bundle = GSON.fromJson(root, BackupBundle.class);
+      bundle = GSON.fromJson(sanitized, BackupBundle.class);
     } catch (RuntimeException ex) {
       throw new IOException("Invalid backup archive JSON: " + ex.getMessage(), ex);
     }
@@ -101,6 +104,37 @@ public final class BackupRestoreService {
       throw new IOException("Incomplete backup archive missing required fields");
     }
     return bundle;
+  }
+
+  private static JsonObject stripReservedGenericPlayers(JsonObject root) {
+    if (!root.has("players") || !root.get("players").isJsonArray()) {
+      return root;
+    }
+    JsonArray filtered = new JsonArray();
+    for (JsonElement elem : root.getAsJsonArray("players")) {
+      if (elem != null
+          && elem.isJsonObject()
+          && isReservedGenericPlayerJson(elem.getAsJsonObject())) {
+        continue;
+      }
+      filtered.add(elem);
+    }
+    JsonObject copy = root.deepCopy();
+    copy.add("players", filtered);
+    return copy;
+  }
+
+  private static boolean isReservedGenericPlayerJson(JsonObject obj) {
+    JsonElement idElement = obj.get("id");
+    if (idElement != null
+        && idElement.isJsonPrimitive()
+        && PlayerProfile.isGenericId(idElement.getAsString())) {
+      return true;
+    }
+    JsonElement nameElement = obj.get("name");
+    return nameElement != null
+        && nameElement.isJsonPrimitive()
+        && PlayerProfile.isReservedGenericName(nameElement.getAsString());
   }
 
   private BackupBundle.BackupRestoreResult applyReplace(BackupBundle incoming, Instant now)

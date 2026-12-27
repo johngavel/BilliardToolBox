@@ -146,15 +146,18 @@ public final class PlayerProfilesDialog {
     ProfileForm form = new ProfileForm(name, sl8, sl9, primary);
     ScrollView scroll = new ScrollView(context);
     scroll.addView(col);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(existing == null ? "Add Player Profile" : "Edit Player Profile")
-        .setView(scroll)
-        .setPositiveButton("Save", (d, w) -> saveProfile(context, app, existing, form, onDone))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(existing == null ? "Add Player Profile" : "Edit Player Profile")
+            .setView(scroll)
+            .setPositiveButton("Save", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> saveProfile(context, app, existing, form, onDone));
   }
 
-  private static void saveProfile(
+  private static boolean saveProfile(
       Context context,
       BilliardToolBoxApp app,
       PlayerProfile existing,
@@ -171,8 +174,10 @@ public final class PlayerProfilesDialog {
       }
       onDone.run();
       UiSupport.showToast(context, "Saved player profile");
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Invalid Profile", ex);
+      return false;
     }
   }
 }
