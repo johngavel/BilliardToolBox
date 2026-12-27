@@ -22,7 +22,9 @@ import com.gavel.billiardtoolbox.core.model.ShotClockConfig;
 import com.gavel.billiardtoolbox.core.service.ShotClockStateMachine;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-/** Shot Clock & Elapsed Match Timer tab supporting presets, 60s APA timeouts, and extensions. */
+/**
+ * Shot Clock &amp; Elapsed Match Timer tab supporting presets, 60s APA timeouts, and extensions.
+ */
 public final class ShotClockTabView implements TimerController.Listener {
 
   private static final int[] SHOT_PRESETS = {20, 30, 45, 60};

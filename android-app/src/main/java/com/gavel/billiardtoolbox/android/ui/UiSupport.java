@@ -59,7 +59,6 @@ public final class UiSupport {
 
   private static final int PILL_CORNER_DP = 999;
   private static final int MIN_TOUCH_TARGET_DP = 48;
-  private static final int COMPACT_BUTTON_DP = 48;
   private static final long MS_PER_SECOND = 1000L;
   private static final long SECONDS_PER_HOUR = 3600L;
   private static final long SECONDS_PER_MINUTE = 60L;
@@ -170,10 +169,7 @@ public final class UiSupport {
   public static MaterialButton makePrimaryButton(
       Context context, String text, View.OnClickListener onClick) {
     MaterialButton btn = new MaterialButton(context);
-    btn.setText(text);
-    btn.setAllCaps(false);
-    btn.setMinHeight(dp(context, MIN_TOUCH_TARGET_DP));
-    btn.setMinimumHeight(dp(context, MIN_TOUCH_TARGET_DP));
+    styleActionButton(btn, context, text, GAP_LG, GAP_SM);
     btn.setBackgroundTintList(ColorStateList.valueOf(color(context, R.color.accent)));
     btn.setTextColor(color(context, android.R.color.white));
     btn.setOnClickListener(onClick);
@@ -185,10 +181,7 @@ public final class UiSupport {
     MaterialButton btn =
         new MaterialButton(
             context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-    btn.setText(text);
-    btn.setAllCaps(false);
-    btn.setMinHeight(dp(context, MIN_TOUCH_TARGET_DP));
-    btn.setMinimumHeight(dp(context, MIN_TOUCH_TARGET_DP));
+    styleActionButton(btn, context, text, PAD_COMPACT, GAP_SM);
     btn.setTextColor(color(context, R.color.accent_pill_fg));
     btn.setStrokeColor(ColorStateList.valueOf(color(context, R.color.accent)));
     btn.setOnClickListener(onClick);
@@ -199,12 +192,19 @@ public final class UiSupport {
       Context context, String text, View.OnClickListener onClick) {
     MaterialButton btn = makeSecondaryButton(context, text, onClick);
     btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, SP_SMALL);
-    int h = dp(context, PAD_COMPACT);
+    int h = dp(context, GAP_MD);
     int v = dp(context, GAP_XS);
     btn.setPadding(h, v, h, v);
-    btn.setMinHeight(dp(context, COMPACT_BUTTON_DP));
-    btn.setMinimumHeight(dp(context, COMPACT_BUTTON_DP));
     return btn;
+  }
+
+  private static void styleActionButton(
+      MaterialButton btn, Context ctx, String text, int hDp, int vDp) {
+    btn.setText(text);
+    btn.setAllCaps(false);
+    btn.setPadding(dp(ctx, hDp), dp(ctx, vDp), dp(ctx, hDp), dp(ctx, vDp));
+    btn.setMinHeight(dp(ctx, MIN_TOUCH_TARGET_DP));
+    btn.setMinimumHeight(dp(ctx, MIN_TOUCH_TARGET_DP));
   }
 
   public static LinearLayout.LayoutParams weightedParams(Context context, int marginEndDp) {

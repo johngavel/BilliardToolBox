@@ -61,7 +61,7 @@ public final class ApaNineBallEngine {
    * @param match active APA 9-Ball match
    * @param ballNumber ball number ({@code 1..9})
    * @param status new status (`9` + {@link BallStatus#DEAD} spots back to {@code UNPOCKETED})
-   * @param outcomeTag optional tag (`B&R`, `9OS`, or empty)
+   * @param outcomeTag optional tag ({@code B&R}, {@code 9OS}, or empty)
    * @param now timestamp
    * @return updated {@link MatchRecord}
    */
@@ -140,9 +140,9 @@ public final class ApaNineBallEngine {
   }
 
   /**
-   * Increases the winning player's SL by {@code +1} (`SL < 9`), logs a {@link StepUpMilestone}
-   * preserving who won at that point, advances {@code currentRackNumber} if the winning point
-   * finalized the rack on the 9-ball, and resumes the active match cleanly.
+   * Increases the winning player's SL by {@code +1} ({@code SL < 9}), logs a {@link
+   * StepUpMilestone} preserving who won at that point, advances {@code currentRackNumber} if the
+   * winning point finalized the rack on the 9-ball, and resumes the active match cleanly.
    *
    * @param match active or completed 9-Ball match whose winner has SL &lt; 9
    * @param winnerPlayer winning player (`1` or `2`)
@@ -218,6 +218,7 @@ public final class ApaNineBallEngine {
         m.rackHistory(),
         m.stepUpMilestones(),
         m.tpaEnabled(),
+        m.shotClockEnabled(),
         m.tpaInnings(),
         m.elapsedMillis(),
         won,
@@ -266,6 +267,7 @@ public final class ApaNineBallEngine {
         history,
         m.stepUpMilestones(),
         m.tpaEnabled(),
+        m.shotClockEnabled(),
         m.tpaInnings(),
         m.elapsedMillis(),
         won,

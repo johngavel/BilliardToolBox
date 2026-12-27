@@ -6,8 +6,6 @@
 package com.gavel.billiardtoolbox.android.ui;
 
 import android.content.Context;
-import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import com.gavel.billiardtoolbox.R;
@@ -24,9 +22,17 @@ import com.gavel.billiardtoolbox.core.service.TpaCalculatorEngine;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 
-/** Combined APA 8-Ball / 9-Ball + Accu-Stats TPA turn-entry card with orthogonal fouls & errors. */
+/**
+ * Combined APA 8-Ball / 9-Ball + Accu-Stats TPA turn-entry card with steppers &amp; compact tags.
+ */
 final class ScorekeeperCombinedTpaCard {
 
+  private static final int EIGHT_BALL_MAX_RUN = 8;
+  private static final String KEY_PRE_SAFETY = "x";
+  private static final String KEY_EASY_MISS = "n";
+  private static final String KEY_MISCUE = "q";
+  private static final String KEY_KICK_FIRST = "kf";
+  private static final String KEY_KICK_MID = "km";
   private static final List<String> FOUL_LABELS =
       List.of("No Foul", "Pocket / Scratch Foul (P)", "No-Hit Foul (N)");
   private static final List<String> EIGHT_BALL_WIN_TAGS = List.of("Standard Win", "B&R", "8OB");
@@ -34,16 +40,12 @@ final class ScorekeeperCombinedTpaCard {
       List.of("Early 8", "Scratch on 8", "Wrong Pocket 8", "Scratch on 8OB");
 
   private record CombinedFields(
-      EditText breakInput,
-      EditText runInput,
+      TpaUiWidgets.BallStepper breakStepper,
+      TpaUiWidgets.BallStepper runStepper,
       Spinner foulSpinner,
       Spinner eightWinTag,
       Spinner eightLossTag,
-      CheckBox preSafety,
-      CheckBox easierSpot,
-      CheckBox miscue,
-      CheckBox kickFirst,
-      CheckBox kickMid) {}
+      TpaUiWidgets.ModifierPanel modifiers) {}
 
   private record CardHost(
       Context context,
@@ -120,7 +122,7 @@ final class ScorekeeperCombinedTpaCard {
 
   private static CombinedFields buildFields(
       Context context, BilliardToolBoxApp app, MatchRecord match, LinearLayout card) {
-    EditText[] ballInputs = addBallCountInputs(context, app, match, card);
+    TpaUiWidgets.BallStepper[] steppers = addBallSteppers(context, app, match, card);
     Spinner foulSpinner = UiSupport.makeSpinner(context, FOUL_LABELS);
     UiSupport.addLabeledField(
         card,
@@ -135,55 +137,51 @@ final class ScorekeeperCombinedTpaCard {
       UiSupport.addLabeledField(card, context, "8-Ball Rack Loss Tag (Opponent Wins)", lossTag);
     }
 
-    CheckBox preSafety = makeCheck(context, R.string.tpa_preplanned_safety_x);
-    CheckBox easierSpot = makeCheck(context, R.string.tpa_easier_spot_n);
-    CheckBox miscue = makeCheck(context, R.string.tpa_miscue_q);
-    CheckBox kickFirst = makeCheck(context, R.string.tpa_kick_first);
-    CheckBox kickMid = makeCheck(context, R.string.tpa_kick_mid);
-    card.addView(preSafety);
-    card.addView(easierSpot);
-    card.addView(miscue);
-    card.addView(kickFirst);
-    card.addView(kickMid);
-    return new CombinedFields(
-        ballInputs[0],
-        ballInputs[1],
-        foulSpinner,
-        winTag,
-        lossTag,
-        preSafety,
-        easierSpot,
-        miscue,
-        kickFirst,
-        kickMid);
+    TpaUiWidgets.ModifierPanel modifiers = buildModifierPanel(context);
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_XS));
+    card.addView(modifiers.view());
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    return new CombinedFields(steppers[0], steppers[1], foulSpinner, winTag, lossTag, modifiers);
   }
 
-  private static EditText[] addBallCountInputs(
+  private static TpaUiWidgets.ModifierPanel buildModifierPanel(Context context) {
+    return new TpaUiWidgets.ModifierPanel(
+        context,
+        List.of(
+            new TpaUiWidgets.ModifierOption(
+                KEY_PRE_SAFETY, context.getString(R.string.tpa_preplanned_safety_x), false),
+            new TpaUiWidgets.ModifierOption(
+                KEY_EASY_MISS, context.getString(R.string.tpa_easier_spot_n), false),
+            new TpaUiWidgets.ModifierOption(
+                KEY_MISCUE, context.getString(R.string.tpa_miscue_q), false),
+            new TpaUiWidgets.ModifierOption(
+                KEY_KICK_FIRST, context.getString(R.string.tpa_kick_first), false),
+            new TpaUiWidgets.ModifierOption(
+                KEY_KICK_MID, context.getString(R.string.tpa_kick_mid), false)));
+  }
+
+  private static TpaUiWidgets.BallStepper[] addBallSteppers(
       Context context, BilliardToolBoxApp app, MatchRecord match, LinearLayout card) {
     boolean isNineBall = match.discipline() == Discipline.APA_NINE_BALL;
     boolean isBreakTurn = app.matchService().isBreakTurnOfCurrentRack();
     int autoBalls = isNineBall ? app.matchService().previewCurrentNineBallTurnBalls() : 0;
 
+    boolean breakEnabled = !isNineBall || (isBreakTurn && autoBalls > 0);
+    int breakMax = isNineBall ? autoBalls : EIGHT_BALL_MAX_RUN;
+    String breakLabel = isNineBall && !isBreakTurn ? "Break (Not Break)" : "Break Balls";
+    String runLabel = isNineBall ? "Turn Balls (Auto)" : "Run Balls";
+
+    TpaUiWidgets.BallStepper breakStepper =
+        new TpaUiWidgets.BallStepper(context, breakLabel, 0, breakMax, breakEnabled);
+    TpaUiWidgets.BallStepper runStepper =
+        new TpaUiWidgets.BallStepper(
+            context, runLabel, autoBalls, isNineBall ? autoBalls : EIGHT_BALL_MAX_RUN, !isNineBall);
+
     LinearLayout ballsRow = UiSupport.makeRow(context);
-    EditText breakInput = UiSupport.makeNumberInput(context, "Break balls (0)", "0");
-    EditText runInput =
-        UiSupport.makeNumberInput(context, "Run balls (0)", String.valueOf(autoBalls));
-    if (isNineBall) {
-      runInput.setEnabled(false);
-      breakInput.setEnabled(isBreakTurn);
-    }
-    ballsRow.addView(
-        UiSupport.makeLabeledField(
-            context,
-            isNineBall && !isBreakTurn ? "Break (Not Break Turn)" : "Break Balls",
-            breakInput),
-        UiSupport.weightedParams(context, UiSupport.GAP_SM));
-    ballsRow.addView(
-        UiSupport.makeLabeledField(
-            context, isNineBall ? "Turn Balls (Auto)" : "Run Balls", runInput),
-        UiSupport.weightedParams(context, 0));
+    ballsRow.addView(breakStepper.view(), UiSupport.weightedParams(context, UiSupport.GAP_LG));
+    ballsRow.addView(runStepper.view(), UiSupport.weightedParams(context, 0));
     card.addView(ballsRow);
-    return new EditText[] {breakInput, runInput};
+    return new TpaUiWidgets.BallStepper[] {breakStepper, runStepper};
   }
 
   private static void addEndTurnButtons(CardHost host, LinearLayout card, CombinedFields f) {
@@ -229,6 +227,14 @@ final class ScorekeeperCombinedTpaCard {
             context, "8-Ball Loss (Opp Wins)", v -> submitEightBallLoss(host, f)),
         UiSupport.weightedParams(context, 0));
     card.addView(row);
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    card.addView(
+        UiSupport.makeSmallButton(
+            context,
+            "Stalemate Rack (X)",
+            v ->
+                ScorekeeperEightBallControls.confirmStalemate(
+                    context, host.app(), host.match(), null, host.mutate())));
   }
 
   private static void submitDryBreak(CardHost host, CombinedFields f) {
@@ -295,7 +301,7 @@ final class ScorekeeperCombinedTpaCard {
   private static TpaTurnRequest buildRequest(CardHost host, CombinedFields f, TurnOutcome outcome) {
     MatchRecord match = host.match();
     BilliardToolBoxApp app = host.app();
-    int breakBalls = parseNonNeg(f.breakInput().getText().toString());
+    int breakBalls = f.breakStepper().value();
     int runBalls;
     if (outcome.zeroRun()) {
       runBalls = 0;
@@ -305,9 +311,10 @@ final class ScorekeeperCombinedTpaCard {
           app.matchService().isBreakTurnOfCurrentRack() ? Math.min(breakBalls, totalTurn) : 0;
       runBalls = Math.max(0, totalTurn - breakBalls);
     } else {
-      runBalls = parseNonNeg(f.runInput().getText().toString());
+      runBalls = f.runStepper().value();
     }
     TpaEndCategory endCat = outcome.endCat();
+    TpaUiWidgets.ModifierPanel mods = f.modifiers();
     return new TpaTurnRequest(
         match.activePlayer(),
         breakBalls,
@@ -316,12 +323,12 @@ final class ScorekeeperCombinedTpaCard {
         endCat,
         outcome.foul(),
         null,
-        endCat == TpaEndCategory.MISS && f.easierSpot().isChecked(),
-        endCat == TpaEndCategory.SAFETY && f.preSafety().isChecked(),
+        endCat == TpaEndCategory.MISS && mods.isSelected(KEY_EASY_MISS),
+        endCat == TpaEndCategory.SAFETY && mods.isSelected(KEY_PRE_SAFETY),
         false,
-        endCat == TpaEndCategory.MISS && f.miscue().isChecked(),
-        f.kickFirst().isChecked(),
-        f.kickMid().isChecked());
+        endCat == TpaEndCategory.MISS && mods.isSelected(KEY_MISCUE),
+        mods.isSelected(KEY_KICK_FIRST),
+        mods.isSelected(KEY_KICK_MID));
   }
 
   private static TpaFoulCategory selectedFoul(Spinner spinner, TpaEndCategory endCat) {
@@ -333,19 +340,5 @@ final class ScorekeeperCombinedTpaCard {
       return TpaFoulCategory.NO_HIT_FOUL;
     }
     return endCat == TpaEndCategory.NONE ? TpaFoulCategory.POCKET_FOUL : TpaFoulCategory.NONE;
-  }
-
-  private static CheckBox makeCheck(Context context, int resId) {
-    CheckBox box = new CheckBox(context);
-    box.setText(resId);
-    return box;
-  }
-
-  private static int parseNonNeg(String raw) {
-    try {
-      return Math.max(0, Integer.parseInt(raw.trim()));
-    } catch (Exception ex) {
-      return 0;
-    }
   }
 }

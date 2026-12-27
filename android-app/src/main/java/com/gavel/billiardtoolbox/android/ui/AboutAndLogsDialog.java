@@ -11,7 +11,7 @@ import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.BuildInfo;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-/** Help & About dialog with version/license notices and Copy/Share diagnostic log viewer. */
+/** Help &amp; About dialog with version/license notices and Copy/Share diagnostic log viewer. */
 public final class AboutAndLogsDialog {
 
   private AboutAndLogsDialog() {}

@@ -51,3 +51,15 @@ tasks.named('jacocoTestReport', JacocoReport).configure {
     html.required = true
   }
 }
+
+tasks.named('javadoc', Javadoc).configure {
+  options.encoding = 'UTF-8'
+  options.charSet = 'UTF-8'
+  options.docEncoding = 'UTF-8'
+  options.memberLevel = JavadocMemberLevel.PACKAGE
+  options.windowTitle = 'Billiard ToolBox Core API'
+  options.docTitle = "Billiard ToolBox Core ${rootProject.ext.appFullVersion} API"
+  options.addBooleanOption('Xdoclint:all,-missing', true)
+  options.addBooleanOption('Werror', true)
+  options.quiet()
+}

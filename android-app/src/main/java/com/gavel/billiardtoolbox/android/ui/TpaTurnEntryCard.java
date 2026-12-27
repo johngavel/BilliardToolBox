@@ -6,8 +6,6 @@
 package com.gavel.billiardtoolbox.android.ui;
 
 import android.content.Context;
-import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import com.gavel.billiardtoolbox.R;
@@ -18,23 +16,25 @@ import com.gavel.billiardtoolbox.core.model.TpaTurnRequest;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Standalone Accu-Stats TPA turn-entry card supporting orthogonal end-category + foul frames. */
+/** Standalone Accu-Stats TPA turn-entry card using -/+ steppers and compact modifier chips. */
 final class TpaTurnEntryCard {
 
+  private static final int MAX_STANDALONE_BALLS = 15;
+  private static final String KEY_PRE_SAFETY = "x";
+  private static final String KEY_SOLO_SAFE_OK = "solo";
+  private static final String KEY_PUSH_OUT = "p";
+  private static final String KEY_EASY_MISS = "n";
+  private static final String KEY_MISCUE = "q";
+  private static final String KEY_KICK_FIRST = "kf";
+  private static final String KEY_KICK_MID = "km";
   private static final List<String> FOUL_LABELS =
       List.of("No Foul", "Pocket / Scratch Foul (P)", "No-Hit Foul (N)");
 
   private record TurnControls(
-      EditText breakInput,
-      EditText runInput,
+      TpaUiWidgets.BallStepper breakStepper,
+      TpaUiWidgets.BallStepper runStepper,
       Spinner foulSpinner,
-      CheckBox soloSafeOk,
-      CheckBox easierSpot,
-      CheckBox preSafety,
-      CheckBox pushOut,
-      CheckBox miscue,
-      CheckBox kickFirst,
-      CheckBox kickMid) {}
+      TpaUiWidgets.ModifierPanel modifiers) {}
 
   private TpaTurnEntryCard() {}
 
@@ -52,7 +52,7 @@ final class TpaTurnEntryCard {
 
   private static TurnControls buildControls(
       Context context, TpaMatchRecord session, LinearLayout card) {
-    EditText[] counts = addCountsRow(context, card);
+    TpaUiWidgets.BallStepper[] steppers = addBallSteppers(context, card);
     Spinner foulSpinner = UiSupport.makeSpinner(context, FOUL_LABELS);
     UiSupport.addLabeledField(
         card,
@@ -60,45 +60,46 @@ final class TpaTurnEntryCard {
         "Foul Modifier (combines with Miss / Kick / Safety / Foul Only)",
         foulSpinner);
 
-    CheckBox preSafety = makeCheck(context, R.string.tpa_preplanned_safety_x, false);
-    CheckBox soloSafeOk = makeCheck(context, R.string.tpa_solo_safety_ok, true);
-    CheckBox easierSpot = makeCheck(context, R.string.tpa_easier_spot_n, false);
-    CheckBox pushOut = makeCheck(context, R.string.tpa_push_out_p, false);
-    CheckBox miscue = makeCheck(context, R.string.tpa_miscue_q, false);
-    CheckBox kickFirst = makeCheck(context, R.string.tpa_kick_first, false);
-    CheckBox kickMid = makeCheck(context, R.string.tpa_kick_mid, false);
-
-    card.addView(preSafety);
-    card.addView(session.soloMode() ? soloSafeOk : pushOut);
-    card.addView(easierSpot);
-    card.addView(miscue);
-    card.addView(kickFirst);
-    card.addView(kickMid);
-    return new TurnControls(
-        counts[0],
-        counts[1],
-        foulSpinner,
-        soloSafeOk,
-        easierSpot,
-        preSafety,
-        pushOut,
-        miscue,
-        kickFirst,
-        kickMid);
+    TpaUiWidgets.ModifierPanel modifiers = buildModifierPanel(context, session.soloMode());
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_XS));
+    card.addView(modifiers.view());
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    return new TurnControls(steppers[0], steppers[1], foulSpinner, modifiers);
   }
 
-  private static EditText[] addCountsRow(Context context, LinearLayout card) {
+  private static TpaUiWidgets.ModifierPanel buildModifierPanel(Context context, boolean soloMode) {
+    TpaUiWidgets.ModifierOption modeOption =
+        soloMode
+            ? new TpaUiWidgets.ModifierOption(
+                KEY_SOLO_SAFE_OK, context.getString(R.string.tpa_solo_safety_ok), true)
+            : new TpaUiWidgets.ModifierOption(
+                KEY_PUSH_OUT, context.getString(R.string.tpa_push_out_p), false);
+    return new TpaUiWidgets.ModifierPanel(
+        context,
+        List.of(
+            new TpaUiWidgets.ModifierOption(
+                KEY_PRE_SAFETY, context.getString(R.string.tpa_preplanned_safety_x), false),
+            modeOption,
+            new TpaUiWidgets.ModifierOption(
+                KEY_EASY_MISS, context.getString(R.string.tpa_easier_spot_n), false),
+            new TpaUiWidgets.ModifierOption(
+                KEY_MISCUE, context.getString(R.string.tpa_miscue_q), false),
+            new TpaUiWidgets.ModifierOption(
+                KEY_KICK_FIRST, context.getString(R.string.tpa_kick_first), false),
+            new TpaUiWidgets.ModifierOption(
+                KEY_KICK_MID, context.getString(R.string.tpa_kick_mid), false)));
+  }
+
+  private static TpaUiWidgets.BallStepper[] addBallSteppers(Context context, LinearLayout card) {
+    TpaUiWidgets.BallStepper breakStepper =
+        new TpaUiWidgets.BallStepper(context, "Break Balls", 0, MAX_STANDALONE_BALLS, true);
+    TpaUiWidgets.BallStepper runStepper =
+        new TpaUiWidgets.BallStepper(context, "Run Balls", 0, MAX_STANDALONE_BALLS, true);
     LinearLayout countsRow = UiSupport.makeRow(context);
-    EditText breakInput = UiSupport.makeNumberInput(context, "Break balls (0)", "0");
-    EditText runInput = UiSupport.makeNumberInput(context, "Run balls (0)", "0");
-    countsRow.addView(
-        UiSupport.makeLabeledField(context, "Break Balls", breakInput),
-        UiSupport.weightedParams(context, UiSupport.GAP_SM));
-    countsRow.addView(
-        UiSupport.makeLabeledField(context, "Run Balls", runInput),
-        UiSupport.weightedParams(context, 0));
+    countsRow.addView(breakStepper.view(), UiSupport.weightedParams(context, UiSupport.GAP_LG));
+    countsRow.addView(runStepper.view(), UiSupport.weightedParams(context, 0));
     card.addView(countsRow);
-    return new EditText[] {breakInput, runInput};
+    return new TpaUiWidgets.BallStepper[] {breakStepper, runStepper};
   }
 
   private static void addActionButtons(
@@ -158,10 +159,11 @@ final class TpaTurnEntryCard {
   }
 
   private static TpaTurnRequest toDryBreakRequest(TpaMatchRecord session, TurnControls c) {
+    TpaUiWidgets.ModifierPanel mods = c.modifiers();
     return new TpaTurnRequest(
         session.activePlayer(),
-        parseNonNeg(c.breakInput().getText().toString()),
-        parseNonNeg(c.runInput().getText().toString()),
+        c.breakStepper().value(),
+        c.runStepper().value(),
         false,
         TpaEndCategory.NONE,
         TpaFoulCategory.NONE,
@@ -170,29 +172,32 @@ final class TpaTurnEntryCard {
         false,
         false,
         false,
-        c.kickFirst().isChecked(),
-        c.kickMid().isChecked());
+        mods.isSelected(KEY_KICK_FIRST),
+        mods.isSelected(KEY_KICK_MID));
   }
 
   private static TpaTurnRequest toRequest(
       TpaMatchRecord session, TurnControls c, TpaEndCategory endCat, boolean rackWon) {
     TpaFoulCategory foul = selectedFoul(c.foulSpinner(), endCat, rackWon);
+    TpaUiWidgets.ModifierPanel mods = c.modifiers();
     Boolean soloSuccess =
-        session.soloMode() && endCat == TpaEndCategory.SAFETY ? c.soloSafeOk().isChecked() : null;
+        session.soloMode() && endCat == TpaEndCategory.SAFETY
+            ? mods.isSelected(KEY_SOLO_SAFE_OK)
+            : null;
     return new TpaTurnRequest(
         session.activePlayer(),
-        parseNonNeg(c.breakInput().getText().toString()),
-        parseNonNeg(c.runInput().getText().toString()),
+        c.breakStepper().value(),
+        c.runStepper().value(),
         rackWon,
         endCat,
         foul,
         soloSuccess,
-        endCat == TpaEndCategory.MISS && c.easierSpot().isChecked(),
-        endCat == TpaEndCategory.SAFETY && c.preSafety().isChecked(),
-        !session.soloMode() && endCat == TpaEndCategory.SAFETY && c.pushOut().isChecked(),
-        endCat == TpaEndCategory.MISS && c.miscue().isChecked(),
-        c.kickFirst().isChecked(),
-        c.kickMid().isChecked());
+        endCat == TpaEndCategory.MISS && mods.isSelected(KEY_EASY_MISS),
+        endCat == TpaEndCategory.SAFETY && mods.isSelected(KEY_PRE_SAFETY),
+        !session.soloMode() && endCat == TpaEndCategory.SAFETY && mods.isSelected(KEY_PUSH_OUT),
+        endCat == TpaEndCategory.MISS && mods.isSelected(KEY_MISCUE),
+        mods.isSelected(KEY_KICK_FIRST),
+        mods.isSelected(KEY_KICK_MID));
   }
 
   private static TpaFoulCategory selectedFoul(
@@ -208,20 +213,5 @@ final class TpaTurnEntryCard {
       return TpaFoulCategory.NO_HIT_FOUL;
     }
     return endCat == TpaEndCategory.NONE ? TpaFoulCategory.POCKET_FOUL : TpaFoulCategory.NONE;
-  }
-
-  private static CheckBox makeCheck(Context context, int resId, boolean checked) {
-    CheckBox box = new CheckBox(context);
-    box.setText(resId);
-    box.setChecked(checked);
-    return box;
-  }
-
-  private static int parseNonNeg(String raw) {
-    try {
-      return Math.max(0, Integer.parseInt(raw.trim()));
-    } catch (Exception ex) {
-      return 0;
-    }
   }
 }

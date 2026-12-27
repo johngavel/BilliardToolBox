@@ -36,8 +36,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Offline APA & Accu-Stats Rules Quick-Reference tab with topic filter chips, search, expandable
- * rule cards, and direct APA Race & 20-0 Charts dialog.
+ * Offline APA &amp; Accu-Stats Rules Quick-Reference tab with topic filter chips, search,
+ * expandable rule cards, and direct APA Race &amp; 20-0 Charts dialog.
  */
 public final class RulesTabView {
 

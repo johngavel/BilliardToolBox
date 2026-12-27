@@ -25,7 +25,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 import java.util.function.BiConsumer;
 
-/** TPA & Analytics tab providing standalone Accu-Stats scoring, career TPA trends, and history. */
+/**
+ * TPA &amp; Analytics tab providing standalone Accu-Stats scoring, career TPA trends, and history.
+ */
 public final class TpaTabView {
 
   private final Context context;

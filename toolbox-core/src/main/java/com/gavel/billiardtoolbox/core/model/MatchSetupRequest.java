@@ -26,8 +26,45 @@ public record MatchSetupRequest(
     Integer customTargetTwo,
     int startingBreakerPlayer,
     boolean tpaEnabled,
+    boolean shotClockEnabled,
     LocalDate sessionDate,
     String notes) {
+
+  /** Backward-compatible setup constructor with inline Shot Clock disabled by default. */
+  public MatchSetupRequest(
+      Discipline discipline,
+      Integer ghostBallCount,
+      TableSize tableSize,
+      String playerOneProfileId,
+      String playerTwoProfileId,
+      String playerOneName,
+      String playerTwoName,
+      int playerOneSkillLevel,
+      int playerTwoSkillLevel,
+      Integer customTargetOne,
+      Integer customTargetTwo,
+      int startingBreakerPlayer,
+      boolean tpaEnabled,
+      LocalDate sessionDate,
+      String notes) {
+    this(
+        discipline,
+        ghostBallCount,
+        tableSize,
+        playerOneProfileId,
+        playerTwoProfileId,
+        playerOneName,
+        playerTwoName,
+        playerOneSkillLevel,
+        playerTwoSkillLevel,
+        customTargetOne,
+        customTargetTwo,
+        startingBreakerPlayer,
+        tpaEnabled,
+        false,
+        sessionDate,
+        notes);
+  }
 
   /** Validates match setup values cleanly at boundary. */
   public MatchSetupRequest {
@@ -91,6 +128,7 @@ public record MatchSetupRequest(
         List.of(),
         List.of(),
         tpaEnabled,
+        shotClockEnabled,
         List.of(),
         0L,
         false,

@@ -166,6 +166,7 @@ public class MainActivityTest {
                 null,
                 1,
                 false,
+                true,
                 LocalDate.of(2026, 12, 22),
                 ""));
     BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);

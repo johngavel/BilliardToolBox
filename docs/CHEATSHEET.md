@@ -19,7 +19,7 @@ Quick reference for building, testing, signing, and releasing **Billiard ToolBox
 ## 2. Key Project Files
 | File / Path | Purpose |
 | :--- | :--- |
-| `ci.sh` | Local CI/CD script (checks + builds `dist/billiardtoolbox-android.apk`) |
+| `ci.sh` | Local CI/CD script (checks, Javadoc, coverage, and builds `dist/billiardtoolbox-android.apk`) |
 | `update-deps.sh` | Local CI/CD script to update Android SDK and check Gradle/library updates |
 | `build.gradle`, `settings.gradle` | Multi-module Gradle build (`:toolbox-core`, `:android-app`) |
 | `gradle.properties` | Single source for `appVersion` & `versionCode` |
@@ -32,6 +32,7 @@ Quick reference for building, testing, signing, and releasing **Billiard ToolBox
 | `CHANGELOG.md` | Release notes for tagged versions |
 | `LICENSE` | MIT License |
 | `dist/` | *(Gitignored)* Packaged signed `billiardtoolbox-android.apk` |
+| `build/docs/javadoc/` | *(Gitignored)* Complete unified HTML Javadoc (`:toolbox-core` + `:android-app`, generated on every `./ci.sh` build) |
 | `docs/AS-inst.pdf` | Accu-Stats TPA scoresheet instructions & 5-error reference |
 | `docs/REQUIREMENTS.md` | Functional & non-functional requirements |
 | `docs/DESIGN.md` | Architecture, domain model, local storage, UI & CI/CD design |
@@ -65,8 +66,11 @@ git push origin main
 
 ## 4. Local Build, Format & Test Commands
 ```bash
-# Run full local CI/CD (checks + build dist/billiardtoolbox-android.apk)
+# Run full local CI/CD (checks, Javadoc, coverage + build dist/billiardtoolbox-android.apk)
 ./ci.sh
+
+# Generate complete Javadoc HTML only (build/docs/javadoc/index.html)
+./gradlew generateJavadoc
 
 # Update Android SDK & check Gradle/Android dependency updates
 ./update-deps.sh

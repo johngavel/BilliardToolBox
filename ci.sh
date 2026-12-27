@@ -47,7 +47,7 @@ codespell
 
 check_headers
 
-echo "==> Running Gradle formatting, static analysis, lint, tests, and coverage..."
+echo "==> Running Gradle formatting, static analysis, lint, tests, coverage, and Javadoc..."
 ./gradlew --no-daemon \
   spotlessCheck \
   checkstyleMain checkstyleTest \
@@ -55,10 +55,12 @@ echo "==> Running Gradle formatting, static analysis, lint, tests, and coverage.
   spotbugsMain spotbugsTest \
   :android-app:lint \
   check \
-  generateCoverageBadge
+  generateCoverageBadge \
+  generateJavadoc
 
 echo "==> Packaging signed Android APK into dist/..."
 ./gradlew --no-daemon :android-app:packageApk
 
 echo "==> Local CI/CD succeeded! Artifacts in dist/:"
 ls -lh dist/
+echo "==> Complete Javadoc: build/docs/javadoc/index.html"

@@ -19,7 +19,9 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
-/** Drills & Geometry Lab tab managing drills, live counters, break logs, and diamond geometry. */
+/**
+ * Drills &amp; Geometry Lab tab managing drills, live counters, break logs, and diamond geometry.
+ */
 public final class DrillsTabView {
 
   private static final int RECENT_PREVIEW_LIMIT = 10;

@@ -121,6 +121,26 @@ tasks.named('dependencyUpdates').configure {
   }
 }
 
+tasks.register('generateJavadoc', Javadoc) {
+  group = 'documentation'
+  description = 'Generates complete unified Javadoc HTML for :toolbox-core and :android-app.'
+  dependsOn ':toolbox-core:javadoc', ':android-app:javadoc', ':android-app:compileDebugJavaWithJavac'
+  source = files(
+      project(':toolbox-core').fileTree('src/main/java') { include '**/*.java' },
+      project(':android-app').fileTree('src/main/java') { include '**/*.java' }
+  )
+  destinationDir = layout.buildDirectory.dir('docs/javadoc').get().asFile
+  options.encoding = 'UTF-8'
+  options.charSet = 'UTF-8'
+  options.docEncoding = 'UTF-8'
+  options.memberLevel = JavadocMemberLevel.PACKAGE
+  options.windowTitle = 'Billiard ToolBox Complete API'
+  options.docTitle = "Billiard ToolBox ${rootProject.ext.appFullVersion} Complete API"
+  options.addBooleanOption('Xdoclint:all,-missing', true)
+  options.addBooleanOption('Werror', true)
+  options.quiet()
+}
+
 tasks.register('generateCoverageBadge') {
   dependsOn ':toolbox-core:jacocoTestReport', ':android-app:jacocoTestReport'
   def coreXml = project(':toolbox-core').layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml')

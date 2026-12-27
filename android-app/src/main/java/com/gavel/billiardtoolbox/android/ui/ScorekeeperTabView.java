@@ -191,7 +191,9 @@ public final class ScorekeeperTabView implements TimerController.Listener {
       content.addView(
           ScorekeeperNineBallControls.build(context, app, match, nineBallUiState, this::mutate));
     } else if (match.discipline() == Discipline.APA_EIGHT_BALL) {
-      content.addView(ScorekeeperEightBallControls.build(context, app, match, this::mutate));
+      if (!match.tpaEnabled()) {
+        content.addView(ScorekeeperEightBallControls.build(context, app, match, this::mutate));
+      }
     } else {
       content.addView(ScorekeeperGhostControls.build(context, app, match, this::mutate));
     }
@@ -217,20 +219,21 @@ public final class ScorekeeperTabView implements TimerController.Listener {
       appendInningControls(metaRow, match);
     }
     card.addView(metaRow);
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
-
-    LinearLayout clockStrip = UiSupport.makeRow(context);
-    compactClockLabel = UiSupport.makePill(context, "Shot: 00:20", true);
-    updateCompactClockText(snap);
-    clockStrip.addView(compactClockLabel, UiSupport.weightedParams(context, UiSupport.GAP_SM));
-    clockStrip.addView(
-        UiSupport.makeSmallButton(
-            context, "Start/Pause", v -> app.timerController().toggleStartPause()),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    clockStrip.addView(
-        UiSupport.makeSmallButton(context, "Reset", v -> app.timerController().resetShot()),
-        UiSupport.weightedParams(context, 0));
-    card.addView(clockStrip);
+    if (match.shotClockEnabled()) {
+      card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+      LinearLayout clockStrip = UiSupport.makeRow(context);
+      compactClockLabel = UiSupport.makePill(context, "Shot: 00:20", true);
+      updateCompactClockText(snap);
+      clockStrip.addView(compactClockLabel, UiSupport.weightedParams(context, UiSupport.GAP_SM));
+      clockStrip.addView(
+          UiSupport.makeSmallButton(
+              context, "Start/Pause", v -> app.timerController().toggleStartPause()),
+          UiSupport.weightedParams(context, UiSupport.GAP_XS));
+      clockStrip.addView(
+          UiSupport.makeSmallButton(context, "Reset", v -> app.timerController().resetShot()),
+          UiSupport.weightedParams(context, 0));
+      card.addView(clockStrip);
+    }
     content.addView(card);
   }
 

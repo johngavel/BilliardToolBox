@@ -15,7 +15,7 @@ import android.view.View;
 import com.gavel.billiardtoolbox.R;
 import java.util.function.BiConsumer;
 
-/** Interactive table-diamond and cut-angle visualizers for the Geometry & Aim Lab. */
+/** Interactive table-diamond and cut-angle visualizers for the Geometry &amp; Aim Lab. */
 final class GeometryDiagramViews {
 
   private GeometryDiagramViews() {}

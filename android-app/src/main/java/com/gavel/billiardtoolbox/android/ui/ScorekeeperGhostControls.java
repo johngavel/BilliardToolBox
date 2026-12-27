@@ -14,7 +14,10 @@ import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.service.GhostMatchEngine;
 import java.util.Locale;
 
-/** Play-the-Ghost controls supporting Run-Out, B&R, Snap money-ball win, Ghost Won, and Scratch. */
+/**
+ * Play-the-Ghost controls supporting Run-Out, {@code B&R}, Snap money-ball win, Ghost Won, and
+ * Scratch.
+ */
 final class ScorekeeperGhostControls {
 
   private ScorekeeperGhostControls() {}

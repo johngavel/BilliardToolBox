@@ -84,16 +84,114 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-060](#bug-060--touch-targets-below-48dp-negated-dead-ball-dimming-flattened-navmonochrome-icons-and-unwrapped-landscape-dialogs) | Verified | High | Scorekeeper (9-Ball) | Primary table-side buttons use `40dp` height (`< 48dp`); `BilliardBallDrawable` `setColor()` negates `DEAD_ALPHA`; bottom-nav `ic_ball_8` & monochrome launcher icon flatten to discs; unwrapped dialogs clip in Landscape | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
 | [BUG-061](#bug-061--rulescatalog-search-is-accent-sensitive) | Verified | Low | Rules & Charts | `RulesCatalog.search()` is accent-sensitive (`"masse"` misses `rule:tpa-notation`) | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
 | [BUG-062](#bug-062--release-signing-ignores-android_key_password-release-ci-omits-header-check-and-allows-debug-fallback-and--werror-not-enabled) | Verified | High | Build / CI | `android-app/build.gradle` ignores `ANDROID_KEY_PASSWORD`; `release.yml` omits header check and can silently publish debug APK; `-Werror` not enabled on Java compilation | `v0.1.5+` (`43aec6f`) | `v0.1.5+` (2026-12-25) |
+| [BUG-063](#bug-063--mid-word-button-text-wrapping-on-360dp-phones-in-9-ball-scorekeeper-and-shot-clock) | Verified | Low | Scorekeeper (9-Ball) | Mid-word button text wrapping (`Credit Opponent`, `60s Timeout`, `+Extension`, `Share Summary`, `Player Run-Out`) on `360dp` portrait phones | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
+| [BUG-064](#bug-064--make-inline-shot-clock-optional-at-match-setup-and-hide-during-match-when-not-selected) | Verified | Medium | Scorekeeper / Shot Clock | Inline Shot Clock strip is always shown during matches; make Shot Clock optional in Match Setup (APA & Ghost, off by default) and hide during match when unselected | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
+| [BUG-065](#bug-065--highlight-selected-9-ball-mode-and-rack-tag-buttons-instead-of-prefixing-with-) | Verified | Low | Scorekeeper (9-Ball) | 9-Ball tap-mode and rack-tag buttons prefix the active selection with `"* "` instead of visually highlighting the selected button | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
+| [BUG-066](#bug-066--replace-9-ball-reset-ball-mode-with-second-tap-toggle-to-reset-ball) | Verified | Low | Scorekeeper (9-Ball) | Remove separate `"Reset Ball"` tap mode in APA 9-Ball and reset any marked ball back to `Open` on tap | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
+| [BUG-067](#bug-067--replace-linked-tpa-break-balls-and-runturn-balls-text-inputs-with-plusminus-stepper-buttons) | Verified | Medium | TPA & Analytics | Replace numeric text inputs for Break Balls and Run/Turn Balls in Linked & Standalone TPA with `-` / `+` stepper buttons (greyed out when auto-filled in 9-Ball) | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
+| [BUG-068](#bug-068--move-8-ball-stalemate-rack-x-button-underneath-won-rack-in-combined-tpa-mode) | Verified | Low | Scorekeeper (8-Ball) | In APA 8-Ball + Combined TPA, move `Stalemate Rack (X)` underneath `Won Rack (*)` / `8-Ball Loss` instead of rendering a separate top card | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
+| [BUG-069](#bug-069--reword-tpa-turn-modifier-tags-add-inline-help-descriptions-and-compact-vertical-layout) | Verified | Medium | TPA & Analytics | Reword TPA Turn modifier tags, add `?` help dialog, and replace vertical checkbox stack with a collapsible 2-column chip panel | `v0.1.6` (`93f4478`) | `v0.1.6+` (2026-12-27) |
 
 ---
 
 ## Open Issues
 
-*(None — all 62 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
+*(None — all 69 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
 
 ---
 
 ## Resolved Issues
+
+### BUG-063 — Mid-word button text wrapping on `360dp` phones in 9-Ball Scorekeeper and Shot Clock
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (9-Ball) / Shot Clock
+- **Found In:** `v0.1.6` (`93f4478`)
+- **Device / OS:** Headless Robolectric Native Graphics mockup (`1080×2400`, `w360dp-h800dp-xxhdpi`, SDK 34)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Tightened horizontal padding in `UiSupport` (`makePrimaryButton` `12dp`, `makeSecondaryButton` `10dp`, `makeSmallButton` `8dp`) while preserving `48dp` minimum touch height, and paired with reducing the 9-Ball mode row from 4 to 3 buttons (`BUG-066`). Visually verified via `UiMockupTest` (`tab_shot_clock.png`, `tab_scorekeeper_active_9ball*.png`, `tab_scorekeeper_active_8ball_tpa*.png`, `scorekeeper_start_ghost.png`) that `Credit Opponent`, `60s Timeout`, `+Extension`, `Share Summary`, and `Player Run-Out` render with zero mid-word breaks at `360dp`.
+
+### BUG-064 — Make inline Shot Clock optional at match setup and hide during match when not selected
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Scorekeeper / Shot Clock
+- **Found In:** `v0.1.6` (`93f4478`)
+- **Device / OS:** UI Review (`MatchSetupDialog` & `ScorekeeperTabView`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Added `shotClockEnabled` (default `false`, backward-compatible with legacy JSON) to `MatchRecord`, `MatchSetupRequest`, `GhostMatchEngine.GhostSetupRequest`, and all scoring engines; added unchecked-by-default `"Use Shot Clock during match"` (`R.string.setup_use_shot_clock`) in `MatchSetupDialog` across APA 8-Ball, APA 9-Ball, and Play-the-Ghost; updated `ScorekeeperTabView.renderHeaderCard()` to show the inline Shot Clock bar only when `match.shotClockEnabled()` is true; updated `REQUIREMENTS.md` and `DESIGN.md`; verified with `ApaOfficialRulesAndStalemateTest.shotClockEnabled_defaultsFalseAndPersistsAcrossMutations`, `ScorekeeperAndTpaUxRegressionTest.shotClockOption_defaultsOffInSetupAndHidesStripWhenDisabled`, and `UiMockupTest`.
+
+### BUG-065 — Highlight selected 9-Ball mode and rack-tag buttons instead of prefixing with `*`
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.6` (`93f4478`)
+- **Device / OS:** Headless Robolectric Native Graphics mockup (`tab_scorekeeper_active_9ball.png`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Removed the `"* "` text prefix from `ScorekeeperNineBallControls` tap-mode and rack-tag buttons and applied `TpaUiWidgets.makeSelectableSmallButton(...)` (filled `@color/accent` background, white text, `setSelected(true)` when active; outlined when inactive). Verified via `ScorekeeperAndTpaUxRegressionTest` and `tab_scorekeeper_active_9ball.png`.
+
+### BUG-066 — Replace 9-Ball "Reset Ball" mode with second-tap toggle to reset ball
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.6` (`93f4478`)
+- **Device / OS:** UI Review (`ScorekeeperNineBallControls` / `tab_scorekeeper_active_9ball.png`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Removed `TapMode.RESET` (`"Reset Ball"`) from `ScorekeeperNineBallControls` (leaving 3 modes: `Credit Shooter`, `Credit Opponent`, `Mark Dead`) and updated `handleBallTap()` so tapping any already-marked ball (`status != UNPOCKETED`) immediately resets it to `Open` (`BallStatus.UNPOCKETED`) regardless of active mode. Verified via `ScorekeeperAndTpaUxRegressionTest` and `tab_scorekeeper_active_9ball.png`.
+
+### BUG-067 — Replace Linked TPA Break Balls and Run/Turn Balls text inputs with plus/minus stepper buttons
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** TPA & Analytics / Scorekeeper
+- **Found In:** `v0.1.6` (`93f4478`)
+- **Device / OS:** UI Review (`ScorekeeperCombinedTpaCard`, `TpaTurnEntryCard`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Implemented reusable `TpaUiWidgets.BallStepper` (`48dp` `-` / `[count]` / `+` touch targets with disabled/greyed-out alpha styling) and wired it into both `ScorekeeperCombinedTpaCard` (APA 8-Ball & 9-Ball Linked TPA, with 9-Ball `Turn Balls (Auto)` and non-break `Break Balls` disabled & greyed out) and standalone `TpaTurnEntryCard` (`TPA` tab). Verified via `ScorekeeperAndTpaUxRegressionTest` and `UiMockupTest` (`tab_scorekeeper_active_9ball_mid.png`, `tab_scorekeeper_active_8ball_tpa.png`, `tab_tpa_active.png`).
+
+### BUG-068 — Move 8-Ball "Stalemate Rack (X)" button underneath "Won Rack" in Combined TPA mode
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (8-Ball) / TPA & Analytics
+- **Found In:** `v0.1.6` (`93f4478`)
+- **Device / OS:** UI Review (`tab_scorekeeper_active_8ball_tpa.png` & `tab_scorekeeper_active_8ball_tpa_bottom.png`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Removed the redundant top `"APA 8-Ball Rack N"` card when `match.tpaEnabled()` is true (`ScorekeeperTabView.appendScoringControls` & `ScorekeeperEightBallControls.build`) and placed `Stalemate Rack (X)` directly underneath `Won Rack (*)` / `8-Ball Loss (Opp Wins)` inside `ScorekeeperCombinedTpaCard.addEightBallOutcomeButtons()`. Verified via `ScorekeeperAndTpaUxRegressionTest`, `MainActivityDialogsTest`, and `tab_scorekeeper_active_8ball_tpa*.png`.
+
+### BUG-069 — Reword TPA Turn modifier tags, add inline help descriptions, and compact vertical layout
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** TPA & Analytics / Scorekeeper
+- **Found In:** `v0.1.6` (`93f4478`)
+- **Device / OS:** UI Review (`ScorekeeperCombinedTpaCard`, `TpaTurnEntryCard`)
+- **Reported:** 2026-12-27
+- **Fixed In:** `v0.1.6+` (2026-12-27)
+
+**Resolution**
+Reworded `R.string.tpa_*` modifier labels into concise plain-English tags (`Planned Safety`, `Easy Miss`, `Miscue`, `Kicked 1st Ball`, `Kicked Mid-Run`, `Push Out`, `Safety Worked`) and replaced the tall vertical checkbox stack in both `ScorekeeperCombinedTpaCard` and `TpaTurnEntryCard` with `TpaUiWidgets.ModifierPanel`: a single-row collapsible `"Shot Modifiers (0) ▾"` bar + `?` Help button (opening `"TPA Shot Modifiers Guide"` explaining every modifier and its Accu-Stats error rule) expanding to a compact 2-column selectable chip grid. Verified via `ScorekeeperAndTpaUxRegressionTest`, `MainActivityDialogsTest`, and `UiMockupTest`.
 
 ### BUG-001 — TPA UI cannot combine end categories (`M`/`K`/`S`) with fouls (`P`/`N`), and Combined TPA omits Kick-In & 5-error display
 

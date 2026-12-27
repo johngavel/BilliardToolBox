@@ -7,7 +7,6 @@ package com.gavel.billiardtoolbox.android.ui;
 
 import android.content.Context;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -32,8 +31,7 @@ final class ScorekeeperNineBallControls {
   enum TapMode {
     SHOOTER("Credit Shooter"),
     OPPONENT("Credit Opponent"),
-    DEAD("Mark Dead"),
-    RESET("Reset Ball");
+    DEAD("Mark Dead");
 
     final String label;
 
@@ -138,38 +136,30 @@ final class ScorekeeperNineBallControls {
 
   private static LinearLayout buildModeRow(
       Context context, RackUiState uiState, ScorekeeperEightBallControls.MutationRunner mutate) {
-    LinearLayout modeRow = UiSupport.makeRow(context);
-    for (TapMode mode : TapMode.values()) {
-      View pill =
-          UiSupport.makeSmallButton(
-              context,
-              (mode == uiState.tapMode ? "* " : "") + mode.label,
-              v -> {
-                uiState.tapMode = mode;
-                mutate.run(() -> {});
-              });
-      modeRow.addView(pill, UiSupport.weightedParams(context, MODE_GAP_DP));
+    LinearLayout row = UiSupport.makeRow(context);
+    TapMode[] modes = TapMode.values();
+    for (int i = 0; i < modes.length; i++) {
+      TapMode m = modes[i];
+      Runnable click = () -> mutate.run(() -> uiState.tapMode = m);
+      row.addView(
+          TpaUiWidgets.makeSelectableSmallButton(context, m.label, m == uiState.tapMode, click),
+          UiSupport.weightedParams(context, i < modes.length - 1 ? MODE_GAP_DP : 0));
     }
-    return modeRow;
+    return row;
   }
 
   private static LinearLayout buildTagRow(
       Context context, RackUiState uiState, ScorekeeperEightBallControls.MutationRunner mutate) {
-    LinearLayout tagRow = UiSupport.makeRow(context);
+    LinearLayout row = UiSupport.makeRow(context);
     RackTag[] tags = RackTag.values();
     for (int i = 0; i < tags.length; i++) {
-      RackTag tag = tags[i];
-      tagRow.addView(
-          UiSupport.makeSmallButton(
-              context,
-              (tag == uiState.rackTag ? "* " : "") + tag.label,
-              v -> {
-                uiState.rackTag = tag;
-                mutate.run(() -> {});
-              }),
+      RackTag t = tags[i];
+      Runnable click = () -> mutate.run(() -> uiState.rackTag = t);
+      row.addView(
+          TpaUiWidgets.makeSelectableSmallButton(context, t.label, t == uiState.rackTag, click),
           UiSupport.weightedParams(context, i < tags.length - 1 ? UiSupport.GAP_XS : 0));
     }
-    return tagRow;
+    return row;
   }
 
   private static LinearLayout buildBallGrid(TapContext tc) {
@@ -209,6 +199,11 @@ final class ScorekeeperNineBallControls {
   }
 
   private static void handleBallTap(TapContext tc, int ballNum) {
+    BallStatus current = tc.match().nineBallRackState().statusOf(ballNum);
+    if (current != BallStatus.UNPOCKETED) {
+      applyStandardBallTap(tc, ballNum, BallStatus.UNPOCKETED);
+      return;
+    }
     BallStatus target = resolveTargetStatus(tc.match(), tc.uiState().tapMode);
     if (ballNum == ToolboxConstants.NINE_BALL_NUMBER && target == BallStatus.DEAD) {
       UiSupport.showToast(tc.context(), "9-ball spots back on foul (unpocketed)");
@@ -361,7 +356,6 @@ final class ScorekeeperNineBallControls {
       case SHOOTER -> match.activePlayer() == 1 ? BallStatus.PLAYER_ONE : BallStatus.PLAYER_TWO;
       case OPPONENT -> match.activePlayer() == 1 ? BallStatus.PLAYER_TWO : BallStatus.PLAYER_ONE;
       case DEAD -> BallStatus.DEAD;
-      case RESET -> BallStatus.UNPOCKETED;
     };
   }
 

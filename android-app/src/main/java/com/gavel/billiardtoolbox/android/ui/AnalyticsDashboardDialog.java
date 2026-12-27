@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
 
-/** Equalizer Practice Analytics & Career TPA Trends dashboard dialog. */
+/** Equalizer Practice Analytics &amp; Career TPA Trends dashboard dialog. */
 public final class AnalyticsDashboardDialog {
 
   private record DashFilters(

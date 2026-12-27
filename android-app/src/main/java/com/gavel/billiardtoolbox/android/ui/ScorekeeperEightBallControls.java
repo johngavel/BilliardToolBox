@@ -30,19 +30,6 @@ final class ScorekeeperEightBallControls {
     LinearLayout card = UiSupport.makeCard(context);
     card.addView(
         UiSupport.makeSectionTitle(context, "APA 8-Ball Rack " + match.currentRackNumber()));
-    if (match.tpaEnabled()) {
-      card.addView(
-          UiSupport.makeMutedText(
-              context,
-              "Combined TPA is enabled: record turns, rack wins, or 8-ball losses below to auto-update scores and innings."));
-      card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
-      card.addView(
-          UiSupport.makeSmallButton(
-              context,
-              "Stalemate Rack (X)",
-              v -> confirmStalemate(context, app, match, null, mutate)));
-      return card;
-    }
 
     addStandardWinRow(context, app, match, card, mutate);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));

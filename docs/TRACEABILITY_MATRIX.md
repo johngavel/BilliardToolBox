@@ -10,10 +10,10 @@
 
 - **Module Boundary (ArchUnit):** `ModuleBoundaryTest.toolboxCore_mustRemainPureJava_withoutUiOrAndroidDependencies()` guarantees `:toolbox-core` contains zero imports from `android..`, `androidx..`, `javax.swing..`, `java.awt..`, or `javafx..`.
 - **Static Analysis, Compiler Warnings & Lint:** `./ci.sh` enforces `codespell`, MIT copyright headers across all files, Spotless `8.12.0` (`Google Java Format`), Checkstyle `14.5.0` (`maxWarnings = 0`), PMD `7.8.0`, SpotBugs `6.5.15`, `-Xlint:deprecation` / `-Xlint:unchecked` / `-Werror` across **both** `:toolbox-core` and `:android-app`, plus `:android-app:lint` (`warningsAsErrors = true`).
-- **Automated Test Inventory (`71` total: `47` JUnit 6/ArchUnit core tests + `24` Robolectric SDK 34 Android tests):**
+- **Automated Test Inventory (`82` total: `48` JUnit 6/ArchUnit core tests + `34` Robolectric SDK 34 Android tests):**
   - `BuildInfoTest`: `1` test
   - `ModuleBoundaryTest`: `1` test
-  - `ApaOfficialRulesAndStalemateTest`: `3` tests
+  - `ApaOfficialRulesAndStalemateTest`: `4` tests
   - `ApaRaceChartsAndScoringTest`: `11` tests
   - `ClockDrillsGeometryRulesTest`: `5` tests
   - `CodeReviewRegressionTest`: `6` tests
@@ -27,6 +27,8 @@
   - `GenericPlayerUiTest`: `2` tests
   - `MainActivityTest`: `6` tests
   - `MainActivityDialogsTest`: `5` tests
+  - `ScorekeeperAndTpaUxRegressionTest`: `4` tests
+  - `UiMockupTest`: `6` tests (headless `1080×2400` Skia PNG mockup suite)
 
 ---
 

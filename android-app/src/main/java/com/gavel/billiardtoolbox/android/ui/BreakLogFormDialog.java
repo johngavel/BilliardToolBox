@@ -31,7 +31,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Form dialogs for logging new Break shots (with Profile & Match linking) and editing dates. */
+/**
+ * Form dialogs for logging new Break shots (with Profile &amp; Match linking) and editing dates.
+ */
 final class BreakLogFormDialog {
 
   private record BreakForm(

@@ -32,8 +32,30 @@ public final class GhostMatchEngine {
       TableSize tableSize,
       String playerProfileId,
       String playerName,
+      boolean shotClockEnabled,
       LocalDate sessionDate,
-      String notes) {}
+      String notes) {
+
+    /** Backward-compatible Ghost setup constructor with inline Shot Clock disabled by default. */
+    public GhostSetupRequest(
+        int ghostBallCount,
+        int raceTarget,
+        TableSize tableSize,
+        String playerProfileId,
+        String playerName,
+        LocalDate sessionDate,
+        String notes) {
+      this(
+          ghostBallCount,
+          raceTarget,
+          tableSize,
+          playerProfileId,
+          playerName,
+          false,
+          sessionDate,
+          notes);
+    }
+  }
 
   /**
    * Starts a new Solo Play-the-Ghost match ({@code Player} vs {@code The Ghost}).
@@ -72,6 +94,7 @@ public final class GhostMatchEngine {
         List.of(),
         List.of(),
         false,
+        request.shotClockEnabled(),
         List.of(),
         0L,
         false,
@@ -142,6 +165,7 @@ public final class GhostMatchEngine {
         history,
         match.stepUpMilestones(),
         false,
+        match.shotClockEnabled(),
         List.of(),
         match.elapsedMillis(),
         wonMatch,

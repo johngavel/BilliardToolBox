@@ -99,10 +99,14 @@ public class MainActivityDialogsTest {
     FrameLayout container = activity.findViewById(R.id.tab_container);
 
     assertNotNull(findTextContaining(container, "Foul Modifier"));
-    assertNotNull(findTextContaining(container, "Kick-In First Ball"));
-    assertNotNull(findTextContaining(container, "Miscue (q)"));
+    Button modsToggle = findButtonByText(container, "Shot Modifiers (0) \u25BE");
+    assertNotNull(modsToggle);
+    modsToggle.performClick();
+    assertNotNull(findTextContaining(container, "Kicked 1st Ball"));
+    assertNotNull(findTextContaining(container, "Miscue"));
     assertNull(findTextContaining(container, "Miscue (e)"));
     assertNotNull(findButtonByText(container, "8-Ball Loss (Opp Wins)"));
+    assertNotNull(findButtonByText(container, "Stalemate Rack (X)"));
   }
 
   @Test

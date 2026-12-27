@@ -25,7 +25,10 @@ import java.util.Objects;
 /** Pure stateless rules engine for individual practice matches under APA 8-Ball scoring. */
 public final class ApaEightBallEngine {
 
-  /** Parameter bundle for combined APA 8-Ball + TPA turn recording (keeps method params <= 5). */
+  /**
+   * Parameter bundle for combined APA 8-Ball + TPA turn recording (keeps method params {@code <=
+   * 5}).
+   */
   public record CombinedEightBallTurn(
       TpaTurnRequest turn, boolean breakAndRun, boolean opponentWonRack, String specialTag) {
 
@@ -107,6 +110,7 @@ public final class ApaEightBallEngine {
         history,
         match.stepUpMilestones(),
         match.tpaEnabled(),
+        match.shotClockEnabled(),
         match.tpaInnings(),
         match.elapsedMillis(),
         wonMatch,
@@ -170,6 +174,7 @@ public final class ApaEightBallEngine {
         history,
         match.stepUpMilestones(),
         match.tpaEnabled(),
+        match.shotClockEnabled(),
         match.tpaInnings(),
         match.elapsedMillis(),
         false,
@@ -249,6 +254,7 @@ public final class ApaEightBallEngine {
         match.rackHistory(),
         match.stepUpMilestones(),
         true,
+        match.shotClockEnabled(),
         innings,
         match.elapsedMillis(),
         match.completed(),

@@ -112,6 +112,46 @@ class ApaOfficialRulesAndStalemateTest {
     assertOfficial2026RulebookEntries();
   }
 
+  @Test
+  void shotClockEnabled_defaultsFalseAndPersistsAcrossMutations() throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir.resolve("clock-flag"));
+    MatchScoringService svc = new MatchScoringService(repo, FIXED);
+    assertFalse(svc.startApaMatch(setup(Discipline.APA_EIGHT_BALL, 1, false)).shotClockEnabled());
+
+    MatchSetupRequest enabledReq =
+        new MatchSetupRequest(
+            Discipline.APA_NINE_BALL,
+            null,
+            TableSize.SEVEN_FOOT,
+            null,
+            null,
+            "Alice",
+            "Bob",
+            4,
+            4,
+            null,
+            null,
+            0,
+            true,
+            true,
+            TODAY,
+            "");
+    assertTrue(svc.startApaMatch(enabledReq).shotClockEnabled());
+    assertTrue(svc.resolveLagWinner(1).shotClockEnabled());
+    assertTrue(svc.setNineBallStatus(1, BallStatus.PLAYER_ONE, "").shotClockEnabled());
+    assertTrue(svc.recordStalemateRack().shotClockEnabled());
+
+    MatchScoringService reloaded = new MatchScoringService(repo, FIXED);
+    assertTrue(reloaded.getActiveMatch().shotClockEnabled());
+
+    MatchRecord ghost =
+        svc.startGhostMatch(
+            new GhostMatchEngine.GhostSetupRequest(
+                9, 5, TableSize.NINE_FOOT, null, "Alice", true, TODAY, ""));
+    assertTrue(ghost.shotClockEnabled());
+    assertTrue(svc.recordRackOutcome(1, false, "Run-Out").shotClockEnabled());
+  }
+
   private void seedEightBallBeforeRackTwoStalemate(MatchScoringService svc) throws IOException {
     svc.startApaMatch(setup(Discipline.APA_EIGHT_BALL, 1, false));
     svc.adjustInnings(2);

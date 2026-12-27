@@ -54,7 +54,7 @@ jobs:
           done < <(git ls-files -z '*.md' '*.sh' '*.yml' '*.yaml' '*.xml' '*.properties' '.codespellrc')
           test "$missing" -eq 0
 
-      - name: Run Spotless, Checkstyle, PMD, SpotBugs, Android Lint, tests, and coverage
+      - name: Run Spotless, Checkstyle, PMD, SpotBugs, Android Lint, tests, coverage, and Javadoc
         run: |
           ./gradlew --no-daemon \
             spotlessCheck \
@@ -64,6 +64,7 @@ jobs:
             :android-app:lint \
             check \
             generateCoverageBadge \
+            generateJavadoc \
             :android-app:packageApk
 
       - name: Publish live coverage badge JSON to badges branch

@@ -8,7 +8,8 @@ package com.gavel.billiardtoolbox.core.model;
 import java.util.Objects;
 
 /**
- * Parameter object capturing an Accu-Stats turn submission (keeping public signatures <= 5 args).
+ * Parameter object capturing an Accu-Stats turn submission (keeping public signatures {@code <= 5}
+ * args).
  */
 public record TpaTurnRequest(
     int player,

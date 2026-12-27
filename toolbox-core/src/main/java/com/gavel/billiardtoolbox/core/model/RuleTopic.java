@@ -5,7 +5,7 @@
 
 package com.gavel.billiardtoolbox.core.model;
 
-/** Filter categories for the embedded offline APA & TPA quick reference rulebook. */
+/** Filter categories for the embedded offline APA &amp; TPA quick reference rulebook. */
 public enum RuleTopic {
   APA_EIGHT_BALL("APA 8-Ball"),
   APA_NINE_BALL("APA 9-Ball"),

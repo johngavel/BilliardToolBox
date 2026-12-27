@@ -197,6 +197,7 @@ final class NineBallTpaHelper {
         match.rackHistory(),
         match.stepUpMilestones(),
         true,
+        match.shotClockEnabled(),
         innings,
         match.elapsedMillis(),
         match.completed(),

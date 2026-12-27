@@ -54,6 +54,7 @@ public final class MatchSetupDialog {
       EditText ghostRace,
       Spinner breakerSpinner,
       CheckBox tpaCheck,
+      CheckBox shotClockCheck,
       LocalDate[] selectedDate,
       EditText notesInput,
       String[] p1ProfileId,
@@ -99,6 +100,9 @@ public final class MatchSetupDialog {
     ghostBalls.setSelection(GHOST_NINE_INDEX);
     CheckBox tpaCheck = new CheckBox(context);
     tpaCheck.setText(R.string.setup_include_tpa);
+    CheckBox shotClockCheck = new CheckBox(context);
+    shotClockCheck.setText(R.string.setup_use_shot_clock);
+    shotClockCheck.setChecked(false);
     String defaultSl = String.valueOf(DEFAULT_SL);
     return new SetupFields(
         discSpinner,
@@ -113,6 +117,7 @@ public final class MatchSetupDialog {
         UiSupport.makeNumberInput(context, "Ghost Race Target", "5"),
         buildBreakerSpinner(context),
         tpaCheck,
+        shotClockCheck,
         new LocalDate[] {LocalDate.now(app.clock())},
         UiSupport.makeInput(context, "Optional session notes", ""),
         new String[] {null},
@@ -151,6 +156,7 @@ public final class MatchSetupDialog {
         UiSupport.makeLabeledField(context, "Ghost Race Target", f.ghostRace());
     form.addView(ghostBallsField);
     form.addView(ghostRaceField);
+    form.addView(f.shotClockCheck());
     form.addView(
         UiSupport.makeDateButton(context, f.selectedDate()[0], d -> f.selectedDate()[0] = d));
     UiSupport.addLabeledField(form, context, "Session Notes (Optional)", f.notesInput());
@@ -275,6 +281,7 @@ public final class MatchSetupDialog {
                 tableSize,
                 f.p1ProfileId()[0],
                 f.p1Name().getText().toString(),
+                f.shotClockCheck().isChecked(),
                 f.selectedDate()[0],
                 f.notesInput().getText().toString()));
   }
@@ -297,6 +304,7 @@ public final class MatchSetupDialog {
                 null,
                 f.breakerSpinner().getSelectedItemPosition(),
                 f.tpaCheck().isChecked(),
+                f.shotClockCheck().isChecked(),
                 f.selectedDate()[0],
                 f.notesInput().getText().toString()));
   }
