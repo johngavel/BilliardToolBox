@@ -140,14 +140,36 @@ public final class ApaNineBallEngine {
   }
 
   /**
-   * Increases the winning player's SL by {@code +1} ({@code SL < 9}), logs a {@link
-   * StepUpMilestone} preserving who won at that point, advances {@code currentRackNumber} if the
-   * winning point finalized the rack on the 9-ball, and resumes the active match cleanly.
+   * Returns the lowest APA 9-Ball Skill Level (up to SL 9) whose official target strictly exceeds
+   * the winner's current score, or {@code -1} if none exists.
    *
-   * @param match active or completed 9-Ball match whose winner has SL &lt; 9
+   * @param match 9-Ball match
+   * @param winnerPlayer winning player ({@code 1} or {@code 2})
+   * @return eligible next SL ({@code 2..9}) or {@code -1}
+   */
+  public static int nextEligibleStepUpSkillLevel(MatchRecord match, int winnerPlayer) {
+    if (match == null || match.discipline() != Discipline.APA_NINE_BALL) {
+      return -1;
+    }
+    int currentSl = winnerPlayer == 1 ? match.playerOneSkillLevel() : match.playerTwoSkillLevel();
+    int winnerScore = winnerPlayer == 1 ? match.playerOneScore() : match.playerTwoScore();
+    for (int sl = currentSl + 1; sl <= ToolboxConstants.NINE_BALL_MAX_SL; sl++) {
+      if (ApaRaceCharts.nineBallTargetPoints(sl) > winnerScore) {
+        return sl;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * Promotes the winning player to the lowest SL (up to SL 9) whose target exceeds their current
+   * score, logs a {@link StepUpMilestone}, advances {@code currentRackNumber} if the winning point
+   * finalized the rack on the 9-ball, and resumes the active match cleanly.
+   *
+   * @param match completed 9-Ball match whose winner has an eligible higher SL
    * @param winnerPlayer winning player (`1` or `2`)
    * @param now timestamp
-   * @return resumed active match with incremented SL and target
+   * @return resumed active match with promoted SL and target
    */
   public static MatchRecord promoteWinnerSkillLevel(
       MatchRecord match, int winnerPlayer, Instant now) {
@@ -155,9 +177,13 @@ public final class ApaNineBallEngine {
     int winner = ValidationUtils.requirePlayerNumber(winnerPlayer, "winnerPlayer");
     int currentSl = winner == 1 ? match.playerOneSkillLevel() : match.playerTwoSkillLevel();
     validateStepUpEligibility(match, winner, currentSl);
-    int nextSl = currentSl + 1;
+    int nextSl = nextEligibleStepUpSkillLevel(match, winner);
+    if (nextSl < 0) {
+      throw new IllegalStateException(
+          "Winner's score already meets or exceeds the maximum APA 9-Ball target (SL 9)");
+    }
     int nextTarget = ApaRaceCharts.nineBallTargetPoints(nextSl);
-    List<StepUpMilestone> milestones = appendMilestone(match, winner, currentSl, now);
+    List<StepUpMilestone> milestones = appendMilestone(match, winner, currentSl, nextSl, now);
     PlayerSlot nextP1 = updatedSlotForStepUp(match.playerOne(), winner == 1, nextSl, nextTarget);
     PlayerSlot nextP2 = updatedSlotForStepUp(match.playerTwo(), winner == 2, nextSl, nextTarget);
     int nextRack =
@@ -316,8 +342,7 @@ public final class ApaNineBallEngine {
   }
 
   private static List<StepUpMilestone> appendMilestone(
-      MatchRecord m, int winner, int fromSl, Instant now) {
-    int toSl = fromSl + 1;
+      MatchRecord m, int winner, int fromSl, int toSl, Instant now) {
     int oldTarget = winner == 1 ? m.playerOneTarget() : m.playerTwoTarget();
     int nextTarget = ApaRaceCharts.nineBallTargetPoints(toSl);
     List<StepUpMilestone> list = new ArrayList<>(m.stepUpMilestones());

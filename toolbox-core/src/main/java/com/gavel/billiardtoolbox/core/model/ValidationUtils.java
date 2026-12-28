@@ -106,6 +106,20 @@ public final class ValidationUtils {
   }
 
   /**
+   * Validates a non-negative long value.
+   *
+   * @param value long value
+   * @param fieldName diagnostic label
+   * @return validated value
+   */
+  public static long requireNonNegative(long value, String fieldName) {
+    if (value < 0L) {
+      throw new IllegalArgumentException(fieldName + " must not be negative");
+    }
+    return value;
+  }
+
+  /**
    * Validates a strictly positive integer value.
    *
    * @param value integer value

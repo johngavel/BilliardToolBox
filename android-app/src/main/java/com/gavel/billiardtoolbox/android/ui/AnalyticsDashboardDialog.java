@@ -56,10 +56,10 @@ public final class AnalyticsDashboardDialog {
               context,
               String.format(
                   Locale.US,
-                  "8-Ball: %d matches (%.0f%% win)  |  9-Ball: %d matches (%.2f PPI)  |  Ghost: %d (%.0f%%)",
-                  dash.eightBall().matches(),
+                  "8-Ball: %s (%.0f%% win)  |  9-Ball: %s (%.2f PPI)  |  Ghost: %d (%.0f%%)",
+                  plural(dash.eightBall().matches(), "match", "matches"),
                   dash.eightBall().winPercent(),
-                  dash.nineBall().matches(),
+                  plural(dash.nineBall().matches(), "match", "matches"),
                   dash.nineBall().pointsPerInning(),
                   dash.ghostMatches(),
                   dash.ghostRunOutPercent())));
@@ -105,11 +105,13 @@ public final class AnalyticsDashboardDialog {
     root.addView(report);
     renderRef[0].run();
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Practice Analytics & Equalizer Trends")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Practice Analytics & Equalizer Trends")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   private static DashFilters buildFilters(
@@ -209,8 +211,8 @@ public final class AnalyticsDashboardDialog {
             context,
             String.format(
                 Locale.US,
-                "Play-the-Ghost: %d matches (%.1f%% Run-Out)  |  Breaks: %d logged (%.1f%% wet, %.1f%% center, %.1f%% scratch)",
-                d.ghostMatches(),
+                "Play-the-Ghost: %s (%.1f%% Run-Out)  |  Breaks: %d logged (%.1f%% wet, %.1f%% center, %.1f%% scratch)",
+                plural(d.ghostMatches(), "match", "matches"),
                 d.ghostRunOutPercent(),
                 d.breakSummary().totalBreaks(),
                 d.breakSummary().wetBreakPercent(),
@@ -222,8 +224,8 @@ public final class AnalyticsDashboardDialog {
   private static String formatEightBallLine(PracticeAnalyticsService.EightBallStats s) {
     return String.format(
         Locale.US,
-        "APA 8-Ball: %d matches | %.1f%% win | %.2f Inn/Rack | %.2f Def/Match | %d B&R | %d 8OB",
-        s.matches(),
+        "APA 8-Ball: %s | %.1f%% win | %.2f Inn/Rack | %.2f Def/Match | %d B&R | %d 8OB",
+        plural(s.matches(), "match", "matches"),
         s.winPercent(),
         s.avgInningsPerRack(),
         s.defensesPerMatch(),
@@ -234,8 +236,8 @@ public final class AnalyticsDashboardDialog {
   private static String formatNineBallLine(PracticeAnalyticsService.NineBallStats s) {
     return String.format(
         Locale.US,
-        "APA 9-Ball: %d matches | %.1f%% win | %.2f PPI | %.1f Avg Pts | %.2f Def/Match | %d B&R | %d Snap",
-        s.matches(),
+        "APA 9-Ball: %s | %.1f%% win | %.2f PPI | %.1f Avg Pts | %.2f Def/Match | %d B&R | %d 9OS",
+        plural(s.matches(), "match", "matches"),
         s.winPercent(),
         s.pointsPerInning(),
         s.avgMatchPoints(),
@@ -245,6 +247,10 @@ public final class AnalyticsDashboardDialog {
   }
 
   private static String plural(int count, String singular) {
-    return count + " " + (count == 1 ? singular : singular + "s");
+    return plural(count, singular, singular + "s");
+  }
+
+  private static String plural(int count, String singular, String pluralWord) {
+    return count + " " + (count == 1 ? singular : pluralWord);
   }
 }

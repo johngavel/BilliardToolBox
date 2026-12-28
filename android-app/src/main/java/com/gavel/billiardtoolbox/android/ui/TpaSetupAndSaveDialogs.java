@@ -152,9 +152,11 @@ final class TpaSetupAndSaveDialogs {
 
   static void showSaveDialog(
       Context context, BilliardToolBoxApp app, TpaMatchRecord session, Runnable onSaved) {
+    ScrollView scroll = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
     col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(col);
     LocalDate[] date = {session.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Session notes", session.notes());
@@ -164,40 +166,79 @@ final class TpaSetupAndSaveDialogs {
     MaterialAlertDialogBuilder builder =
         new MaterialAlertDialogBuilder(context)
             .setTitle("Archive TPA Session")
-            .setView(col)
+            .setView(scroll)
             .setNegativeButton("Cancel", null);
     if (openEnded || session.completed()) {
-      builder.setPositiveButton(
-          "Save Completed",
-          (d, w) ->
-              archiveSession(
-                  context,
-                  app,
-                  new ArchiveInput(false, date[0], notes.getText().toString()),
-                  onSaved));
+      builder.setPositiveButton("Save Completed", null);
     }
     if (openEnded || !session.completed()) {
-      builder.setNeutralButton(
-          "Save Early",
-          (d, w) ->
-              archiveSession(
-                  context,
-                  app,
-                  new ArchiveInput(true, date[0], notes.getText().toString()),
-                  onSaved));
+      builder.setNeutralButton("Save Early", null);
     }
-    builder.show();
+    androidx.appcompat.app.AlertDialog dialog =
+        DialogLifecycleHelper.showTracked(context, builder.create());
+    wireSaveButtons(dialog, context, app, new Object[] {date, notes}, onSaved);
   }
 
-  private static void archiveSession(
+  private static void wireSaveButtons(
+      androidx.appcompat.app.AlertDialog dialog,
+      Context context,
+      BilliardToolBoxApp app,
+      Object[] inputs,
+      Runnable onSaved) {
+    LocalDate[] date = (LocalDate[]) inputs[0];
+    EditText notes = (EditText) inputs[1];
+    bindButton(
+        dialog,
+        android.content.DialogInterface.BUTTON_POSITIVE,
+        () ->
+            archiveAndClose(
+                dialog,
+                context,
+                app,
+                new ArchiveInput(false, date[0], notes.getText().toString()),
+                onSaved));
+    bindButton(
+        dialog,
+        android.content.DialogInterface.BUTTON_NEUTRAL,
+        () ->
+            archiveAndClose(
+                dialog,
+                context,
+                app,
+                new ArchiveInput(true, date[0], notes.getText().toString()),
+                onSaved));
+  }
+
+  private static void bindButton(
+      androidx.appcompat.app.AlertDialog dialog, int which, Runnable onClick) {
+    android.widget.Button btn = dialog.getButton(which);
+    if (btn != null) {
+      btn.setOnClickListener(v -> onClick.run());
+    }
+  }
+
+  private static void archiveAndClose(
+      androidx.appcompat.app.AlertDialog dialog,
+      Context context,
+      BilliardToolBoxApp app,
+      ArchiveInput in,
+      Runnable onSaved) {
+    if (archiveSession(context, app, in, onSaved)) {
+      dialog.dismiss();
+    }
+  }
+
+  private static boolean archiveSession(
       Context context, BilliardToolBoxApp app, ArchiveInput in, Runnable onSaved) {
     try {
       app.tpaService().saveAndArchive(in.endedEarly(), in.date(), in.notes());
       onSaved.run();
       UiSupport.showToast(
           context, in.endedEarly() ? "Saved early TPA session" : "Saved TPA session to history");
+      return true;
     } catch (Exception ex) {
       UiSupport.showError(context, "Save Failed", ex);
+      return false;
     }
   }
 

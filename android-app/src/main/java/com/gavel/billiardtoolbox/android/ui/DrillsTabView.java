@@ -168,7 +168,7 @@ public final class DrillsTabView {
               v -> DrillDialogs.showDrillTemplateDialog(context, app, drill, this::render)),
           UiSupport.weightedParams(context, UiSupport.GAP_XS));
       actions.addView(
-          UiSupport.makeSecondaryButton(
+          TpaUiWidgets.makeDangerSecondaryButton(
               context,
               "Delete",
               v ->

@@ -235,30 +235,34 @@ final class DrillDialogs {
 
   static void showEditSessionDialog(
       Context context, BilliardToolBoxApp app, DrillSession session, Runnable onMutated) {
+    ScrollView scroll = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
     col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(col);
     LocalDate[] date = {session.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Session notes", session.notes());
     UiSupport.addLabeledField(col, context, "Session Notes", notes);
-
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Edit Drill Session")
-        .setView(col)
-        .setPositiveButton(
-            "Save",
-            (d, w) -> {
-              try {
-                app.drillService()
-                    .updateSessionDateAndNotes(session.id(), date[0], notes.getText().toString());
-                onMutated.run();
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Update Failed", ex);
-              }
-            })
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Edit Drill Session")
+            .setView(scroll)
+            .setPositiveButton("Save", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> {
+          try {
+            app.drillService()
+                .updateSessionDateAndNotes(session.id(), date[0], notes.getText().toString());
+            onMutated.run();
+            return true;
+          } catch (Exception ex) {
+            UiSupport.showError(context, "Update Failed", ex);
+            return false;
+          }
+        });
   }
 
   static void showAllSessionsDialog(
@@ -296,11 +300,13 @@ final class DrillDialogs {
         };
     reloadRef[0].run();
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("All Drill Sessions")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("All Drill Sessions")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   static void appendSessionRow(
@@ -327,7 +333,7 @@ final class DrillDialogs {
             context, "Edit Date", v -> showEditSessionDialog(context, app, s, onMutated)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     row.addView(
-        UiSupport.makeSmallButton(
+        TpaUiWidgets.makeDangerSmallButton(
             context,
             "Delete",
             v ->

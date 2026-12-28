@@ -130,7 +130,8 @@ public final class GhostMatchEngine {
             ? match.playerTwo().advanceRackWin(match.playerTwoScore() + 1, 0, 0, false)
             : match.playerTwo();
     int nextBreakScratches =
-        match.ghostBreakScratches() + ("Break Scratch".equalsIgnoreCase(cleanTag) ? 1 : 0);
+        match.ghostBreakScratches()
+            + (winSide == 2 && "Break Scratch".equalsIgnoreCase(cleanTag) ? 1 : 0);
     List<RackRecord> history =
         appendRack(match, new int[] {nextP1.score(), nextP2.score()}, winSide, cleanTag, now);
     return buildOutcomeRecord(

@@ -117,11 +117,13 @@ final class ScorekeeperEightBallControls {
 
   private static void showLossReasonPicker(ControlCtx ctx, boolean isBreakTurn) {
     String[] reasons = isBreakTurn ? BREAK_LOSS_REASONS : REGULAR_LOSS_REASONS;
-    new MaterialAlertDialogBuilder(ctx.context())
-        .setTitle("8-Ball Loss by " + ctx.shooterName() + " (" + ctx.opponentName() + " Wins)")
-        .setItems(reasons, (d, idx) -> confirmShooterLoss(ctx, reasons[idx]))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        ctx.context(),
+        new MaterialAlertDialogBuilder(ctx.context())
+            .setTitle("8-Ball Loss by " + ctx.shooterName() + " (" + ctx.opponentName() + " Wins)")
+            .setItems(reasons, (d, idx) -> confirmShooterLoss(ctx, reasons[idx]))
+            .setNegativeButton("Cancel", null)
+            .create());
   }
 
   private static void recordShooterWin(ControlCtx ctx, boolean breakAndRun, String tag) {
@@ -134,30 +136,32 @@ final class ScorekeeperEightBallControls {
   }
 
   private static void confirmShooterLoss(ControlCtx ctx, String lossTag) {
-    new MaterialAlertDialogBuilder(ctx.context())
-        .setTitle("Confirm 8-Ball Loss (" + lossTag + ")")
-        .setMessage(
-            ctx.shooterName()
-                + " committed "
-                + lossTag
-                + ". Award Rack "
-                + ctx.match().currentRackNumber()
-                + " win to "
-                + ctx.opponentName()
-                + "?")
-        .setPositiveButton(
-            "Award to " + ctx.opponentName(),
-            (d, w) ->
-                ctx.mutate()
-                    .run(
-                        () -> {
-                          ctx.app()
-                              .matchService()
-                              .recordRackOutcome(ctx.opponent(), false, lossTag);
-                          ctx.app().timerController().onNewRack();
-                        }))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        ctx.context(),
+        new MaterialAlertDialogBuilder(ctx.context())
+            .setTitle("Confirm 8-Ball Loss (" + lossTag + ")")
+            .setMessage(
+                ctx.shooterName()
+                    + " committed "
+                    + lossTag
+                    + ". Award Rack "
+                    + ctx.match().currentRackNumber()
+                    + " win to "
+                    + ctx.opponentName()
+                    + "?")
+            .setPositiveButton(
+                "Award to " + ctx.opponentName(),
+                (d, w) ->
+                    ctx.mutate()
+                        .run(
+                            () -> {
+                              ctx.app()
+                                  .matchService()
+                                  .recordRackOutcome(ctx.opponent(), false, lossTag);
+                              ctx.app().timerController().onNewRack();
+                            }))
+            .setNegativeButton("Cancel", null)
+            .create());
   }
 
   static void confirmStalemate(
@@ -177,21 +181,23 @@ final class ScorekeeperEightBallControls {
             : "Earned points, innings, and defensive shots stand, remaining unpocketed balls become Dead Balls, and "
                 + breaker
                 + " breaks the next rack.";
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(title)
-        .setMessage(msg)
-        .setPositiveButton(
-            "Confirm Stalemate",
-            (d, w) ->
-                mutate.run(
-                    () -> {
-                      app.matchService().recordStalemateRack();
-                      if (afterMutate != null) {
-                        afterMutate.run();
-                      }
-                      app.timerController().onNewRack();
-                    }))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setMessage(msg)
+            .setPositiveButton(
+                "Confirm Stalemate",
+                (d, w) ->
+                    mutate.run(
+                        () -> {
+                          app.matchService().recordStalemateRack();
+                          if (afterMutate != null) {
+                            afterMutate.run();
+                          }
+                          app.timerController().onNewRack();
+                        }))
+            .setNegativeButton("Cancel", null)
+            .create());
   }
 }

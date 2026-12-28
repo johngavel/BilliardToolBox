@@ -227,11 +227,13 @@ public final class RulesTabView {
     col.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     col.addView(buildNineBallChart(context));
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("APA Race & 20-0 Charts")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("APA Race & 20-0 Charts")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   private static View buildEightBallChart(Context context) {

@@ -239,18 +239,25 @@ def distDir = rootProject.layout.projectDirectory.dir('dist')
 
 def requireReleaseSigning = project.findProperty('requireReleaseSigning')?.toString()?.toBoolean() ?: false
 
-tasks.register('packageApk', Copy) {
+tasks.register('packageApk') {
+  def apkFile = null
   if (hasReleaseSigning) {
     dependsOn 'assembleRelease'
-    from layout.buildDirectory.file('outputs/apk/release/android-app-release.apk')
-  } else if (requireReleaseSigning) {
-    doFirst {
+    apkFile = layout.buildDirectory.file('outputs/apk/release/android-app-release.apk')
+  } else if (!requireReleaseSigning) {
+    dependsOn 'assembleDebug'
+    apkFile = layout.buildDirectory.file('outputs/apk/debug/android-app-debug.apk')
+  }
+  doLast {
+    if (requireReleaseSigning && !hasReleaseSigning) {
       throw new GradleException('Release signing is required (-PrequireReleaseSigning=true) but signing keystore is not configured.')
     }
-  } else {
-    dependsOn 'assembleDebug'
-    from layout.buildDirectory.file('outputs/apk/debug/android-app-debug.apk')
+    def src = apkFile.get().asFile.toPath()
+    def destDir = distDir.asFile.toPath()
+    java.nio.file.Files.createDirectories(destDir)
+    java.nio.file.Files.copy(
+        src,
+        destDir.resolve('billiardtoolbox-android.apk'),
+        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
   }
-  into distDir
-  rename { 'billiardtoolbox-android.apk' }
 }

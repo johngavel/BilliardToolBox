@@ -29,6 +29,17 @@ public final class DialogLifecycleHelper {
 
   /** Shows {@code dialog} and tracks it for clean dismissal when its host Activity is destroyed. */
   public static AlertDialog showTracked(Context context, AlertDialog dialog) {
+    return showTrackedDialog(context, dialog);
+  }
+
+  /**
+   * Shows any {@link Dialog} (such as {@code DatePickerDialog}) if its host Activity is alive and
+   * tracks it for clean dismissal on Activity destruction.
+   */
+  public static <T extends Dialog> T showTrackedDialog(Context context, T dialog) {
+    if (isHostDestroyed(context)) {
+      return dialog;
+    }
     dialog.show();
     trackDialog(context, dialog);
     return dialog;
@@ -44,6 +55,9 @@ public final class DialogLifecycleHelper {
    */
   public static AlertDialog showValidated(
       Context context, AlertDialog dialog, BooleanSupplier onPositiveValid) {
+    if (isHostDestroyed(context)) {
+      return dialog;
+    }
     dialog.show();
     trackDialog(context, dialog);
     Button positive = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
@@ -56,6 +70,11 @@ public final class DialogLifecycleHelper {
           });
     }
     return dialog;
+  }
+
+  private static boolean isHostDestroyed(Context context) {
+    Activity activity = findActivity(context);
+    return activity != null && (activity.isFinishing() || activity.isDestroyed());
   }
 
   /**

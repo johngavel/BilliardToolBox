@@ -8,7 +8,6 @@ package com.gavel.billiardtoolbox.android.ui;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -22,7 +21,6 @@ import com.gavel.billiardtoolbox.core.service.MatchSummaryFormatter;
 import com.gavel.billiardtoolbox.core.service.ShotClockStateMachine;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.function.BiConsumer;
 
 /** Scorekeeper tab hosting APA 8-Ball, APA 9-Ball, Play-the-Ghost, and linked Accu-Stats TPA. */
@@ -53,7 +51,6 @@ public final class ScorekeeperTabView implements TimerController.Listener {
   private String lastRenderedMatchId;
   private int lastDraftRackNumber = -1;
   private int lastDraftTpaCount = -1;
-  private LocalDate pendingArchiveDate;
 
   public ScorekeeperTabView(
       Context context,
@@ -334,55 +331,32 @@ public final class ScorekeeperTabView implements TimerController.Listener {
   }
 
   private void showSaveArchiveDialog(MatchRecord match, boolean endedEarly) {
-    LinearLayout form = UiSupport.makeColumn(context);
-    int pad = UiSupport.dp(context, UiSupport.PAD_DIALOG);
-    form.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
-    pendingArchiveDate = match.sessionDate();
-    form.addView(
-        UiSupport.makeDateButton(
-            context, pendingArchiveDate, picked -> pendingArchiveDate = picked));
-    EditText notesInput = UiSupport.makeInput(context, "Session notes", match.notes());
-    UiSupport.addLabeledField(form, context, "Session Notes", notesInput);
-
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(endedEarly ? "Save Early Match to History" : "Archive Completed Match")
-        .setView(form)
-        .setPositiveButton(
-            "Save",
-            (d, w) ->
-                mutate(
-                    () -> {
-                      long elapsed =
-                          Math.max(
-                              match.elapsedMillis(),
-                              app.timerController().snapshot().matchElapsedMillis());
-                      app.matchService().updateElapsedMillis(elapsed);
-                      app.matchService()
-                          .archiveActiveMatch(
-                              endedEarly, pendingArchiveDate, notesInput.getText().toString());
-                      app.timerController().resetMatchTimer();
-                      app.timerController().onNewRack();
-                      UiSupport.showToast(context, "Saved match to local history");
-                    }))
-        .setNegativeButton("Cancel", null)
-        .show();
+    ScorekeeperCardsHelper.showSaveArchiveDialog(
+        context,
+        app,
+        match,
+        endedEarly,
+        () -> {
+          render();
+          statusChangedCallback.run();
+        });
   }
 
   private void confirmDiscardMatch() {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Discard Active Match?")
-        .setMessage("Unarchived progress for this match will be cleared.")
-        .setPositiveButton(
-            "Discard",
-            (d, w) ->
-                mutate(
-                    () -> {
-                      app.matchService().discardActiveMatch();
-                      app.timerController().resetMatchTimer();
-                      app.timerController().onNewRack();
-                    }))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Discard Active Match?")
+            .setMessage("Unarchived progress for this match will be cleared.")
+            .setPositiveButton("Discard", (d, w) -> mutate(this::discardMatch))
+            .setNegativeButton("Cancel", null)
+            .create());
+  }
+
+  private void discardMatch() throws IOException {
+    app.matchService().discardActiveMatch();
+    app.timerController().resetMatchTimer();
+    app.timerController().onNewRack();
   }
 
   private void mutate(ThrowingRunnable action) {

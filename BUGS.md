@@ -118,16 +118,124 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-094](#bug-094--geometry-lab-diamond-diagram-overlaps-aim-and-cue-labels-on-top-of-rail-numbers) | Verified | Low | Drills & Lab | `DiamondRailGuideView` draws `"Aim"` and `"Cue"` text labels directly over top/bottom diamond numbers (`3` and `5`) | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
 | [BUG-095](#bug-095--apa-race-charts-dialog-clips-sl-7-column-at-360dp-and-omits-horizontal-scroll-hint) | Verified | Low | Rules & Charts | `RulesTabView.showApaChartDialog` clips the `SL 7` column of the 8-Ball Race Chart at `360dp` and omits a horizontal-scroll hint for the 9-Ball `20-0` chart | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
 | [BUG-096](#bug-096--analytics-dashboard-dialog-clips-player-filter-hint-omits-persistent-labels-and-uses-1-sessions) | Verified | Low | TPA & Analytics | `AnalyticsDashboardDialog` clips `"Filter player (blank = Primary U"`, omits persistent labels above filter controls, and prints `"1 sessions"` instead of `"1 session"` | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-097](#bug-097--timercontroller-ticker-permanently-freezes-after-finishing-and-relaunching-mainactivity-in-same-process) | Verified | High | Shot Clock | `TimerController.addListener()` never calls `syncTicker()`, leaving shot countdown, elapsed timer, and alerts permanently frozen after finishing and relaunching `MainActivity` in the same process | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-098](#bug-098--packageapk-release-signing-guard-is-silently-bypassed-by-gradle-copy-skipwhenempty) | Verified | High | Build / CI | `:android-app:packageApk -PrequireReleaseSigning=true` is a `Copy` task with no `from(...)` when unsigned, so Gradle skips it as `NO-SOURCE` before `doFirst` throws | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-099](#bug-099--unsynchronized-jsonstore-and-fixed-tmp-path-race-with-background-saf-backup-restore) | Verified | High | Core / Persistence | `JsonStore.writeAtomic()` is unsynchronized with a fixed `.tmp` sibling path, racing with concurrent main-thread writes during background SAF restore (`MainActivitySafHelper.executeRestoreAsync`) | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-100](#bug-100--combined-apa-8-ball--tpa-keeps-break-balls-stepper-enabled-and-credits-break-balls-on-non-break-turns) | Verified | High | Scorekeeper (8-Ball) | `ScorekeeperCombinedTpaCard` keeps `Break Balls` enabled and submits break balls on non-break APA 8-Ball turns, exempting non-break balls from `5b` Position Errors | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-101](#bug-101--matchsetupdialog-loses-default-player-1-saved-profile-when-opened-in-play-the-ghost-mode) | Verified | High | Play-the-Ghost | `MatchSetupDialog` resets Player 1 spinner to `(Custom Player)` when opened in Play-the-Ghost mode because `setPlayerOneGenericAllowed` runs before async `onItemSelected` sets `p1ProfileId` | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-102](#bug-102--dialoglifecyclehelper-lacks-activity-finishing-guard-and-27-dialogs-bypass-tracking) | Verified | High | Core / Persistence | `DialogLifecycleHelper` omits `isFinishing()`/`isDestroyed()` guard (async `showDiagnosticLogs` can crash with `BadTokenException`) and 27 dialogs across 16 UI files bypass tracking and leak windows on rotation | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-103](#bug-103--apa-9-ball-sl-step-up-can-resume-invalid-completed-state-when-custom-target-exceeds-next-sl-target) | Verified | Medium | Scorekeeper (9-Ball) | `ApaNineBallEngine.promoteWinnerSkillLevel` allows stepping up to a `nextTarget <= winnerScore`, leaving `completed == false` while score already exceeds target | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-104](#bug-104--matchscoringservicerecordcombinedtpaturn-can-reset-breakturnofcurrentrack-mid-rack-in-apa-9-ball) | Verified | Medium | Scorekeeper (9-Ball) | `MatchScoringService.recordCombinedTpaTurn` computes `newRack` using `rackWon \|\| opponentWonRack` without scoping to 8-Ball, allowing mid-rack `breakTurnOfCurrentRack` reset in 9-Ball | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-105](#bug-105--tpa-rackwon-vs-endcategory-mismatch-and-uisupportformattpa-1000-rounding-bug) | Verified | Medium | TPA & Analytics | `TpaTurnRequest`/`TpaInningEntry` allow contradictory `rackWon` vs `endCategory` (notation vs 5-error divergence); `UiSupport.formatTpa` formats `[0.9995, 1.0)` as `".1000"` instead of `"1.000"` | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-106](#bug-106--saf-export-staging-runs-synchronously-on-main-thread-and-races-on-non-volatile-pendingexportpayload) | Verified | Medium | Settings / Backup | `SettingsDialog.exportBackup()` and `stageExportPayload()` run full backup JSON serialization and cache file write on the Main Thread; non-volatile `pendingExportPayload` can be wiped by overlapping exports | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-107](#bug-107--eight-form-dialogs-auto-dismiss-on-validation-error-and-lack-scrollview-for-landscape) | Verified | Medium | Core / Persistence | 8 form/edit dialogs (`showSaveArchiveDialog`, `promptNineBallTpaWin`, `showSaveDialog`, `showCustomDurationDialog`, `showEditSessionDialog`, `editMatchMetadata`, `editTpaDate`, `showEditDateDialog`) auto-dismiss on error and lack `ScrollView` wrapping | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-108](#bug-108--matchsetupdialog-silently-falls-back-to-default-sl-or-ghost-race-on-blankinvalid-input) | Verified | Medium | Scorekeeper (8-Ball) | `MatchSetupDialog` silently substitutes default SL `3` or Ghost race `5` on blank/invalid numeric input instead of keeping the validated dialog open with an error | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-109](#bug-109--matchhistorydialog-summary-win--ignores-player-filter-and-primary-user-profile) | Verified | Medium | TPA & Analytics | `MatchHistoryDialog.appendSummaryHeader()` ignores `playerSearch` and Primary User profile when Primary played as Player 2, showing Player 1's win rate as Player 2's | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-110](#bug-110--tpatabview-shooting-badge-can-be-pushed-off-screen-by-long-player-names-in-2p-tpa) | Verified | Medium | TPA & Analytics | `TpaTabView.buildPlayerTpaCard()` places `name` (unconstrained) beside `SHOOTING` in a half-width 2P card, pushing `SHOOTING` off-screen on long player names | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-111](#bug-111--core-model-and-export-edge-case-guards-negative-elapsedmillis-ghost-break-scratch-on-p1-win-and-null-csv-lists) | Verified | Low | Core / Persistence | `MatchRecord` / `updateElapsedMillis` accept negative `elapsedMillis`; `GhostMatchEngine` increments `ghostBreakScratches` on `winner == 1`; `StatsExporter` CSV methods throw NPE on `null` input | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-112](#bug-112--scorekeeper-to-button-stays-enabled-at-0-timeouts-and-controlsgeometry-canvases-lack-talkback-descriptions) | Verified | Low | Scorekeeper (8-Ball) | `ScorekeeperCardsHelper` keeps `TO` enabled at `0` remaining timeouts; `+Safe`, `TO`, `DiamondRailGuideView`, and `CutAngleGuideView` lack TalkBack `contentDescription`s | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-113](#bug-113--cross-screen-ui-consistency-danger-buttons-pluralization-9os-label-combined-8-ball-loss-label-and-spinner-layout) | Verified | Low | TPA & Analytics | Destructive actions (`Discard Session`, `Clear All Local Data`, `Delete`) lack danger styling; `"1 matches"`/`"1 Turns"`/`"1 innings"` pluralization; `"%d Snap"` vs `"%d 9OS"`; `"Opp Wins"` vs opponent name; spinner layout mismatch | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-114](#bug-114--documentation-drift-in-traceability_matrixmd-designmd-and-coding_standardsmd) | Verified | Low | Design / Architecture | `TRACEABILITY_MATRIX.md` lists `90` tests instead of `100` (omits `UiExtendedMockupTest`); `DESIGN.md` omits `MainActivitySafHelper` cache-file staging and `-Werror`; `CODING_STANDARDS.md` omits `.yaml`/`.properties`/`.codespellrc` and `UiExtendedMockupTest` | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
 
 ---
 
 ## Open Issues
 
-*(None — all 96 tracked issues are resolved and verified.)*
+*(None — all 114 tracked issues are resolved and verified.)*
 
 ---
 
 ## Resolved Issues
+
+### BUG-097 — `TimerController` ticker permanently freezes after finishing and relaunching `MainActivity` in same process
+
+- **Status:** Verified | **Severity:** High | **Area:** Shot Clock | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Added `syncTicker()` inside `TimerController.addListener()` so an active shot countdown or elapsed match timer resumes immediately whenever a UI listener re-attaches after Activity relaunch.
+
+### BUG-098 — `packageApk` release-signing guard is silently bypassed by Gradle `Copy` `@SkipWhenEmpty`
+
+- **Status:** Verified | **Severity:** High | **Area:** Build / CI | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Replaced `tasks.register('packageApk', Copy)` in `android-app/build.gradle` with a plain `DefaultTask` using `Files.copy(...)` in `doLast` so `-PrequireReleaseSigning=true` always throws `GradleException` when signing credentials are absent.
+
+### BUG-099 — Unsynchronized `JsonStore` and fixed `.tmp` path race with background SAF backup restore
+
+- **Status:** Verified | **Severity:** High | **Area:** Core / Persistence | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Synchronized `JsonStore.readWithBackup()` and `writeAtomic()`, switched `writeAtomic()` to unique sibling temp files via `Files.createTempFile(...)`, and added a non-cancelable `"Restoring Backup"` progress dialog in `MainActivitySafHelper.executeRestoreAsync()`.
+
+### BUG-100 — Combined APA 8-Ball + TPA keeps `Break Balls` stepper enabled and credits break balls on non-break turns
+
+- **Status:** Verified | **Severity:** High | **Area:** Scorekeeper (8-Ball) | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Gated `breakEnabled` and `buildRequest` break balls on `isBreakTurnOfCurrentRack()` for both APA 8-Ball and 9-Ball in `ScorekeeperCombinedTpaCard`, labeling non-break turns `"Break (Not Break)"`. Verified via `ReviewRound2UiTest`.
+
+### BUG-101 — `MatchSetupDialog` loses default Player 1 saved profile when opened in Play-the-Ghost mode
+
+- **Status:** Verified | **Severity:** High | **Area:** Play-the-Ghost | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Synchronously seeded `p1ProfileId[0]`, `p1Name`, and `sl1` from `profiles.get(0)` in `MatchSetupDialog.wireBothProfiles()` before `bindDisciplineToggle` runs `setPlayerOneGenericAllowed()`. Verified via `ReviewRound2UiTest`.
+
+### BUG-102 — `DialogLifecycleHelper` lacks Activity finishing guard and 27 dialogs bypass tracking
+
+- **Status:** Verified | **Severity:** High | **Area:** Core / Persistence | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Added `isHostDestroyed(context)` guards to `DialogLifecycleHelper.showTracked`, `showTrackedDialog`, and `showValidated`, and routed all remaining dialogs (including `DatePickerDialog` in `UiSupport.pickDate`) through `DialogLifecycleHelper`. Verified via `ReviewRound2UiTest`.
+
+### BUG-103 — APA 9-Ball SL Step-Up can resume invalid `completed` state when custom target exceeds next SL target
+
+- **Status:** Verified | **Severity:** Medium | **Area:** Scorekeeper (9-Ball) | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Added `ApaNineBallEngine.nextEligibleStepUpSkillLevel()` to jump ahead to the lowest SL (up to SL 9) whose official target strictly exceeds `winnerScore` (or return `-1` / hide Step-Up when already `>= 75`), updating `promoteWinnerSkillLevel()` and `ScorekeeperCardsHelper`. Verified via `ReviewRound2CoreTest`.
+
+### BUG-104 — `MatchScoringService.recordCombinedTpaTurn` can reset `breakTurnOfCurrentRack` mid-rack in APA 9-Ball
+
+- **Status:** Verified | **Severity:** Medium | **Area:** Scorekeeper (9-Ball) | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Derived `newRack` strictly from actual rack progression (`currentRackNumber` or `rackHistory.size()` change) in `MatchScoringService.recordCombinedTpaTurn()`.
+
+### BUG-105 — TPA `rackWon` vs `endCategory` mismatch and `UiSupport.formatTpa` `".1000"` rounding bug
+
+- **Status:** Verified | **Severity:** Medium | **Area:** TPA & Analytics | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Enforced `rackWon == (endCategory == TpaEndCategory.WON_RACK)` in `TpaTurnRequest` and `TpaInningEntry`, and fixed `UiSupport.formatTpa()` to round before checking `>= 1000L`. Verified via `ReviewRound2CoreTest` and `ReviewRound2UiTest`.
+
+### BUG-106 — SAF export staging runs synchronously on Main Thread and races on non-volatile `pendingExportPayload`
+
+- **Status:** Verified | **Severity:** Medium | **Area:** Settings / Backup | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Offloaded `SettingsDialog.exportBackup()` JSON serialization and `MainActivitySafHelper.stageExportPayload()` cache writes onto `app.runIo(...)`, made `pendingExportPayload` `volatile`, and added an `AtomicLong` staging token so overlapping SAF writes cannot wipe a newer payload.
+
+### BUG-107 — Eight form dialogs auto-dismiss on validation error and lack `ScrollView` for Landscape
+
+- **Status:** Verified | **Severity:** Medium | **Area:** Core / Persistence | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Wrapped all 8 form/edit dialogs (`showSaveArchiveDialog`, `promptNineBallTpaWin`, `showSaveDialog`, `showCustomDurationDialog`, `showEditSessionDialog`, `editMatchMetadata`, `editTpaDate`, `showEditDateDialog`) in `ScrollView` and routed them through `DialogLifecycleHelper.showValidated` / validated button listeners.
+
+### BUG-108 — `MatchSetupDialog` silently falls back to default SL or Ghost race on blank/invalid input
+
+- **Status:** Verified | **Severity:** Medium | **Area:** Scorekeeper (8-Ball) | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Replaced silent `parseInt(..., fallback)` with strict `parseRequiredInt(...)` in `MatchSetupDialog` so blank or non-numeric SL/race fields keep the validated dialog open with an error. Verified via `ReviewRound2UiTest`.
+
+### BUG-109 — `MatchHistoryDialog` summary Win % ignores player filter and Primary User profile
+
+- **Status:** Verified | **Severity:** Medium | **Area:** TPA & Analytics | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Updated `MatchHistoryDialog.appendSummaryHeader()` and `isTrackedSideWinner()` to attribute wins to the queried player side, else Primary User side, else non-generic side, else Player 1.
+
+### BUG-110 — `TpaTabView` `SHOOTING` badge can be pushed off-screen by long player names in 2P TPA
+
+- **Status:** Verified | **Severity:** Medium | **Area:** TPA & Analytics | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Constrained player names in `TpaTabView.buildPlayerTpaCard()` with `setMaxLines(1)`, `TextUtils.TruncateAt.END`, and `weightedParams` so the `SHOOTING` pill badge stays visible on `360dp` screens.
+
+### BUG-111 — Core model and export edge-case guards: negative `elapsedMillis`, Ghost break scratch on P1 win, and `null` CSV lists
+
+- **Status:** Verified | **Severity:** Low | **Area:** Core / Persistence | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Added `ValidationUtils.requireNonNegative(long, String)` on `MatchRecord.elapsedMillis` and clamping in `MatchScoringService.updateElapsedMillis()`, guarded `GhostMatchEngine` `ghostBreakScratches` on `winSide == 2`, and null-guarded all four `StatsExporter` CSV methods. Verified via `ReviewRound2CoreTest`.
+
+### BUG-112 — Scorekeeper `TO` button stays enabled at `0` timeouts and controls/Geometry canvases lack TalkBack descriptions
+
+- **Status:** Verified | **Severity:** Low | **Area:** Scorekeeper (8-Ball) | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Disabled and dimmed `toBtn` in `ScorekeeperCardsHelper` when `rem <= 0`, and added descriptive TalkBack `contentDescription`s to `+Safe`, `TO`, `DiamondRailGuideView`, and `CutAngleGuideView`. Verified via `ReviewRound2UiTest`.
+
+### BUG-113 — Cross-screen UI consistency: danger buttons, pluralization, `9OS` label, Combined 8-Ball loss label, and spinner layout
+
+- **Status:** Verified | **Severity:** Low | **Area:** TPA & Analytics | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Added `TpaUiWidgets.makeDangerSmallButton()` and applied danger styling to all Discard/Delete/Clear actions across TPA, Settings, Drills, History, Break Log, and Profiles; fixed singular/plural formatting (`1 match`, `1 Turn`, `1 inning`); changed `"%d Snap"` to `"%d 9OS"` in Analytics; updated Combined 8-Ball loss button to name the opponent; aligned `MatchSetupProfileSync` spinner item layout with `UiSupport.makeSpinner`.
+
+### BUG-114 — Documentation drift in `TRACEABILITY_MATRIX.md`, `DESIGN.md`, and `CODING_STANDARDS.md`
+
+- **Status:** Verified | **Severity:** Low | **Area:** Design / Architecture | **Fixed In:** `v0.1.8` (2026-12-28)
+- **Resolution:** Updated `docs/TRACEABILITY_MATRIX.md` (`106` tests: `55` core + `51` Android, including `UiExtendedMockupTest`, `ReviewRound2CoreTest`, `ReviewRound2UiTest`), `docs/DESIGN.md` (`MainActivitySafHelper`, `DialogLifecycleHelper`, `-Werror`), and `docs/CODING_STANDARDS.md` (header extensions and `UiExtendedMockupTest.java`).
 
 ### BUG-089 — Bottom Navigation active pill uses Material 3 default purple instead of centralized accent color
 

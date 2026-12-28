@@ -21,7 +21,7 @@ import com.gavel.billiardtoolbox.core.model.Discipline;
 import com.gavel.billiardtoolbox.core.model.GhostMatchState;
 import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.gavel.billiardtoolbox.core.model.PlayerSlot;
-import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
+import com.gavel.billiardtoolbox.core.service.ApaNineBallEngine;
 import com.gavel.billiardtoolbox.core.service.GhostMatchEngine;
 import java.util.Locale;
 
@@ -216,11 +216,14 @@ final class ScorekeeperCardsHelper {
                         }));
     boolean enabled =
         match.activePlayer() == playerIndex && !match.completed() && !match.lagPending();
-    float alpha = enabled ? 1.0f : DISABLED_ALPHA;
+    boolean canTimeout = enabled && rem > 0;
     safeBtn.setEnabled(enabled);
-    toBtn.setEnabled(enabled);
-    safeBtn.setAlpha(alpha);
-    toBtn.setAlpha(alpha);
+    toBtn.setEnabled(canTimeout);
+    safeBtn.setAlpha(enabled ? 1.0f : DISABLED_ALPHA);
+    toBtn.setAlpha(canTimeout ? 1.0f : DISABLED_ALPHA);
+    safeBtn.setContentDescription("Record safety for " + slot.name());
+    toBtn.setContentDescription(
+        "Use coaching timeout for " + slot.name() + ", " + rem + " remaining");
     btns.addView(safeBtn, UiSupport.weightedParams(context, UiSupport.GAP_XS));
     btns.addView(toBtn, UiSupport.weightedParams(context, 0));
     card.addView(btns);
@@ -282,17 +285,14 @@ final class ScorekeeperCardsHelper {
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
 
     LinearLayout row = UiSupport.makeRow(context);
-    if (match.discipline() == Discipline.APA_NINE_BALL) {
-      int curSl = winSide == 1 ? match.playerOneSkillLevel() : match.playerTwoSkillLevel();
-      if (curSl < ToolboxConstants.NINE_BALL_MAX_SL) {
-        row.addView(
-            UiSupport.makePrimaryButton(
-                context,
-                "Step Up SL -> " + (curSl + 1) + " & Continue",
-                v ->
-                    mutate.run(() -> app.matchService().promoteNineBallWinnerAndContinue(winSide))),
-            UiSupport.weightedParams(context, UiSupport.GAP_MD));
-      }
+    int nextSl = ApaNineBallEngine.nextEligibleStepUpSkillLevel(match, winSide);
+    if (nextSl > 0) {
+      row.addView(
+          UiSupport.makePrimaryButton(
+              context,
+              "Step Up SL -> " + nextSl + " & Continue",
+              v -> mutate.run(() -> app.matchService().promoteNineBallWinnerAndContinue(winSide))),
+          UiSupport.weightedParams(context, UiSupport.GAP_MD));
     }
     row.addView(
         UiSupport.makeSecondaryButton(context, "Archive Match", v -> onArchive.run()),
@@ -324,12 +324,58 @@ final class ScorekeeperCardsHelper {
           + winnerName
           + "'s Skill Level to continue or archive this match.";
     }
+    String innLabel = match.inningCount() == 1 ? "1 inning" : match.inningCount() + " innings";
     return "Final Rack Score: "
         + match.playerOneScore()
         + "-"
         + match.playerTwoScore()
         + " ("
-        + match.inningCount()
-        + " innings). Scoring is locked until you Archive or Undo.";
+        + innLabel
+        + "). Scoring is locked until you Archive or Undo.";
+  }
+
+  static void showSaveArchiveDialog(
+      Context context,
+      BilliardToolBoxApp app,
+      MatchRecord match,
+      boolean endedEarly,
+      Runnable onSaved) {
+    android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+    LinearLayout form = UiSupport.makeColumn(context);
+    int pad = UiSupport.dp(context, UiSupport.PAD_DIALOG);
+    form.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(form);
+    java.time.LocalDate[] pickedDate = {match.sessionDate()};
+    form.addView(UiSupport.makeDateButton(context, pickedDate[0], p -> pickedDate[0] = p));
+    android.widget.EditText notesInput =
+        UiSupport.makeInput(context, "Session notes", match.notes());
+    UiSupport.addLabeledField(form, context, "Session Notes", notesInput);
+    String title = endedEarly ? "Save Early Match to History" : "Archive Completed Match";
+    DialogLifecycleHelper.showValidated(
+        context,
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton("Save", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> {
+          try {
+            long ms =
+                Math.max(
+                    match.elapsedMillis(), app.timerController().snapshot().matchElapsedMillis());
+            app.matchService().updateElapsedMillis(ms);
+            app.matchService()
+                .archiveActiveMatch(endedEarly, pickedDate[0], notesInput.getText().toString());
+            app.timerController().resetMatchTimer();
+            app.timerController().onNewRack();
+            UiSupport.showToast(context, "Saved match to local history");
+            onSaved.run();
+            return true;
+          } catch (Exception ex) {
+            UiSupport.showError(context, "Save Match Error", ex);
+            return false;
+          }
+        });
   }
 }

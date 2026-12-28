@@ -50,11 +50,13 @@ public final class BreakLogDialogs {
     root.addView(list);
     reloadRef[0].run();
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Break Performance Log")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Break Performance Log")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   public static void showLogBreakDialog(
@@ -167,7 +169,7 @@ public final class BreakLogDialogs {
             v -> BreakLogFormDialog.showEditDateDialog(context, app, e, refreshAll)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     actions.addView(
-        UiSupport.makeSmallButton(
+        TpaUiWidgets.makeDangerSmallButton(
             context,
             "Delete",
             v ->

@@ -31,14 +31,21 @@ final class MainActivitySafHelper {
   private MainActivitySafHelper() {}
 
   static void stageExportPayload(Context context, BilliardToolBoxApp app, String payload) {
-    app.setPendingExportPayload(payload);
-    try {
-      Files.write(
-          new File(context.getCacheDir(), EXPORT_CACHE_NAME).toPath(),
-          (payload == null ? "" : payload).getBytes(StandardCharsets.UTF_8));
-    } catch (IOException ex) {
-      app.logger().log("WARN", "Unable to stage export cache file: " + ex.getMessage());
-    }
+    String safePayload = payload == null ? "" : payload;
+    long token = app.setPendingExportPayload(safePayload);
+    app.runIo(
+        () -> {
+          if (app.currentExportToken() != token) {
+            return;
+          }
+          try {
+            Files.write(
+                new File(context.getCacheDir(), EXPORT_CACHE_NAME).toPath(),
+                safePayload.getBytes(StandardCharsets.UTF_8));
+          } catch (IOException ex) {
+            app.logger().log("WARN", "Unable to stage export cache file: " + ex.getMessage());
+          }
+        });
   }
 
   static void restoreStagedPayload(Context context, BilliardToolBoxApp app, String fileName) {
@@ -89,6 +96,7 @@ final class MainActivitySafHelper {
   }
 
   static void writePendingExportAsync(Activity activity, BilliardToolBoxApp app, Uri uri) {
+    long token = app.currentExportToken();
     if (uri == null) {
       clearStagedPayload(activity, app);
       return;
@@ -101,13 +109,23 @@ final class MainActivitySafHelper {
               throw new IOException("Document provider returned a null output stream");
             }
             out.write(payload.getBytes(StandardCharsets.UTF_8));
-            clearStagedPayload(activity, app);
+            clearIfTokenMatches(activity, app, token);
             postExportSuccess(activity, app);
           } catch (Exception ex) {
-            clearStagedPayload(activity, app);
+            clearIfTokenMatches(activity, app, token);
             postError(activity, app, "Export Write Error", ex);
           }
         });
+  }
+
+  private static void clearIfTokenMatches(Activity activity, BilliardToolBoxApp app, long token) {
+    if (app.clearPendingExportPayloadIfTokenMatches(token)) {
+      try {
+        Files.deleteIfExists(new File(activity.getCacheDir(), EXPORT_CACHE_NAME).toPath());
+      } catch (IOException ex) {
+        app.logger().log("WARN", "Unable to delete staged export cache file: " + ex.getMessage());
+      }
+    }
   }
 
   static void promptRestoreAsync(
@@ -177,6 +195,14 @@ final class MainActivitySafHelper {
       String json,
       BackupRestoreMode mode,
       Runnable onRestored) {
+    androidx.appcompat.app.AlertDialog progress =
+        DialogLifecycleHelper.showTracked(
+            activity,
+            new MaterialAlertDialogBuilder(activity)
+                .setTitle("Restoring Backup")
+                .setMessage("Please wait while local data is restored...")
+                .setCancelable(false)
+                .create());
     app.runIo(
         () -> {
           try {
@@ -184,6 +210,7 @@ final class MainActivitySafHelper {
                 app.backupService().restoreBackupJson(json, mode);
             app.runOnMain(
                 () -> {
+                  dismissSafely(progress);
                   app.reloadAfterRestore();
                   if (!activity.isFinishing() && !activity.isDestroyed()) {
                     onRestored.run();
@@ -197,9 +224,16 @@ final class MainActivitySafHelper {
                   }
                 });
           } catch (Exception ex) {
+            app.runOnMain(() -> dismissSafely(progress));
             postError(activity, app, "Restore Failed", ex);
           }
         });
+  }
+
+  private static void dismissSafely(androidx.appcompat.app.AlertDialog dialog) {
+    if (dialog != null && dialog.isShowing()) {
+      dialog.dismiss();
+    }
   }
 
   private static void postExportSuccess(Activity activity, BilliardToolBoxApp app) {

@@ -86,6 +86,7 @@ public final class TimerController {
     if (listener != null && !listeners.contains(listener)) {
       listeners.add(listener);
       listener.onTimerTick(stateMachine.snapshot());
+      syncTicker();
     }
   }
 

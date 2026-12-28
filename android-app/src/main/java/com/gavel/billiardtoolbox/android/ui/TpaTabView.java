@@ -211,9 +211,10 @@ public final class TpaTabView {
     LinearLayout titleRow = UiSupport.makeRow(context);
     TextView title = UiSupport.makeBodyText(context, name);
     title.setTypeface(Typeface.DEFAULT_BOLD);
-    titleRow.addView(title);
+    title.setMaxLines(1);
+    title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    titleRow.addView(title, UiSupport.weightedParams(context, active ? UiSupport.GAP_SM : 0));
     if (active) {
-      titleRow.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_SM));
       titleRow.addView(ScorekeeperCardsHelper.makeShootingBadge(context));
     }
     card.addView(titleRow);
@@ -275,8 +276,8 @@ public final class TpaTabView {
   private void renderScoresheetCard(TpaMatchRecord session) {
     LinearLayout card = UiSupport.makeCard(context);
     List<TpaInningEntry> entries = session.innings();
-    card.addView(
-        UiSupport.makeSectionTitle(context, "Inning Scoresheet (" + entries.size() + " Turns)"));
+    String turnLabel = entries.size() == 1 ? "1 Turn" : entries.size() + " Turns";
+    card.addView(UiSupport.makeSectionTitle(context, "Inning Scoresheet (" + turnLabel + ")"));
     if (entries.isEmpty()) {
       card.addView(UiSupport.makeMutedText(context, "No turns recorded yet."));
     } else {
@@ -326,28 +327,31 @@ public final class TpaTabView {
             v -> AnalyticsDashboardDialog.show(context, app, exportHandler)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     r2.addView(
-        UiSupport.makeSecondaryButton(context, "Discard Session", v -> confirmDiscardTpa()),
+        TpaUiWidgets.makeDangerSecondaryButton(
+            context, "Discard Session", v -> confirmDiscardTpa()),
         UiSupport.weightedParams(context, 0));
     card.addView(r2);
     content.addView(card);
   }
 
   private void confirmDiscardTpa() {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Discard Active TPA Session?")
-        .setMessage("Unarchived turns will be cleared.")
-        .setPositiveButton(
-            "Discard",
-            (d, w) -> {
-              try {
-                app.tpaService().discardActiveSession();
-                onSessionChanged();
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Discard Failed", ex);
-              }
-            })
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Discard Active TPA Session?")
+            .setMessage("Unarchived turns will be cleared.")
+            .setPositiveButton(
+                "Discard",
+                (d, w) -> {
+                  try {
+                    app.tpaService().discardActiveSession();
+                    onSessionChanged();
+                  } catch (Exception ex) {
+                    UiSupport.showError(context, "Discard Failed", ex);
+                  }
+                })
+            .setNegativeButton("Cancel", null)
+            .create());
   }
 
   private void onSessionChanged() {

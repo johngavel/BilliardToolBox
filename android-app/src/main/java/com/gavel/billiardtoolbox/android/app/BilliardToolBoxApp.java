@@ -56,7 +56,9 @@ public class BilliardToolBoxApp extends Application {
   private RulesCatalog rulesCatalog;
   private TimerController timerController;
   private AppSettings settings;
-  private String pendingExportPayload = "";
+  private volatile String pendingExportPayload = "";
+  private final java.util.concurrent.atomic.AtomicLong exportToken =
+      new java.util.concurrent.atomic.AtomicLong();
 
   @Override
   public void onCreate() {
@@ -157,8 +159,21 @@ public class BilliardToolBoxApp extends Application {
     return pendingExportPayload;
   }
 
-  public void setPendingExportPayload(String payload) {
+  public long setPendingExportPayload(String payload) {
     this.pendingExportPayload = payload == null ? "" : payload;
+    return exportToken.incrementAndGet();
+  }
+
+  public long currentExportToken() {
+    return exportToken.get();
+  }
+
+  public boolean clearPendingExportPayloadIfTokenMatches(long token) {
+    if (exportToken.get() == token) {
+      this.pendingExportPayload = "";
+      return true;
+    }
+    return false;
   }
 
   public void runIo(Runnable task) {

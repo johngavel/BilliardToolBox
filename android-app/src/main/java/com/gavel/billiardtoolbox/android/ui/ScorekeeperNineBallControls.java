@@ -257,43 +257,47 @@ final class ScorekeeperNineBallControls {
       int autoBalls, boolean breakTurn, boolean isNineBall, String defaultBreak) {}
 
   private static void promptNineBallTpaWin(TapContext tc, int ballNum, BallStatus targetStatus) {
-    Context context = tc.context();
     int winner = targetStatus == BallStatus.PLAYER_ONE ? 1 : 2;
     if (hasUnloggedActiveShooterBalls(tc, winner)) {
       UiSupport.showToast(
-          context, "End the active shooter's TPA turn first so their pocketed balls are recorded");
+          tc.context(),
+          "End the active shooter's TPA turn first so their pocketed balls are recorded");
       return;
     }
     WinPromptMeta meta = computeWinPromptMeta(tc, ballNum, targetStatus, winner);
     EditText breakBalls =
         UiSupport.makeNumberInput(
-            context, "Break balls (0-" + meta.autoBalls() + ")", meta.defaultBreak());
-    CheckBox[] kickChecks = {new CheckBox(context), new CheckBox(context)};
-    LinearLayout col =
+            tc.context(), "Break balls (0-" + meta.autoBalls() + ")", meta.defaultBreak());
+    CheckBox[] kickChecks = {new CheckBox(tc.context()), new CheckBox(tc.context())};
+    android.widget.ScrollView scroll = new android.widget.ScrollView(tc.context());
+    scroll.addView(
         buildWinPromptView(
-            context,
+            tc.context(),
             meta.autoBalls(),
             new boolean[] {meta.breakTurn(), meta.isNineBall()},
             breakBalls,
-            kickChecks);
-    String title =
-        meta.isNineBall() ? "Complete Rack + Log TPA Win" : "Match Target Reached + Log TPA Turn";
-    String positive = meta.isNineBall() ? "Complete Rack" : "Complete Match";
+            kickChecks));
+    DialogLifecycleHelper.showValidated(
+        tc.context(),
+        new MaterialAlertDialogBuilder(tc.context())
+            .setTitle(meta.isNineBall() ? "Complete Rack + TPA Win" : "Match Target + TPA Turn")
+            .setView(scroll)
+            .setPositiveButton(meta.isNineBall() ? "Complete Rack" : "Complete Match", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> trySubmitWin(tc, new Object[] {ballNum, targetStatus, meta}, breakBalls, kickChecks));
+  }
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(title)
-        .setView(col)
-        .setPositiveButton(
-            positive,
-            (d, w) ->
-                submitNineBallTpaWin(
-                    tc,
-                    ballNum,
-                    targetStatus,
-                    meta.breakTurn() ? parseNonNeg(breakBalls.getText().toString()) : 0,
-                    kickChecks))
-        .setNegativeButton("Cancel", null)
-        .show();
+  private static boolean trySubmitWin(
+      TapContext tc, Object[] args, EditText breakBalls, CheckBox[] kickChecks) {
+    WinPromptMeta meta = (WinPromptMeta) args[2];
+    int breakVal = meta.breakTurn() ? parseNonNeg(breakBalls.getText().toString()) : 0;
+    if (breakVal > meta.autoBalls()) {
+      UiSupport.showToast(tc.context(), "Break balls cannot exceed total turn balls");
+      return false;
+    }
+    submitNineBallTpaWin(tc, (Integer) args[0], (BallStatus) args[1], breakVal, kickChecks);
+    return true;
   }
 
   private static boolean hasUnloggedActiveShooterBalls(TapContext tc, int winner) {

@@ -33,8 +33,10 @@ public final class StatsExporter {
             "SessionDate,Discipline,TableSize,Player1,P1SL,P1Score,P1Target,Player2,P2SL,P2Score,"
                 + "P2Target,MatchPoints,Innings,Defenses,BreakAndRuns,Snaps,GhostBreakScratches,"
                 + "Winner,EndedEarly,RacksSummary,StepUpMilestones,Notes\n");
-    for (MatchRecord m : matches) {
-      appendMatchRow(sb, m);
+    if (matches != null) {
+      for (MatchRecord m : matches) {
+        appendMatchRow(sb, m);
+      }
     }
     return sb.toString();
   }
@@ -45,8 +47,10 @@ public final class StatsExporter {
         new StringBuilder(
             "SessionDate,Source,Discipline,TableSize,Player1,P1Score,P1Balls,P1Errors,P1TPA,"
                 + "Player2,P2Score,P2Balls,P2Errors,P2TPA,EndedEarly,RacksSummary,Notes\n");
-    for (TpaMatchRecord s : sessions) {
-      appendTpaRow(sb, s);
+    if (sessions != null) {
+      for (TpaMatchRecord s : sessions) {
+        appendTpaRow(sb, s);
+      }
     }
     return sb.toString();
   }
@@ -55,21 +59,23 @@ public final class StatsExporter {
   public static String exportDrillSessionsCsv(List<DrillSession> sessions) {
     StringBuilder sb =
         new StringBuilder("SessionDate,DrillName,Successes,Attempts,SuccessPct,HighRun,Notes\n");
-    for (DrillSession s : sessions) {
-      sb.append(csv(s.sessionDate().toString()))
-          .append(',')
-          .append(csv(s.drillNameSnapshot()))
-          .append(',')
-          .append(s.successCount())
-          .append(',')
-          .append(s.attemptCount())
-          .append(',')
-          .append(String.format(Locale.US, "%.1f", s.successPercent()))
-          .append(',')
-          .append(s.highRun())
-          .append(',')
-          .append(csv(s.notes()))
-          .append('\n');
+    if (sessions != null) {
+      for (DrillSession s : sessions) {
+        sb.append(csv(s.sessionDate().toString()))
+            .append(',')
+            .append(csv(s.drillNameSnapshot()))
+            .append(',')
+            .append(s.successCount())
+            .append(',')
+            .append(s.attemptCount())
+            .append(',')
+            .append(String.format(Locale.US, "%.1f", s.successPercent()))
+            .append(',')
+            .append(s.highRun())
+            .append(',')
+            .append(csv(s.notes()))
+            .append('\n');
+      }
     }
     return sb.toString();
   }
@@ -79,25 +85,27 @@ public final class StatsExporter {
     StringBuilder sb =
         new StringBuilder(
             "SessionDate,Player,Discipline,TableSize,BallsMade,WetBreak,InstantWin,Control,Notes\n");
-    for (BreakLogEntry b : breaks) {
-      sb.append(csv(b.sessionDate().toString()))
-          .append(',')
-          .append(csv(b.playerName()))
-          .append(',')
-          .append(csv(b.discipline().label()))
-          .append(',')
-          .append(csv(b.tableSize() == null ? "" : b.tableSize().label()))
-          .append(',')
-          .append(b.ballsMade())
-          .append(',')
-          .append(b.wetBreak())
-          .append(',')
-          .append(b.instantMoneyBallWin())
-          .append(',')
-          .append(csv(b.cueBallControl().label()))
-          .append(',')
-          .append(csv(b.notes()))
-          .append('\n');
+    if (breaks != null) {
+      for (BreakLogEntry b : breaks) {
+        sb.append(csv(b.sessionDate().toString()))
+            .append(',')
+            .append(csv(b.playerName()))
+            .append(',')
+            .append(csv(b.discipline().label()))
+            .append(',')
+            .append(csv(b.tableSize() == null ? "" : b.tableSize().label()))
+            .append(',')
+            .append(b.ballsMade())
+            .append(',')
+            .append(b.wetBreak())
+            .append(',')
+            .append(b.instantMoneyBallWin())
+            .append(',')
+            .append(csv(b.cueBallControl().label()))
+            .append(',')
+            .append(csv(b.notes()))
+            .append('\n');
+      }
     }
     return sb.toString();
   }

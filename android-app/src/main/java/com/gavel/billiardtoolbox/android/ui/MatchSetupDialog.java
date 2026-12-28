@@ -38,7 +38,6 @@ public final class MatchSetupDialog {
           ToolboxConstants.NINE_BALL_NUMBER,
           ToolboxConstants.TEN_BALL_NUMBER);
   private static final int DEFAULT_SL = ToolboxConstants.DEFAULT_APA_START_SL;
-  private static final int DEFAULT_GHOST_RACE = 5;
   private static final int GHOST_NINE_INDEX = 2;
 
   private record SetupFields(
@@ -189,6 +188,14 @@ public final class MatchSetupDialog {
             f.p2ProfileId(),
             sync));
     if (!profiles.isEmpty()) {
+      PlayerProfile first = profiles.get(0);
+      f.p1ProfileId()[0] = first.id();
+      sync.writingText = true;
+      f.p1Name().setText(first.name());
+      Discipline d = (Discipline) f.discSpinner().getSelectedItem();
+      int sl = d == Discipline.APA_NINE_BALL ? first.nineBallSl() : first.eightBallSl();
+      f.sl1().setText(String.valueOf(sl));
+      sync.writingText = false;
       f.p1Spinner().setSelection(MatchSetupProfileSync.FIRST_SAVED_POSITION);
     }
   }
@@ -279,7 +286,7 @@ public final class MatchSetupDialog {
   private static void startGhost(BilliardToolBoxApp app, SetupFields f, TableSize tableSize)
       throws IOException {
     int balls = (Integer) f.ghostBalls().getSelectedItem();
-    int race = parseInt(f.ghostRace().getText().toString(), DEFAULT_GHOST_RACE);
+    int race = parseRequiredInt(f.ghostRace().getText().toString(), "Ghost Race Target");
     app.matchService()
         .startGhostMatch(
             new GhostMatchEngine.GhostSetupRequest(
@@ -305,8 +312,8 @@ public final class MatchSetupDialog {
                 f.p2ProfileId()[0],
                 f.p1Name().getText().toString(),
                 f.p2Name().getText().toString(),
-                parseInt(f.sl1().getText().toString(), DEFAULT_SL),
-                parseInt(f.sl2().getText().toString(), DEFAULT_SL),
+                parseRequiredInt(f.sl1().getText().toString(), "Player 1 Skill Level"),
+                parseRequiredInt(f.sl2().getText().toString(), "Player 2 Skill Level"),
                 null,
                 null,
                 f.breakerSpinner().getSelectedItemPosition(),
@@ -343,11 +350,11 @@ public final class MatchSetupDialog {
     }
   }
 
-  private static int parseInt(String raw, int fallback) {
+  private static int parseRequiredInt(String raw, String fieldLabel) {
     try {
       return Integer.parseInt(raw.trim());
     } catch (Exception ex) {
-      return fallback;
+      throw new IllegalArgumentException(fieldLabel + " must be a valid whole number", ex);
     }
   }
 }

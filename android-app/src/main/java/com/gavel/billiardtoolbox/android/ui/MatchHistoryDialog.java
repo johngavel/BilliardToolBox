@@ -62,11 +62,13 @@ public final class MatchHistoryDialog {
     root.addView(listContainer);
     refreshRef[0].run();
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Match History")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Match History")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   private static FilterBar buildFilters(
@@ -162,7 +164,9 @@ public final class MatchHistoryDialog {
     listContainer.removeAllViews();
     try {
       List<MatchRecord> matches = app.matchService().listMatches(toMatchFilter(f));
-      appendSummaryHeader(context, matches, listContainer);
+      String primaryId = findPrimaryProfileId(app);
+      appendSummaryHeader(
+          context, matches, f.playerSearch().getText().toString(), primaryId, listContainer);
       if (matches.isEmpty()) {
         listContainer.addView(
             UiSupport.makeMutedText(context, "No saved practice matches match these filters."));
@@ -177,16 +181,20 @@ public final class MatchHistoryDialog {
   }
 
   private static void appendSummaryHeader(
-      Context context, List<MatchRecord> matches, LinearLayout listContainer) {
+      Context context,
+      List<MatchRecord> matches,
+      String playerQuery,
+      String primaryId,
+      LinearLayout listContainer) {
     int completed = 0;
-    int p1Wins = 0;
+    int wins = 0;
     int apaMatches = 0;
     int totalInnings = 0;
     for (MatchRecord m : matches) {
       if (m.completed() && !m.endedEarly()) {
         completed++;
-        if (isTrackedSideWinner(m)) {
-          p1Wins++;
+        if (isTrackedSideWinner(m, playerQuery, primaryId)) {
+          wins++;
         }
       }
       if (m.discipline() != Discipline.PLAY_THE_GHOST) {
@@ -195,7 +203,7 @@ public final class MatchHistoryDialog {
       }
     }
     double avgInn = apaMatches == 0 ? 0.0 : (double) totalInnings / apaMatches;
-    double winPct = completed == 0 ? 0.0 : (p1Wins * ToolboxConstants.PERCENT_SCALE) / completed;
+    double winPct = completed == 0 ? 0.0 : (wins * ToolboxConstants.PERCENT_SCALE) / completed;
     listContainer.addView(
         UiSupport.makePill(
             context,
@@ -210,13 +218,35 @@ public final class MatchHistoryDialog {
     listContainer.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
   }
 
-  private static boolean isTrackedSideWinner(MatchRecord m) {
-    int trackedSide =
-        PlayerProfile.isGenericId(m.playerOneProfileId())
-                && !PlayerProfile.isGenericId(m.playerTwoProfileId())
-            ? 2
-            : 1;
+  private static boolean isTrackedSideWinner(MatchRecord m, String query, String primaryId) {
+    String q = query == null ? "" : query.trim().toLowerCase(Locale.US);
+    int trackedSide = 1;
+    if (!q.isEmpty()) {
+      boolean p1Match = m.playerOneName().toLowerCase(Locale.US).contains(q);
+      boolean p2Match = m.playerTwoName().toLowerCase(Locale.US).contains(q);
+      if (p2Match && !p1Match) {
+        trackedSide = 2;
+      }
+    } else if (primaryId != null && primaryId.equals(m.playerTwoProfileId())) {
+      trackedSide = 2;
+    } else if (PlayerProfile.isGenericId(m.playerOneProfileId())
+        && !PlayerProfile.isGenericId(m.playerTwoProfileId())) {
+      trackedSide = 2;
+    }
     return m.winnerPlayer() == trackedSide;
+  }
+
+  private static String findPrimaryProfileId(BilliardToolBoxApp app) {
+    try {
+      for (PlayerProfile p : app.playerService().listProfiles()) {
+        if (p.primaryUser()) {
+          return p.id();
+        }
+      }
+    } catch (Exception ignored) {
+      // Fallback to non-generic side.
+    }
+    return null;
   }
 
   private static LinearLayout buildMatchCard(
@@ -269,7 +299,7 @@ public final class MatchHistoryDialog {
             context, "Edit Date", v -> editMatchMetadata(context, app, m, refreshAll)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     actions.addView(
-        UiSupport.makeSmallButton(
+        TpaUiWidgets.makeDangerSmallButton(
             context,
             "Delete",
             v ->
@@ -295,30 +325,34 @@ public final class MatchHistoryDialog {
 
   private static void editMatchMetadata(
       Context context, BilliardToolBoxApp app, MatchRecord m, Runnable onDone) {
+    ScrollView scroll = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
     col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(col);
     LocalDate[] date = {m.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], picked -> date[0] = picked));
     EditText notes = UiSupport.makeInput(context, "Session notes", m.notes());
     UiSupport.addLabeledField(col, context, "Session Notes", notes);
-
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Edit Session Date & Notes")
-        .setView(col)
-        .setPositiveButton(
-            "Save",
-            (d, w) -> {
-              try {
-                app.matchService()
-                    .updateSavedMatchMetadata(m.id(), date[0], notes.getText().toString());
-                onDone.run();
-                UiSupport.showToast(context, "Updated match metadata");
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Update Failed", ex);
-              }
-            })
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Edit Session Date & Notes")
+            .setView(scroll)
+            .setPositiveButton("Save", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> {
+          try {
+            app.matchService()
+                .updateSavedMatchMetadata(m.id(), date[0], notes.getText().toString());
+            onDone.run();
+            UiSupport.showToast(context, "Updated match metadata");
+            return true;
+          } catch (Exception ex) {
+            UiSupport.showError(context, "Update Failed", ex);
+            return false;
+          }
+        });
   }
 }

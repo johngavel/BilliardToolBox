@@ -249,25 +249,30 @@ public final class ShotClockTabView implements TimerController.Listener {
   }
 
   private void showCustomDurationDialog() {
+    ScrollView scroll = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, UiSupport.PAD_DIALOG);
     col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(col);
     EditText input = UiSupport.makeNumberInput(context, "Seconds (10-180)", "35");
     UiSupport.addLabeledField(col, context, "Shot Clock Seconds (10-180)", input);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Custom Shot Duration")
-        .setView(col)
-        .setPositiveButton(
-            "Apply",
-            (d, w) -> {
-              try {
-                int sec = Integer.parseInt(input.getText().toString().trim());
-                app.timerController().setShotDurationSeconds(sec);
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Invalid Duration", ex);
-              }
-            })
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Custom Shot Duration")
+            .setView(scroll)
+            .setPositiveButton("Apply", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> {
+          try {
+            int sec = Integer.parseInt(input.getText().toString().trim());
+            app.timerController().setShotDurationSeconds(sec);
+            return true;
+          } catch (Exception ex) {
+            UiSupport.showError(context, "Invalid Duration", ex);
+            return false;
+          }
+        });
   }
 }

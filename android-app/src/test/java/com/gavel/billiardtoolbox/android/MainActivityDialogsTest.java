@@ -105,7 +105,7 @@ public class MainActivityDialogsTest {
     assertNotNull(findTextContaining(container, "Kicked 1st Ball"));
     assertNotNull(findTextContaining(container, "Miscue"));
     assertNull(findTextContaining(container, "Miscue (e)"));
-    assertNotNull(findButtonByText(container, "8-Ball Loss (Opp Wins)"));
+    assertNotNull(findButtonByText(container, "8-Ball Loss (Bo Wins)"));
     assertNotNull(findButtonByText(container, "Stalemate Rack (X)"));
   }
 

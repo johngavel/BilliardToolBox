@@ -15,7 +15,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 - **Complexity & Nesting:** **PMD** (`pmdMain`, `pmdTest`) — enforces cyclomatic complexity (`≤ 10`) and nesting depth (`≤ 3`).
 - **Static Bug Analysis:** **SpotBugs** (`spotbugsMain`, `spotbugsTest`) — zero unresolved findings.
 - **Module Boundary:** `toolbox-core` **ArchUnit** check — fails if `toolbox-core` imports Android (`android.*`, `androidx.*`), Swing, or JavaFX packages.
-- **Non-Java Copyright Headers:** `./ci.sh` & `ci.yml` verify `Copyright (c) 2026 John J. Gavel` on authored `.md`, `.sh`, `.yml`, and `.xml` files.
+- **Non-Java Copyright Headers:** `./ci.sh` & `ci.yml` verify `Copyright (c) 2026 John J. Gavel` on authored `.md`, `.sh`, `.yml`, `.yaml`, `.xml`, `.properties`, and `.codespellrc` files.
 - **Android Lint:** `./gradlew :android-app:lint` — zero lint errors.
 - **Spellcheck:** `codespell` — zero typos across source code, comments, XML, and `docs/`.
 
@@ -103,7 +103,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 - **Test naming:** Use descriptive JUnit `@DisplayName` or `methodUnderTest_condition_expectedResult`.
 - **Deterministic tests:** Inject `Clock` in unit tests instead of reading wall-clock time directly; use JUnit `@TempDir` for filesystem tests and Robolectric (`SDK 34`) for Android UI tests.
 - **Regression tests & coverage:** Every bug fix must include an automated regression test; track JaCoCo line coverage across `:toolbox-core` and `:android-app`, pin exact dependency versions (no `+` wildcards, checked via `./update-deps.sh`), and maintain zero Gradle deprecation warnings.
-- **Headless Android UI mockups:** Maintain `android-app/src/test/java/com/gavel/billiardtoolbox/UiMockupTest.java` using Robolectric `@GraphicsMode(GraphicsMode.Mode.NATIVE)` (`testOptions.unitTests.includeAndroidResources = true`, `@Config(sdk = 34, qualifiers = "w360dp-h800dp-xxhdpi")`) to render main XML layouts and populated tab screens at `1080×2400` px into `android-app/build/mockups/` (ignored by Git) for visual preview in VS Code without KVM or an emulator.
+- **Headless Android UI mockups:** Maintain `UiMockupTest.java` and `UiExtendedMockupTest.java` under `android-app/src/test/java/com/gavel/billiardtoolbox/` using Robolectric `@GraphicsMode(GraphicsMode.Mode.NATIVE)` (`testOptions.unitTests.includeAndroidResources = true`, `@Config(sdk = 34, qualifiers = "w360dp-h800dp-xxhdpi")`) to render main XML layouts, Dark Mode, dialogs, and populated tab screens at `1080×2400` px into `android-app/build/mockups/` (ignored by Git) for visual preview in VS Code without KVM or an emulator.
   - Keep `UiMockupTest` up to date whenever adding or reshaping XML layouts, tabs, or primary UI states, and inspect the generated PNGs after layout edits.
   - Mockups regenerate automatically during `./ci.sh` (when inputs change) or on demand via `./gradlew --no-daemon :android-app:testDebugUnitTest --tests "com.gavel.billiardtoolbox.UiMockupTest" --rerun-tasks`.
 - **No skipped or relaxed assertions:** Fix failing tests or underlying code—never weaken assertions to pass CI.

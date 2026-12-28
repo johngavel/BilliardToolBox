@@ -74,11 +74,13 @@ public final class GeometryLabDialog {
           c5.recompute().run();
         });
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Geometry, Bank & Cut-Angle Lab")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Geometry, Bank & Cut-Angle Lab")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   private record CornerFiveControls(SeekBar cueSlider, SeekBar trackSlider, Runnable recompute) {}

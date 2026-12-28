@@ -53,6 +53,7 @@ public record MatchRecord(
     lagWinnerPlayer = ValidationUtils.requireRange(lagWinnerPlayer, 0, 2, "lagWinnerPlayer");
     currentRackNumber = ValidationUtils.requirePositive(currentRackNumber, "currentRackNumber");
     inningCount = ValidationUtils.requireNonNegative(inningCount, "inningCount");
+    elapsedMillis = ValidationUtils.requireNonNegative(elapsedMillis, "elapsedMillis");
     winnerPlayer = ValidationUtils.requireRange(winnerPlayer, 0, 2, "winnerPlayer");
     rackHistory = rackHistory == null ? List.of() : List.copyOf(rackHistory);
     stepUpMilestones = stepUpMilestones == null ? List.of() : List.copyOf(stepUpMilestones);

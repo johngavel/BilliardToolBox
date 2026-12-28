@@ -13,6 +13,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.8] — 2026-12-28
+
+### Added
+- **Extended Headless Mockup Suite (`UiExtendedMockupTest`):** Expanded visual regression coverage to **37** `1080×2400` PNG mockups covering Dark Mode, post-break turns, 9-Ball completion + SL Step-Up, expanded TPA modifiers, Geometry/Charts/Analytics/Settings dialogs, and Shot Clock Warning/Critical/60s Timeout states.
+- **Automated Regression Tests (`106` Total Passing):** Added `ReviewRound2CoreTest` (`3` core tests) and `ReviewRound2UiTest` (`3` Android UI tests), plus expanded `ScorekeeperAndTpaUxRegressionTest` (`55` `:toolbox-core` + `51` `:android-app` tests).
+
+### Changed
+- **Active-Shooter-Only Scorekeeper & Turn vs Rack Separation (`BUG-081`–`BUG-088`):** Removed `Credit Opponent` tap mode in 9-Ball, separated `End Turn` vs `End Rack` sections with dividers across Standard and Combined TPA modes, scoped scoring/safety/timeout actions to the active shooter, hid break-only tags (`8OB`/`B&R`/`Scratch on 8OB`/9-Ball tags) after opening break, consolidated Standard 8-Ball foul losses into a single danger-styled `8-Ball Loss` picker, added the `SHOOTING` accent pill badge, compacted the Scorekeeper header with `48dp` inning steppers, and removed the duplicate bottom `Undo` button.
+- **UI Polish & Consistency (`BUG-089`–`BUG-096`, `BUG-110`, `BUG-112`–`BUG-113`):** Themed Material 3 `BottomNavigationView` active pill with `@color/accent_pill_bg` (`SteelBlue`), added `End Turn`/`End Rack` separation + `SHOOTING` pill badge to Standalone TPA, disabled and dimmed Shot Clock `+Extension` when unavailable and Scorekeeper `TO` at `0` remaining timeouts, dimmed disabled inning steppers, removed duplicate `Save & Archive` on completed matches, fixed `Snap (9OS)` label and danger button styling across all Discard/Delete/Clear actions, fixed Geometry Lab `"Aim"`/`"Cue"` label offsets and TalkBack descriptions, prevented `SL 7` clipping in the 8-Ball Race Chart, added persistent labels and singular/plural formatting across Analytics/Scorekeeper/TPA, and aligned spinner layouts.
+
+### Fixed
+- **Core, Lifecycle, Persistence & Build Audit (`BUG-097`–`BUG-109`, `BUG-111`, `BUG-114`):** Fixed `TimerController.addListener()` to resume ticking after Activity relaunch, replaced `packageApk` `Copy` task with `DefaultTask` so `-PrequireReleaseSigning=true` cannot be bypassed by `@SkipWhenEmpty`, synchronized `JsonStore` with unique temp files and a modal restore progress lock, offloaded full backup export & SAF cache staging off the Main Thread with token-guarded cleanup, disabled `Break Balls` on non-break Combined APA 8-Ball TPA turns, preserved default Player 1 saved profile in Play-the-Ghost setup, guarded `DialogLifecycleHelper` against finishing/destroyed Activities and tracked all remaining dialogs (with `ScrollView` + validation retention on all 8 edit/save dialogs), updated 9-Ball SL Step-Up to jump to the lowest SL whose official target exceeds custom-target scores, fixed `recordCombinedTpaTurn` `newRack` detection and `TpaTurnRequest`/`TpaInningEntry` `rackWon` invariant, fixed `UiSupport.formatTpa` rounding near `1.000`, enforced strict numeric validation in `MatchSetupDialog`, fixed `MatchHistoryDialog` Win % attribution for filtered/Primary-User matches, added negative `elapsedMillis` / Ghost `Break Scratch` / `StatsExporter` null-list guards, and synced all documentation.
+
+---
+
 ## [0.1.7] — 2026-12-27
 
 ### Added

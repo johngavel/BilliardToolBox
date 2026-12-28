@@ -379,11 +379,22 @@ final class TpaUiWidgets {
     }
   }
 
+  static MaterialButton makeDangerSmallButton(
+      Context context, String label, View.OnClickListener listener) {
+    MaterialButton btn = UiSupport.makeSmallButton(context, label, listener);
+    int danger = UiSupport.color(context, R.color.danger_fg);
+    btn.setTextColor(danger);
+    btn.setStrokeColor(ColorStateList.valueOf(danger));
+    return btn;
+  }
+
   static void showModifiersHelp(Context context) {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(R.string.tpa_modifiers_help_title)
-        .setMessage(R.string.tpa_modifiers_help_body)
-        .setPositiveButton("Got It", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.tpa_modifiers_help_title)
+            .setMessage(R.string.tpa_modifiers_help_body)
+            .setPositiveButton("Got It", null)
+            .create());
   }
 }

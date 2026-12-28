@@ -64,6 +64,8 @@ final class GeometryDiagramViews {
       labelPaint.setTextAlign(Paint.Align.CENTER);
       labelPaint.setTextSize(LABEL_TEXT_PX);
       labelPaint.setFakeBoldText(true);
+      setContentDescription(
+          "Interactive diamond rail banking diagram; tap top rail for aim or bottom rail for cue");
     }
 
     void setTapListener(BiConsumer<Boolean, Double> listener) {
@@ -182,6 +184,7 @@ final class GeometryDiagramViews {
       tangentPaint.setStrokeWidth(LINE_STROKE);
       rollPaint.setColor(UiSupport.color(context, R.color.ball_6));
       rollPaint.setStrokeWidth(LINE_STROKE);
+      setContentDescription("Cut-angle diagram showing object ball, ghost ball, stun, and roll");
     }
 
     void setCutDegrees(double cutDegrees) {

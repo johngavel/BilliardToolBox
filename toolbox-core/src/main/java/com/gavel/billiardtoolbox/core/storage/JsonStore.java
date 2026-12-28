@@ -184,7 +184,7 @@ public final class JsonStore {
     writeAtomic(path, gson.toJson(envelope, envelopeType));
   }
 
-  private <R> R readWithBackup(Path path, Type targetType) throws IOException {
+  private synchronized <R> R readWithBackup(Path path, Type targetType) throws IOException {
     if (Files.exists(path)) {
       try {
         return decodeFile(path, targetType);
@@ -220,21 +220,28 @@ public final class JsonStore {
     }
   }
 
-  private void writeAtomic(Path path, String json) throws IOException {
+  private synchronized void writeAtomic(Path path, String json) throws IOException {
     Path parent = path.getParent();
     if (parent != null) {
       Files.createDirectories(parent);
     }
-    Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
+    Path tmpDir = parent != null ? parent : Path.of(".");
+    Path fileName = path.getFileName();
+    String prefix = (fileName == null ? "store" : fileName.toString()) + ".";
+    Path tmp = Files.createTempFile(tmpDir, prefix, ".tmp");
     Path backup = backupPath(path);
-    Files.writeString(tmp, json, StandardCharsets.UTF_8);
-    if (Files.exists(path)) {
-      Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
-    }
     try {
-      Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-    } catch (IOException atomicUnsupported) {
-      Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+      Files.writeString(tmp, json, StandardCharsets.UTF_8);
+      if (Files.exists(path)) {
+        Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+      }
+      try {
+        Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      } catch (IOException atomicUnsupported) {
+        Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+      }
+    } finally {
+      Files.deleteIfExists(tmp);
     }
   }
 

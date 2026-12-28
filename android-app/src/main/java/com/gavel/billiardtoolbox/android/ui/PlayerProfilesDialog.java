@@ -49,11 +49,13 @@ public final class PlayerProfilesDialog {
     root.addView(list);
     reloadRef[0].run();
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Saved Player Profiles")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Saved Player Profiles")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   private static void populateList(
@@ -90,7 +92,7 @@ public final class PlayerProfilesDialog {
         UiSupport.makeSmallButton(context, "Edit", v -> showEditDialog(context, app, p, onChanged)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     row.addView(
-        UiSupport.makeSmallButton(
+        TpaUiWidgets.makeDangerSmallButton(
             context,
             "Delete",
             v ->

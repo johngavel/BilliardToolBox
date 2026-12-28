@@ -194,7 +194,7 @@ final class ScorekeeperCombinedTpaCard {
     boolean isBreakTurn = app.matchService().isBreakTurnOfCurrentRack();
     int autoBalls = isNineBall ? app.matchService().previewCurrentNineBallTurnBalls() : 0;
 
-    boolean breakEnabled = !isNineBall || (isBreakTurn && autoBalls > 0);
+    boolean breakEnabled = isBreakTurn && (!isNineBall || autoBalls > 0);
     int breakMax = isNineBall ? autoBalls : EIGHT_BALL_MAX_RUN;
     draft.breakBalls = breakEnabled ? Math.min(draft.breakBalls, breakMax) : 0;
     int runMax = isNineBall ? autoBalls : EIGHT_BALL_MAX_RUN;
@@ -203,7 +203,7 @@ final class ScorekeeperCombinedTpaCard {
     TpaUiWidgets.BallStepper breakStepper =
         new TpaUiWidgets.BallStepper(
             context,
-            resolveBreakLabel(isNineBall, isBreakTurn),
+            isBreakTurn ? "Break Balls" : "Break (Not Break)",
             draft.breakBalls,
             breakMax,
             breakEnabled,
@@ -222,10 +222,6 @@ final class ScorekeeperCombinedTpaCard {
     ballsRow.addView(runStepper.view(), UiSupport.weightedParams(context, 0));
     card.addView(ballsRow);
     return new TpaUiWidgets.BallStepper[] {breakStepper, runStepper};
-  }
-
-  private static String resolveBreakLabel(boolean isNineBall, boolean isBreakTurn) {
-    return isNineBall && !isBreakTurn ? "Break (Not Break)" : "Break Balls";
   }
 
   private static void addEndTurnButtons(CardHost host, LinearLayout card, CombinedFields f) {
@@ -274,9 +270,13 @@ final class ScorekeeperCombinedTpaCard {
     row.addView(
         UiSupport.makePrimaryButton(context, "Won Rack (*)", v -> submitEightBallWin(host, f)),
         UiSupport.weightedParams(context, UiSupport.GAP_SM));
+    String oppName =
+        host.match().activePlayer() == 1
+            ? host.match().playerTwoName()
+            : host.match().playerOneName();
     row.addView(
         TpaUiWidgets.makeDangerSecondaryButton(
-            context, "8-Ball Loss (Opp Wins)", v -> submitEightBallLoss(host, f)),
+            context, "8-Ball Loss (" + oppName + " Wins)", v -> submitEightBallLoss(host, f)),
         UiSupport.weightedParams(context, 0));
     card.addView(row);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
@@ -316,12 +316,16 @@ final class ScorekeeperCombinedTpaCard {
     String lossTag = (String) f.eightLossTag().getSelectedItem();
     int opp = host.match().activePlayer() == 1 ? 2 : 1;
     String oppName = opp == 1 ? host.match().playerOneName() : host.match().playerTwoName();
-    new MaterialAlertDialogBuilder(host.context())
-        .setTitle("Confirm 8-Ball Loss (" + lossTag + ")")
-        .setMessage("Award Rack " + host.match().currentRackNumber() + " win to " + oppName + "?")
-        .setPositiveButton("Award to " + oppName, (d, w) -> commitEightBallLoss(host, f, lossTag))
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        host.context(),
+        new MaterialAlertDialogBuilder(host.context())
+            .setTitle("Confirm 8-Ball Loss (" + lossTag + ")")
+            .setMessage(
+                "Award Rack " + host.match().currentRackNumber() + " win to " + oppName + "?")
+            .setPositiveButton(
+                "Award to " + oppName, (d, w) -> commitEightBallLoss(host, f, lossTag))
+            .setNegativeButton("Cancel", null)
+            .create());
   }
 
   private static void commitEightBallLoss(CardHost host, CombinedFields f, String lossTag) {
@@ -353,14 +357,14 @@ final class ScorekeeperCombinedTpaCard {
   private static TpaTurnRequest buildRequest(CardHost host, CombinedFields f, TurnOutcome outcome) {
     MatchRecord match = host.match();
     BilliardToolBoxApp app = host.app();
-    int breakBalls = f.breakStepper().value();
+    boolean isBreakTurn = app.matchService().isBreakTurnOfCurrentRack();
+    int breakBalls = isBreakTurn ? f.breakStepper().value() : 0;
     int runBalls;
     if (outcome.zeroRun()) {
       runBalls = 0;
     } else if (match.discipline() == Discipline.APA_NINE_BALL) {
       int totalTurn = app.matchService().previewCurrentNineBallTurnBalls();
-      breakBalls =
-          app.matchService().isBreakTurnOfCurrentRack() ? Math.min(breakBalls, totalTurn) : 0;
+      breakBalls = isBreakTurn ? Math.min(breakBalls, totalTurn) : 0;
       runBalls = Math.max(0, totalTurn - breakBalls);
     } else {
       runBalls = f.runStepper().value();

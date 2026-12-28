@@ -73,11 +73,13 @@ public final class TpaHistoryDialog {
     root.addView(list);
     reloadRef[0].run();
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Unified TPA History")
-        .setView(scroll)
-        .setPositiveButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Unified TPA History")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .create());
   }
 
   private static FilterControls buildFilters(
@@ -283,7 +285,7 @@ public final class TpaHistoryDialog {
             context, "Edit Date", v -> editTpaDate(context, app, rec, refreshAll)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
     btns.addView(
-        UiSupport.makeSmallButton(
+        TpaUiWidgets.makeDangerSmallButton(
             context,
             "Delete",
             v ->
@@ -309,30 +311,34 @@ public final class TpaHistoryDialog {
 
   private static void editTpaDate(
       Context context, BilliardToolBoxApp app, TpaMatchRecord rec, Runnable onUpdated) {
+    ScrollView scroll = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
     col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(col);
     LocalDate[] date = {rec.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Session notes", rec.notes());
     UiSupport.addLabeledField(col, context, "Session Notes", notes);
-
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Edit TPA Session Date & Notes")
-        .setView(col)
-        .setPositiveButton(
-            "Save",
-            (d, w) -> {
-              try {
-                app.tpaService().updateMetadata(rec.id(), date[0], notes.getText().toString());
-                onUpdated.run();
-                UiSupport.showToast(context, "Updated TPA session");
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Update Failed", ex);
-              }
-            })
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Edit TPA Session Date & Notes")
+            .setView(scroll)
+            .setPositiveButton("Save", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> {
+          try {
+            app.tpaService().updateMetadata(rec.id(), date[0], notes.getText().toString());
+            onUpdated.run();
+            UiSupport.showToast(context, "Updated TPA session");
+            return true;
+          } catch (Exception ex) {
+            UiSupport.showError(context, "Update Failed", ex);
+            return false;
+          }
+        });
   }
 
   private static String findPrimaryId(BilliardToolBoxApp app) throws IOException {

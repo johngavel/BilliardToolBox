@@ -281,14 +281,14 @@ public final class UiSupport {
   public static void pickDate(
       Context context, LocalDate current, Consumer<LocalDate> onDatePicked) {
     LocalDate seed = current == null ? LocalDate.now() : current;
-    new DatePickerDialog(
+    DialogLifecycleHelper.showTrackedDialog(
+        context,
+        new DatePickerDialog(
             context,
-            (view, year, month, dayOfMonth) ->
-                onDatePicked.accept(LocalDate.of(year, month + 1, dayOfMonth)),
+            (v, y, m, d) -> onDatePicked.accept(LocalDate.of(y, m + 1, d)),
             seed.getYear(),
             seed.getMonthValue() - 1,
-            seed.getDayOfMonth())
-        .show();
+            seed.getDayOfMonth()));
   }
 
   public static Button makeDateButton(
@@ -315,21 +315,25 @@ public final class UiSupport {
   }
 
   public static void showError(Context context, String title, Throwable ex) {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(title)
-        .setMessage(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage())
-        .setPositiveButton(android.R.string.ok, null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setMessage(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage())
+            .setPositiveButton(android.R.string.ok, null)
+            .create());
   }
 
   public static void confirmDelete(
       Context context, String title, String message, Runnable onConfirm) {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(title)
-        .setMessage(message)
-        .setPositiveButton("Delete", (d, w) -> onConfirm.run())
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Delete", (d, w) -> onConfirm.run())
+            .setNegativeButton("Cancel", null)
+            .create());
   }
 
   public static String tableLabel(TableSize tableSize) {
@@ -337,10 +341,8 @@ public final class UiSupport {
   }
 
   public static String formatTpa(double tpa) {
-    if (tpa >= 1.0) {
-      return "1.000";
-    }
-    return String.format(Locale.US, ".%03d", Math.round(Math.max(0.0, tpa) * TPA_SCALE));
+    long scaled = Math.round(Math.max(0.0, tpa) * TPA_SCALE);
+    return scaled >= (long) TPA_SCALE ? "1.000" : String.format(Locale.US, ".%03d", scaled);
   }
 
   public static String timestampedBackupName(Clock clock) {
@@ -366,21 +368,23 @@ public final class UiSupport {
     ScrollView scroll = new ScrollView(context);
     scroll.addView(preview);
 
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(title)
-        .setView(scroll)
-        .setPositiveButton(
-            "Share Sheet",
-            (d, w) -> {
-              Intent intent = new Intent(Intent.ACTION_SEND);
-              intent.setType("text/plain");
-              intent.putExtra(Intent.EXTRA_SUBJECT, title);
-              intent.putExtra(Intent.EXTRA_TEXT, summary);
-              context.startActivity(Intent.createChooser(intent, title));
-            })
-        .setNeutralButton("Copy Summary", (d, w) -> copyToClipboard(context, title, summary))
-        .setNegativeButton("Close", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton(
+                "Share Sheet",
+                (d, w) -> {
+                  Intent intent = new Intent(Intent.ACTION_SEND);
+                  intent.setType("text/plain");
+                  intent.putExtra(Intent.EXTRA_SUBJECT, title);
+                  intent.putExtra(Intent.EXTRA_TEXT, summary);
+                  context.startActivity(Intent.createChooser(intent, title));
+                })
+            .setNeutralButton("Copy Summary", (d, w) -> copyToClipboard(context, title, summary))
+            .setNegativeButton("Close", null)
+            .create());
   }
 
   public static String formatDurationMillis(long millis) {

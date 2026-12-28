@@ -37,6 +37,10 @@ public record TpaInningEntry(
     runBallsCredited = ValidationUtils.requireNonNegative(runBallsCredited, "runBallsCredited");
     endCategory = Objects.requireNonNull(endCategory, "endCategory");
     foulCategory = Objects.requireNonNull(foulCategory, "foulCategory");
+    if (rackWon != (endCategory == TpaEndCategory.WON_RACK)) {
+      throw new IllegalArgumentException(
+          "rackWon (" + rackWon + ") must match endCategory (" + endCategory + ")");
+    }
   }
 
   /**

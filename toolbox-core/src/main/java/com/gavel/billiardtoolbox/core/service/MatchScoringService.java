@@ -227,8 +227,7 @@ public final class MatchScoringService {
             : ApaNineBallEngine.recordCombinedTurn(active, input.turn(), clock.instant());
     boolean newRack =
         next.currentRackNumber() != active.currentRackNumber()
-            || input.turn().rackWon()
-            || input.opponentWonRack();
+            || next.rackHistory().size() != active.rackHistory().size();
     return newRack
         ? applyRackMutation("Record TPA Turn", next)
         : applyTurnMutation("Record TPA Turn", next, next.nineBallRackState(), false);
@@ -291,8 +290,9 @@ public final class MatchScoringService {
     if (active == null) {
       return;
     }
+    long safeElapsed = Math.max(0L, elapsedMillis);
     MatchRecord updated =
-        active.withMetadata(elapsedMillis, active.sessionDate(), active.notes(), clock.instant());
+        active.withMetadata(safeElapsed, active.sessionDate(), active.notes(), clock.instant());
     persistActive(
         new ActiveMatchState(
             updated,

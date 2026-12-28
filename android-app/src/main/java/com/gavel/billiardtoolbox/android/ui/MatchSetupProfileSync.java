@@ -114,7 +114,8 @@ final class MatchSetupProfileSync {
     int targetPos = resolveSpinnerPosition(target.profiles(), target.idRef()[0], allowGeneric);
     android.widget.ArrayAdapter<String> adapter =
         new android.widget.ArrayAdapter<>(
-            target.spinner().getContext(), android.R.layout.simple_spinner_dropdown_item, labels);
+            target.spinner().getContext(), android.R.layout.simple_spinner_item, labels);
+    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
     sync.ignoreNextPos[0] = targetPos;
     target.spinner().setAdapter(adapter);
     target.spinner().setSelection(targetPos);

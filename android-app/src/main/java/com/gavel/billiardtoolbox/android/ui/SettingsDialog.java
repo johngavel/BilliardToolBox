@@ -150,7 +150,7 @@ public final class SettingsDialog {
     col.addView(backupRow);
     col.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     col.addView(
-        UiSupport.makeSmallButton(
+        TpaUiWidgets.makeDangerSecondaryButton(
             context,
             "Clear All Local Data",
             v ->
@@ -160,12 +160,16 @@ public final class SettingsDialog {
 
   private static void exportBackup(
       Context context, BilliardToolBoxApp app, BiConsumer<String, String> exportHandler) {
-    try {
-      String fileName = UiSupport.timestampedBackupName(app.clock());
-      exportHandler.accept(fileName, app.backupService().exportBackupJson());
-    } catch (Exception ex) {
-      UiSupport.showError(context, "Backup Export Failed", ex);
-    }
+    String fileName = UiSupport.timestampedBackupName(app.clock());
+    app.runIo(
+        () -> {
+          try {
+            String json = app.backupService().exportBackupJson();
+            app.runOnMain(() -> exportHandler.accept(fileName, json));
+          } catch (Exception ex) {
+            app.runOnMain(() -> UiSupport.showError(context, "Backup Export Failed", ex));
+          }
+        });
   }
 
   private static boolean saveSettings(
@@ -210,24 +214,27 @@ public final class SettingsDialog {
 
   private static void confirmClearAll(
       Context context, BilliardToolBoxApp app, Runnable onCleared, Runnable dismissParent) {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Clear All Local Data?")
-        .setMessage(
-            "This permanently deletes local matches, TPA sessions, break logs, custom drills, and profiles.")
-        .setPositiveButton(
-            "Clear All",
-            (d, w) -> {
-              try {
-                app.clearAllData();
-                dismissParent.run();
-                onCleared.run();
-                UiSupport.showToast(context, "Cleared local data");
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Clear Failed", ex);
-              }
-            })
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Clear All Local Data?")
+            .setMessage(
+                "This permanently deletes local matches, TPA sessions, break logs, custom drills,"
+                    + " and profiles.")
+            .setPositiveButton(
+                "Clear All",
+                (d, w) -> {
+                  try {
+                    app.clearAllData();
+                    dismissParent.run();
+                    onCleared.run();
+                    UiSupport.showToast(context, "Cleared local data");
+                  } catch (Exception ex) {
+                    UiSupport.showError(context, "Clear Failed", ex);
+                  }
+                })
+            .setNegativeButton("Cancel", null)
+            .create());
   }
 
   private static CheckBox makeCheck(Context context, int labelRes, boolean checked) {

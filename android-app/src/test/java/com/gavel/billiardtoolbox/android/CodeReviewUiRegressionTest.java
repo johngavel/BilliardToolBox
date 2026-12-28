@@ -124,7 +124,7 @@ public class CodeReviewUiRegressionTest {
     FrameLayout container = activity.findViewById(R.id.tab_container);
 
     assertNotNull(findButtonByText(container, "Dry Break (0 Err)"));
-    findButtonByText(container, "8-Ball Loss (Opp Wins)").performClick();
+    findButtonByText(container, "8-Ball Loss (Bob Wins)").performClick();
     assertEquals(0, app.matchService().getActiveMatch().playerTwoScore());
     View confirmDecor = ShadowDialog.getLatestDialog().getWindow().getDecorView();
     assertNotNull(findTextContaining(confirmDecor, "Confirm 8-Ball Loss"));

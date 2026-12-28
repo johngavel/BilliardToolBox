@@ -156,31 +156,34 @@ final class BreakLogFormDialog {
 
   static void showEditDateDialog(
       Context context, BilliardToolBoxApp app, BreakLogEntry entry, Runnable refreshAll) {
+    ScrollView scroll = new ScrollView(context);
     LinearLayout col = UiSupport.makeColumn(context);
     int pad = UiSupport.dp(context, UiSupport.PAD_CARD);
     col.setPadding(pad, UiSupport.dp(context, UiSupport.GAP_MD), pad, 0);
+    scroll.addView(col);
     LocalDate[] date = {entry.sessionDate()};
     col.addView(UiSupport.makeDateButton(context, date[0], d -> date[0] = d));
     EditText notes = UiSupport.makeInput(context, "Break notes", entry.notes());
     UiSupport.addLabeledField(col, context, "Notes", notes);
-
-    new MaterialAlertDialogBuilder(context)
-        .setTitle("Edit Break Date & Notes")
-        .setView(col)
-        .setPositiveButton(
-            "Save",
-            (d, w) -> {
-              try {
-                app.breakLogService()
-                    .updateMetadata(entry.id(), date[0], notes.getText().toString());
-                refreshAll.run();
-                UiSupport.showToast(context, "Updated break entry");
-              } catch (Exception ex) {
-                UiSupport.showError(context, "Update Failed", ex);
-              }
-            })
-        .setNegativeButton("Cancel", null)
-        .show();
+    DialogLifecycleHelper.showValidated(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Edit Break Date & Notes")
+            .setView(scroll)
+            .setPositiveButton("Save", null)
+            .setNegativeButton("Cancel", null)
+            .create(),
+        () -> {
+          try {
+            app.breakLogService().updateMetadata(entry.id(), date[0], notes.getText().toString());
+            refreshAll.run();
+            UiSupport.showToast(context, "Updated break entry");
+            return true;
+          } catch (Exception ex) {
+            UiSupport.showError(context, "Update Failed", ex);
+            return false;
+          }
+        });
   }
 
   private static Spinner buildProfileSpinner(Context context, List<PlayerProfile> profiles) {
