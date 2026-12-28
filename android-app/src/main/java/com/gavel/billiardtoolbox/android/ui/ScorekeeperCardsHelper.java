@@ -30,6 +30,11 @@ final class ScorekeeperCardsHelper {
 
   private static final int EMBLEM_DP = 44;
   private static final int BADGE_DP = 24;
+  private static final int SHOOT_PILL_H_DP = 7;
+  private static final int SHOOT_PILL_V_DP = 2;
+  private static final int SHOOT_PILL_SP = 10;
+  private static final int SHOOT_PILL_RADIUS_DP = 10;
+  private static final float DISABLED_ALPHA = 0.45f;
 
   private record CardDeps(
       Context context,
@@ -162,7 +167,7 @@ final class ScorekeeperCardsHelper {
         match.discipline() == Discipline.PLAY_THE_GHOST
             ? (playerIndex == 1 ? "Challenger" : "Ghost")
             : "SL " + slot.skillLevel();
-    card.addView(UiSupport.makeMutedText(context, slLabel + (activeTurn ? "  * SHOOTING" : "")));
+    card.addView(buildStatusRow(context, slLabel, activeTurn));
 
     TextView score = UiSupport.makeSectionTitle(context, slot.score() + " / " + slot.target());
     score.setTextSize(TypedValue.COMPLEX_UNIT_SP, UiSupport.SP_SCORE);
@@ -209,12 +214,43 @@ final class ScorekeeperCardsHelper {
                           deps.app().matchService().useTimeout(playerIndex);
                           deps.app().timerController().startCoachingTimeout();
                         }));
-    boolean enabled = !match.completed() && !match.lagPending();
+    boolean enabled =
+        match.activePlayer() == playerIndex && !match.completed() && !match.lagPending();
+    float alpha = enabled ? 1.0f : DISABLED_ALPHA;
     safeBtn.setEnabled(enabled);
     toBtn.setEnabled(enabled);
+    safeBtn.setAlpha(alpha);
+    toBtn.setAlpha(alpha);
     btns.addView(safeBtn, UiSupport.weightedParams(context, UiSupport.GAP_XS));
     btns.addView(toBtn, UiSupport.weightedParams(context, 0));
     card.addView(btns);
+  }
+
+  private static LinearLayout buildStatusRow(Context context, String slLabel, boolean activeTurn) {
+    LinearLayout statusRow = UiSupport.makeRow(context);
+    statusRow.addView(UiSupport.makeMutedText(context, slLabel));
+    if (activeTurn) {
+      statusRow.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_SM));
+      statusRow.addView(makeShootingBadge(context));
+    }
+    return statusRow;
+  }
+
+  private static TextView makeShootingBadge(Context context) {
+    TextView badge = new TextView(context);
+    badge.setText(R.string.badge_shooting);
+    badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, SHOOT_PILL_SP);
+    badge.setTypeface(Typeface.DEFAULT_BOLD);
+    badge.setTextColor(UiSupport.color(context, android.R.color.white));
+    android.graphics.drawable.GradientDrawable bg =
+        new android.graphics.drawable.GradientDrawable();
+    bg.setColor(UiSupport.color(context, R.color.accent));
+    bg.setCornerRadius(UiSupport.dp(context, SHOOT_PILL_RADIUS_DP));
+    badge.setBackground(bg);
+    int hPad = UiSupport.dp(context, SHOOT_PILL_H_DP);
+    int vPad = UiSupport.dp(context, SHOOT_PILL_V_DP);
+    badge.setPadding(hPad, vPad, hPad, vPad);
+    return badge;
   }
 
   static LinearLayout buildCompletionCard(

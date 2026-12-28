@@ -159,6 +159,44 @@ public class ScorekeeperAndTpaUxRegressionTest {
     assertEquals(3, app.tpaService().getActiveSession().innings().get(0).runBallsCredited());
   }
 
+  @Test
+  public void shooterOnlyControls_andEndTurnVsEndRackSeparation_applyAcross8BallAnd9Ball()
+      throws Exception {
+    MainActivity activity = launch();
+    BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
+    startApaMatch(app, Discipline.APA_EIGHT_BALL, false, false);
+    FrameLayout container = selectTab(activity, R.id.nav_scorekeeper);
+
+    assertNotNull(findTextContaining(container, "End Turn"));
+    assertNotNull(findTextContaining(container, "End Rack (Alex)"));
+    assertNotNull(findTextContaining(container, "SHOOTING"));
+    assertNull(findButtonByText(container, "Undo"));
+    assertNotNull(findButtonByText(container, "Alex Won Rack"));
+    assertNull(findButtonByText(container, "Jordan Won Rack"));
+    assertNotNull(findButtonByText(container, "8-on-Break (8OB)"));
+    assertNotNull(findButtonByText(container, "8-Ball Loss (Jordan Wins)"));
+    assertNull(findButtonByText(container, "Early 8"));
+
+    findButtonByText(container, "Next Turn (Switch to Jordan)").performClick();
+    assertNotNull(findTextContaining(container, "End Rack (Jordan)"));
+    assertNotNull(findButtonByText(container, "Jordan Won Rack"));
+    assertNull(findButtonByText(container, "Alex Won Rack"));
+    assertNull(findButtonByText(container, "8-on-Break (8OB)"));
+    assertNotNull(findButtonByText(container, "8-Ball Loss (Alex Wins)"));
+
+    startApaMatch(app, Discipline.APA_NINE_BALL, false, false);
+    FrameLayout nineContainer = selectTab(activity, R.id.nav_scorekeeper);
+    assertNull(findButtonByText(nineContainer, "Credit Opponent"));
+    assertNotNull(findButtonByText(nineContainer, "Credit Shooter"));
+    assertNotNull(findButtonByText(nineContainer, "Mark Dead"));
+    assertNotNull(findButtonByText(nineContainer, "Next 9 = B&R"));
+    assertNotNull(findTextContaining(nineContainer, "End Turn"));
+    assertNotNull(findTextContaining(nineContainer, "End Rack"));
+
+    findButtonByText(nineContainer, "Next Turn (Switch to Jordan)").performClick();
+    assertNull(findButtonByText(nineContainer, "Next 9 = B&R"));
+  }
+
   private static void startApaMatch(
       BilliardToolBoxApp app, Discipline discipline, boolean tpa, boolean shotClock)
       throws Exception {

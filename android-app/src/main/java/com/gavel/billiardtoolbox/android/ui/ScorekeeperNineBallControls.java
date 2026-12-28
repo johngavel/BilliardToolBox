@@ -30,7 +30,6 @@ final class ScorekeeperNineBallControls {
 
   enum TapMode {
     SHOOTER("Credit Shooter"),
-    OPPONENT("Credit Opponent"),
     DEAD("Mark Dead");
 
     final String label;
@@ -104,45 +103,43 @@ final class ScorekeeperNineBallControls {
 
     TapContext tapCtx = new TapContext(context, app, match, uiState, mutate);
     card.addView(buildModeRow(context, uiState, mutate));
+    boolean isBreakTurn = app.matchService().isBreakTurnOfCurrentRack();
+    if (isBreakTurn) {
+      card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_XS));
+      card.addView(buildTagRow(context, uiState, mutate));
+    } else if (uiState.rackTag != RackTag.NONE) {
+      uiState.rackTag = RackTag.NONE;
+    }
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
-    card.addView(buildTagRow(context, uiState, mutate));
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.PAD_COMPACT));
     card.addView(buildBallGrid(tapCtx));
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
-    card.addView(buildBottomNavRow(tapCtx));
+    appendTurnAndRackSections(tapCtx, card);
     return card;
   }
 
-  private static LinearLayout buildBottomNavRow(TapContext tc) {
-    LinearLayout navRow = UiSupport.makeRow(tc.context());
+  private static void appendTurnAndRackSections(TapContext tc, LinearLayout card) {
+    Context context = tc.context();
     if (!tc.match().tpaEnabled()) {
-      navRow.addView(
+      String oppName =
+          tc.match().activePlayer() == 1 ? tc.match().playerTwoName() : tc.match().playerOneName();
+      TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", true);
+      card.addView(
           UiSupport.makePrimaryButton(
-              tc.context(),
-              "Next Turn (Switch Shooter)",
+              context,
+              "Next Turn (Switch to " + oppName + ")",
               v ->
                   tc.mutate()
                       .run(
                           () -> {
                             tc.app().matchService().advanceTurn();
                             tc.app().timerController().onTurnAdvanced();
-                          })),
-          UiSupport.weightedParams(tc.context(), UiSupport.GAP_SM));
+                          })));
     }
-    navRow.addView(
-        UiSupport.makeSmallButton(
-            tc.context(), "Stalemate Rack", v -> triggerNineBallStalemate(tc)),
-        UiSupport.weightedParams(tc.context(), 0));
-    return navRow;
+    TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (Tap 9-Ball or Stalemate)", true);
+    card.addView(
+        UiSupport.makeSmallButton(context, "Stalemate Rack", v -> triggerNineBallStalemate(tc)));
   }
 
   private static void triggerNineBallStalemate(TapContext tc) {
-    if (tc.match().tpaEnabled() && tc.app().matchService().previewCurrentNineBallTurnBalls() > 0) {
-      UiSupport.showToast(
-          tc.context(),
-          "End the active shooter's TPA turn first so their pocketed balls are recorded");
-      return;
-    }
     ScorekeeperEightBallControls.confirmStalemate(
         tc.context(), tc.app(), tc.match(), () -> tc.uiState().rackTag = RackTag.NONE, tc.mutate());
   }
@@ -367,7 +364,6 @@ final class ScorekeeperNineBallControls {
   private static BallStatus resolveTargetStatus(MatchRecord match, TapMode mode) {
     return switch (mode) {
       case SHOOTER -> match.activePlayer() == 1 ? BallStatus.PLAYER_ONE : BallStatus.PLAYER_TWO;
-      case OPPONENT -> match.activePlayer() == 1 ? BallStatus.PLAYER_TWO : BallStatus.PLAYER_ONE;
       case DEAD -> BallStatus.DEAD;
     };
   }

@@ -102,16 +102,120 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-078](#bug-078--form-dialogs-auto-dismiss-on-validation-error-saf-null-streams-fail-silently-and-replace-all-lacks-active-session-warning) | Verified | Low | Settings / Backup | Form dialogs auto-dismiss on validation error; SAF null streams fail silently without clearing staged payloads; `Replace All` wipes active sessions without warning | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
 | [BUG-079](#bug-079--matchhistorydialog-summary-pill-mislabels-tracked-win-rate-as-p1-win-when-player-1-is-generic) | Verified | Low | TPA & Analytics | `MatchHistoryDialog` summary pill hardcodes `"(P1 Win ...)"` even when Player 1 is `Generic` and Player 2 is the tracked player | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
 | [BUG-080](#bug-080--release-workflow-omits-generatejavadoc-and-documentation-has-minor-drift-vs-code) | Verified | Low | Build / CI | `.github/workflows/release.yml` omits `generateJavadoc`; `TRACEABILITY_MATRIX.md`, `DESIGN.md`, and `CODING_STANDARDS.md` have minor drift | `v0.1.6` (`bdad32d`) | `v0.1.6+` (2026-12-27) |
+| [BUG-081](#bug-081--remove-credit-opponent-tap-mode-from-apa-9-ball-scorekeeper) | Verified | Low | Scorekeeper (9-Ball) | Remove `Credit Opponent` tap mode from APA 9-Ball Scorekeeper so only `Credit Shooter` and `Mark Dead` remain (with second-tap reset) | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-082](#bug-082--visually-separate-end-turn-actions-from-end-rack-actions-in-8-ball-and-9-ball-scorekeeper-ui) | Verified | Medium | Scorekeeper (8-Ball) | Visually separate turn-ending actions from rack-ending actions across 8-Ball and 9-Ball Scorekeeper (Standard and Combined TPA) | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-083](#bug-083--show-only-actions-that-apply-to-the-current-active-shooter-in-scorekeeper) | Verified | Medium | Scorekeeper (8-Ball) | Show only scoring, safety, and timeout actions that apply to the current active shooter (remove opponent win/B&R buttons and non-shooter controls) | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-084](#bug-084--compact-scorekeeper-header-and-hide-break-only-9-ball-tags-after-break-so-next-turn-fits-above-the-fold) | Verified | Medium | Scorekeeper (9-Ball) | Compact Scorekeeper header (single-line Breaker/Time + `48dp` `-`/`+` inning steppers) and hide break-only 9-Ball rack tags after opening break so `Next Turn` fits above the fold | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-085](#bug-085--color-code-foul-losses-and-discard-with-danger-styling) | Verified | Low | Scorekeeper (8-Ball) | Apply semantic `@color/danger_fg` outline and text styling to 8-Ball foul-loss buttons and `Discard` | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-086](#bug-086--consolidate-standard-8-ball-foul-losses-into-a-single-8-ball-loss-picker-button) | Verified | Medium | Scorekeeper (8-Ball) | Consolidate Standard APA 8-Ball foul-loss buttons into a single danger-styled `8-Ball Loss (<Opponent> Wins)` button with a 1-tap reason picker | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-087](#bug-087--upgrade-active-player-shooting-indicator-from-text-asterisk-to-accent-pill-badge) | Verified | Low | Scorekeeper (8-Ball) | Replace `SL X * SHOOTING` plain-text asterisk on the active player card with a high-contrast `SHOOTING` accent pill badge | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-088](#bug-088--remove-duplicate-bottom-undo-button-from-scorekeeper-match-actions-card) | Verified | Low | Scorekeeper (8-Ball) | Remove duplicate bottom `Undo` button in Scorekeeper Match Actions (`UNDO` is already pinned in the top toolbar) so `Share Summary` and `Log Break` sit cleanly side-by-side | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
 
 ---
 
 ## Open Issues
 
-*(None — all 80 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
+*(None — all 88 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
 
 ---
 
 ## Resolved Issues
+
+### BUG-084 — Compact Scorekeeper header and hide break-only 9-Ball tags after break so `Next Turn` fits above the fold
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Scorekeeper (9-Ball) / Scorekeeper (8-Ball)
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Updated `ScorekeeperTabView.renderHeaderCard()` to show `Breaker: <Name> | Time: MM:SS` on a single full-width line above a compact `Innings: N` + `48dp` `-`/`+` stepper row, and updated `ScorekeeperNineBallControls` to hide the break-only rack-tag row (`Standard Rack` / `Next 9 = B&R` / `Next 9 = 9OS`) after the opening break turn. Verified via `ScorekeeperAndTpaUxRegressionTest` and regenerated `UiMockupTest` PNGs.
+
+### BUG-085 — Color-code foul losses and `Discard` with danger styling
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (8-Ball) / Scorekeeper (9-Ball)
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Added `TpaUiWidgets.makeDangerSecondaryButton()` using `@color/danger_fg` for outline and text and applied it to `8-Ball Loss` (Standard & Combined TPA) and `Discard` in `ScorekeeperTabView`.
+
+### BUG-086 — Consolidate Standard 8-Ball foul losses into a single `8-Ball Loss` picker button
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Scorekeeper (8-Ball)
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Replaced the 4 separate foul-loss buttons in `ScorekeeperEightBallControls` with a single danger-styled `8-Ball Loss (<Opponent> Wins)` button that opens a 1-tap reason picker (`Early 8`, `Scratch on 8`, `Wrong Pocket 8`, plus `Scratch on 8OB` on the break turn only) followed by confirmation.
+
+### BUG-087 — Upgrade active player `SHOOTING` indicator from text asterisk to accent pill badge
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (8-Ball) / Scorekeeper (9-Ball)
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Replaced `SL X * SHOOTING` plain text in `ScorekeeperCardsHelper` with a rounded `@color/accent` `SHOOTING` pill badge with bold white text beside the active player's Skill Level.
+
+### BUG-088 — Remove duplicate bottom `Undo` button from Scorekeeper Match Actions card
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (8-Ball) / Scorekeeper (9-Ball)
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Removed the redundant `Undo` button from `ScorekeeperTabView.renderMatchActionCard()` (retaining toolbar `UNDO`), allowing `Share Summary` and `Log Break` to sit cleanly side-by-side.
+
+### BUG-081 — Remove `Credit Opponent` tap mode from APA 9-Ball Scorekeeper
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Removed `TapMode.OPPONENT` (`Credit Opponent`) from `ScorekeeperNineBallControls.java` (leaving `Credit Shooter` and `Mark Dead`, with second-tap reset on marked balls), removed the stale stalemate guard that blocked `BUG-072`'s auto-flush, and synced `docs/REQUIREMENTS.md`, `docs/DESIGN.md`, `ScorekeeperAndTpaUxRegressionTest`, and `UiMockupTest`.
+
+### BUG-082 — Visually separate End Turn actions from End Rack actions in 8-Ball and 9-Ball Scorekeeper UI
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Scorekeeper (8-Ball) / Scorekeeper (9-Ball) / TPA & Analytics
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Added `TpaUiWidgets.addSubSectionHeader()` (subtle horizontal divider + bold section label) to clearly separate **`End Turn`** from **`End Rack`** across `ScorekeeperEightBallControls`, `ScorekeeperNineBallControls`, and `ScorekeeperCombinedTpaCard`. Verified via `ScorekeeperAndTpaUxRegressionTest` and regenerated `UiMockupTest` PNGs.
+
+### BUG-083 — Show only actions that apply to the current active shooter in Scorekeeper
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Scorekeeper (8-Ball) / Scorekeeper (9-Ball)
+- **Found In:** `v0.1.7` (`48f4586`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Scoped `ScorekeeperEightBallControls` and `ScorekeeperCombinedTpaCard` to the active shooter (showing only `<Shooter> Won Rack` and hiding break-only `Break & Run (B&R)`, `8-on-Break (8OB)`, `Scratch on 8OB`, and `Dry Break` after the opening break turn), and disabled/greyed out (`0.45f` alpha) `+Safe` and `TO` on the non-shooting player's card in `ScorekeeperCardsHelper`. Verified via `ScorekeeperAndTpaUxRegressionTest` and regenerated `UiMockupTest` PNGs.
 
 ### BUG-070 — Elapsed Match Timer stays at `00:00` and archives `0` when Shot Clock is disabled
 

@@ -35,6 +35,7 @@ public final class ScorekeeperTabView implements TimerController.Listener {
   }
 
   private static final long ROUND_UP_MS = 999L;
+  private static final int INN_STEP_BTN_DP = 48;
 
   private final Context context;
   private final BilliardToolBoxApp app;
@@ -234,17 +235,20 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     pills.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_SM));
     pills.addView(UiSupport.makePill(context, "Rack " + match.currentRackNumber(), false));
     card.addView(pills);
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
 
     ShotClockStateMachine.Snapshot snap = app.timerController().snapshot();
-    LinearLayout metaRow = UiSupport.makeRow(context);
     headerMetaView =
         UiSupport.makeMutedText(context, formatHeaderMeta(match, snap.matchElapsedMillis()));
-    metaRow.addView(headerMetaView, UiSupport.weightedParams(context, UiSupport.GAP_MD));
+    headerMetaView.setMaxLines(1);
+    headerMetaView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    card.addView(headerMetaView);
     if (match.discipline() != Discipline.PLAY_THE_GHOST) {
-      appendInningControls(metaRow, match);
+      card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_XS));
+      LinearLayout innRow = UiSupport.makeRow(context);
+      appendInningControls(innRow, match);
+      card.addView(innRow);
     }
-    card.addView(metaRow);
     if (match.shotClockEnabled()) {
       card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
       LinearLayout clockStrip = UiSupport.makeRow(context);
@@ -263,21 +267,27 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     content.addView(card);
   }
 
-  private void appendInningControls(LinearLayout metaRow, MatchRecord match) {
+  private void appendInningControls(LinearLayout innRow, MatchRecord match) {
     boolean canAdjustInn = !match.lagPending() && !match.completed();
-    View minusBtn =
-        UiSupport.makeSmallButton(
-            context, "-1 Inn", v -> mutate(() -> app.matchService().adjustInnings(-1)));
-    minusBtn.setEnabled(canAdjustInn);
-    metaRow.addView(minusBtn);
-    TextView innText = UiSupport.makeBodyText(context, " " + match.inningCount() + " Inn ");
+    TextView innText = UiSupport.makeBodyText(context, "Innings: " + match.inningCount());
     innText.setTypeface(Typeface.DEFAULT_BOLD);
-    metaRow.addView(innText);
-    View plusBtn =
-        UiSupport.makeSmallButton(
-            context, "+1 Inn", v -> mutate(() -> app.matchService().adjustInnings(1)));
-    plusBtn.setEnabled(canAdjustInn);
-    metaRow.addView(plusBtn);
+    innRow.addView(innText, UiSupport.weightedParams(context, UiSupport.GAP_SM));
+    addInningStepButton(innRow, "-", -1, "Decrease Innings", canAdjustInn);
+    innRow.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_XS));
+    addInningStepButton(innRow, "+", 1, "Increase Innings", canAdjustInn);
+  }
+
+  private void addInningStepButton(
+      LinearLayout row, String symbol, int delta, String desc, boolean enabled) {
+    View btn =
+        TpaUiWidgets.makeCompactStepButton(
+            context, symbol, v -> mutate(() -> app.matchService().adjustInnings(delta)), desc);
+    btn.setEnabled(enabled);
+    row.addView(
+        btn,
+        new LinearLayout.LayoutParams(
+            UiSupport.dp(context, INN_STEP_BTN_DP),
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
   }
 
   private String formatHeaderMeta(MatchRecord match, long liveTimerMs) {
@@ -286,23 +296,15 @@ public final class ScorekeeperTabView implements TimerController.Listener {
             ? "Pending Lag"
             : (match.breakerPlayer() == 1 ? match.playerOneName() : match.playerTwoName());
     long elapsed = Math.max(match.elapsedMillis(), liveTimerMs);
-    return "Date: "
-        + match.sessionDate()
-        + "  |  Breaker: "
-        + breakerName
-        + "  |  Time: "
-        + UiSupport.formatDurationMillis(elapsed);
+    return "Breaker: " + breakerName + "  |  Time: " + UiSupport.formatDurationMillis(elapsed);
   }
 
   private void renderMatchActionCard(MatchRecord match) {
     LinearLayout card = UiSupport.makeCard(context);
     LinearLayout row1 = UiSupport.makeRow(context);
-    View undoBtn = UiSupport.makeSecondaryButton(context, "Undo", v -> performUndo());
-    undoBtn.setEnabled(app.matchService().canUndo());
-    row1.addView(undoBtn, UiSupport.weightedParams(context, UiSupport.GAP_XS));
     row1.addView(
         UiSupport.makeSecondaryButton(context, "Share Summary", v -> shareActiveSummary()),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+        UiSupport.weightedParams(context, UiSupport.GAP_SM));
     row1.addView(
         UiSupport.makeSecondaryButton(
             context,
@@ -320,7 +322,7 @@ public final class ScorekeeperTabView implements TimerController.Listener {
             v -> showSaveArchiveDialog(match, !match.completed())),
         UiSupport.weightedParams(context, UiSupport.GAP_SM));
     row2.addView(
-        UiSupport.makeSecondaryButton(context, "Discard", v -> confirmDiscardMatch()),
+        TpaUiWidgets.makeDangerSecondaryButton(context, "Discard", v -> confirmDiscardMatch()),
         UiSupport.weightedParams(context, 0));
     card.addView(row2);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));

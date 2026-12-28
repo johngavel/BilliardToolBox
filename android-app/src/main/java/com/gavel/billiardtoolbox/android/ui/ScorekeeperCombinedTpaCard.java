@@ -36,8 +36,11 @@ final class ScorekeeperCombinedTpaCard {
   private static final List<String> FOUL_LABELS =
       List.of("No Foul", "Pocket / Scratch Foul (P)", "No-Hit Foul (N)");
   private static final List<String> EIGHT_BALL_WIN_TAGS = List.of("Standard Win", "B&R", "8OB");
+  private static final List<String> EIGHT_BALL_NON_BREAK_WIN_TAGS = List.of("Standard Win");
   private static final List<String> EIGHT_BALL_LOSS_TAGS =
       List.of("Early 8", "Scratch on 8", "Wrong Pocket 8", "Scratch on 8OB");
+  private static final List<String> EIGHT_BALL_NON_BREAK_LOSS_TAGS =
+      List.of("Early 8", "Scratch on 8", "Wrong Pocket 8");
 
   private record CombinedFields(
       TpaUiWidgets.BallStepper breakStepper,
@@ -106,19 +109,7 @@ final class ScorekeeperCombinedTpaCard {
   }
 
   private static String formatErrorLine(String name, TpaErrorCounts e) {
-    return name
-        + " Err ("
-        + e.totalErrors()
-        + "): M:"
-        + e.missErrors()
-        + " B:"
-        + e.breakErrors()
-        + " K:"
-        + e.kickErrors()
-        + " S:"
-        + e.safetyErrors()
-        + " P:"
-        + e.positionErrors();
+    return TpaUiWidgets.formatErrorSummary(name, e);
   }
 
   private static CombinedFields buildFields(
@@ -136,9 +127,14 @@ final class ScorekeeperCombinedTpaCard {
         "Foul Modifier (combines with Miss / Safety / Kick / Foul Only)",
         foulSpinner);
 
-    Spinner winTag = UiSupport.makeSpinner(context, EIGHT_BALL_WIN_TAGS);
+    boolean isBreakTurn = app.matchService().isBreakTurnOfCurrentRack();
+    Spinner winTag =
+        UiSupport.makeSpinner(
+            context, isBreakTurn ? EIGHT_BALL_WIN_TAGS : EIGHT_BALL_NON_BREAK_WIN_TAGS);
     TpaUiWidgets.bindSpinnerSelection(winTag, draft.eightWinPos, pos -> draft.eightWinPos = pos);
-    Spinner lossTag = UiSupport.makeSpinner(context, EIGHT_BALL_LOSS_TAGS);
+    Spinner lossTag =
+        UiSupport.makeSpinner(
+            context, isBreakTurn ? EIGHT_BALL_LOSS_TAGS : EIGHT_BALL_NON_BREAK_LOSS_TAGS);
     TpaUiWidgets.bindSpinnerSelection(lossTag, draft.eightLossPos, pos -> draft.eightLossPos = pos);
     if (match.discipline() == Discipline.APA_EIGHT_BALL) {
       UiSupport.addLabeledField(card, context, "8-Ball Rack Win Tag", winTag);
@@ -234,6 +230,7 @@ final class ScorekeeperCombinedTpaCard {
 
   private static void addEndTurnButtons(CardHost host, LinearLayout card, CombinedFields f) {
     Context context = host.context();
+    TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", true);
     LinearLayout row1 = UiSupport.makeRow(context);
     row1.addView(
         UiSupport.makePrimaryButton(
@@ -250,13 +247,16 @@ final class ScorekeeperCombinedTpaCard {
     card.addView(row1);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     LinearLayout row2 = UiSupport.makeRow(context);
-    row2.addView(
-        UiSupport.makeSecondaryButton(context, "Dry Break (0 Err)", v -> submitDryBreak(host, f)),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    boolean isBreakTurn = host.app().matchService().isBreakTurnOfCurrentRack();
+    if (isBreakTurn) {
+      row2.addView(
+          UiSupport.makeSecondaryButton(context, "Dry Break (0 Err)", v -> submitDryBreak(host, f)),
+          UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    }
     row2.addView(
         UiSupport.makeSecondaryButton(
             context,
-            "Foul Only (Scratch / Break)",
+            isBreakTurn ? "Foul Only (Scratch / Break)" : "Foul Only (Scratch)",
             v -> submitNonWin(host, f, TpaEndCategory.NONE)),
         UiSupport.weightedParams(context, 0));
     card.addView(row2);
@@ -265,13 +265,17 @@ final class ScorekeeperCombinedTpaCard {
   private static void addEightBallOutcomeButtons(
       CardHost host, LinearLayout card, CombinedFields f) {
     Context context = host.context();
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    String shooterName =
+        host.match().activePlayer() == 1
+            ? host.match().playerOneName()
+            : host.match().playerTwoName();
+    TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (" + shooterName + ")", true);
     LinearLayout row = UiSupport.makeRow(context);
     row.addView(
         UiSupport.makePrimaryButton(context, "Won Rack (*)", v -> submitEightBallWin(host, f)),
         UiSupport.weightedParams(context, UiSupport.GAP_SM));
     row.addView(
-        UiSupport.makeSecondaryButton(
+        TpaUiWidgets.makeDangerSecondaryButton(
             context, "8-Ball Loss (Opp Wins)", v -> submitEightBallLoss(host, f)),
         UiSupport.weightedParams(context, 0));
     card.addView(row);

@@ -170,6 +170,67 @@ public class UiMockupTest {
     }
   }
 
+  @Test
+  public void renderBasicNoTpaNoClockScorekeeperMockups() throws Exception {
+    captureBasicMatchMockup(
+        Discipline.APA_EIGHT_BALL,
+        "tab_scorekeeper_8ball_basic.png",
+        "tab_scorekeeper_8ball_basic_bottom.png");
+    captureBasicMatchMockup(
+        Discipline.APA_NINE_BALL,
+        "tab_scorekeeper_9ball_basic.png",
+        "tab_scorekeeper_9ball_basic_bottom.png");
+  }
+
+  private static void captureBasicMatchMockup(
+      Discipline discipline, String topFile, String bottomFile) throws Exception {
+    ActivityController<MainActivity> controller =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().visible();
+    try {
+      MainActivity activity = controller.get();
+      seedBasicMatch(BilliardToolBoxApp.from(activity), discipline);
+      captureScorekeeperScreen(activity, topFile);
+      View content = activity.findViewById(android.R.id.content);
+      int bg = ContextCompat.getColor(activity, R.color.canvas_bg);
+      MockupRenderer.captureScrolledTab(content, bg, 1.0f, bottomFile);
+    } finally {
+      controller.pause().stop().destroy();
+    }
+  }
+
+  private static void seedBasicMatch(BilliardToolBoxApp app, Discipline discipline)
+      throws Exception {
+    app.matchService()
+        .startApaMatch(
+            new MatchSetupRequest(
+                discipline,
+                null,
+                TableSize.SEVEN_FOOT,
+                null,
+                null,
+                "Alex",
+                "Jordan",
+                4,
+                5,
+                null,
+                null,
+                1,
+                false,
+                false,
+                PREVIEW_DATE,
+                "Standard Practice"));
+    if (discipline == Discipline.APA_EIGHT_BALL) {
+      app.matchService().recordDefense(2);
+      app.matchService().advanceTurn();
+      app.matchService().advanceTurn();
+      app.matchService().recordRackOutcome(1, false, "");
+    } else {
+      app.matchService().setNineBallStatus(1, BallStatus.PLAYER_ONE, "");
+      app.matchService().setNineBallStatus(2, BallStatus.PLAYER_ONE, "");
+      app.matchService().setNineBallStatus(3, BallStatus.DEAD, "");
+    }
+  }
+
   private static void captureApaStartupState(
       Discipline discipline,
       TableSize tableSize,

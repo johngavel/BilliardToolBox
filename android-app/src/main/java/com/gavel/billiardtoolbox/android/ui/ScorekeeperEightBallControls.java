@@ -13,9 +13,16 @@ import com.gavel.billiardtoolbox.core.model.MatchRecord;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
- * APA 8-Ball rack scoring controls including 8OB, Early 8, Wrong Pocket 8, and Scratch on 8/8OB.
+ * APA 8-Ball rack scoring controls scoped to the active shooter, separating End Turn from End Rack.
  */
 final class ScorekeeperEightBallControls {
+
+  private static final String[] BREAK_LOSS_REASONS = {
+    "Early 8", "Scratch on 8", "Wrong Pocket 8", "Scratch on 8OB"
+  };
+  private static final String[] REGULAR_LOSS_REASONS = {
+    "Early 8", "Scratch on 8", "Wrong Pocket 8"
+  };
 
   /** Callback running a throwing scoring mutation and refreshing the Scorekeeper tab. */
   @FunctionalInterface
@@ -23,175 +30,134 @@ final class ScorekeeperEightBallControls {
     void run(ScorekeeperTabView.ThrowingRunnable action);
   }
 
+  private record ControlCtx(
+      Context context, BilliardToolBoxApp app, MatchRecord match, MutationRunner mutate) {
+    int shooter() {
+      return match.activePlayer();
+    }
+
+    int opponent() {
+      return match.activePlayer() == 1 ? 2 : 1;
+    }
+
+    String shooterName() {
+      return shooter() == 1 ? match.playerOneName() : match.playerTwoName();
+    }
+
+    String opponentName() {
+      return opponent() == 1 ? match.playerOneName() : match.playerTwoName();
+    }
+  }
+
   private ScorekeeperEightBallControls() {}
 
   static LinearLayout build(
       Context context, BilliardToolBoxApp app, MatchRecord match, MutationRunner mutate) {
+    ControlCtx ctx = new ControlCtx(context, app, match, mutate);
+    boolean isBreakTurn = app.matchService().isBreakTurnOfCurrentRack();
     LinearLayout card = UiSupport.makeCard(context);
     card.addView(
         UiSupport.makeSectionTitle(context, "APA 8-Ball Rack " + match.currentRackNumber()));
 
-    addStandardWinRow(context, app, match, card, mutate);
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
-    addBnrAndTurnRow(context, app, card, mutate);
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
-    addSpecialOutcomeRowOne(context, app, match, card, mutate);
-    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
-    addSpecialOutcomeRowTwo(context, app, match, card, mutate);
-    return card;
-  }
-
-  private static void addStandardWinRow(
-      Context context,
-      BilliardToolBoxApp app,
-      MatchRecord match,
-      LinearLayout card,
-      MutationRunner mutate) {
-    LinearLayout r1 = UiSupport.makeRow(context);
-    r1.addView(
+    TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", false);
+    card.addView(
         UiSupport.makePrimaryButton(
             context,
-            match.playerOneName() + " Won Rack",
-            v ->
-                mutate.run(
-                    () -> {
-                      app.matchService().recordRackOutcome(1, false, "");
-                      app.timerController().onNewRack();
-                    })),
-        UiSupport.weightedParams(context, UiSupport.GAP_SM));
-    r1.addView(
-        UiSupport.makePrimaryButton(
-            context,
-            match.playerTwoName() + " Won Rack",
-            v ->
-                mutate.run(
-                    () -> {
-                      app.matchService().recordRackOutcome(2, false, "");
-                      app.timerController().onNewRack();
-                    })),
-        UiSupport.weightedParams(context, 0));
-    card.addView(r1);
-  }
-
-  private static void addBnrAndTurnRow(
-      Context context, BilliardToolBoxApp app, LinearLayout card, MutationRunner mutate) {
-    LinearLayout r2 = UiSupport.makeRow(context);
-    r2.addView(
-        UiSupport.makeSecondaryButton(
-            context,
-            "P1 B&R",
-            v ->
-                mutate.run(
-                    () -> {
-                      app.matchService().recordRackOutcome(1, true, "B&R");
-                      app.timerController().onNewRack();
-                    })),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    r2.addView(
-        UiSupport.makeSecondaryButton(
-            context,
-            "P2 B&R",
-            v ->
-                mutate.run(
-                    () -> {
-                      app.matchService().recordRackOutcome(2, true, "B&R");
-                      app.timerController().onNewRack();
-                    })),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    r2.addView(
-        UiSupport.makeSecondaryButton(
-            context,
-            "Next Turn",
+            "Next Turn (Switch to " + ctx.opponentName() + ")",
             v ->
                 mutate.run(
                     () -> {
                       app.matchService().advanceTurn();
                       app.timerController().onTurnAdvanced();
-                    })),
-        UiSupport.weightedParams(context, 0));
-    card.addView(r2);
+                    })));
+
+    TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (" + ctx.shooterName() + ")", true);
+    addShooterWinRow(ctx, card, isBreakTurn);
+    card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    addLossAndStalemateRow(ctx, card, isBreakTurn);
+    return card;
   }
 
-  private static void addSpecialOutcomeRowOne(
-      Context context,
-      BilliardToolBoxApp app,
-      MatchRecord match,
-      LinearLayout card,
-      MutationRunner mutate) {
-    LinearLayout r3 = UiSupport.makeRow(context);
-    r3.addView(
-        UiSupport.makeSmallButton(
-            context,
-            "8-on-Break (8OB)",
-            v ->
-                promptWinner(
-                    context, app, match, new String[] {"8OB", "Who made the 8-on-Break?"}, mutate)),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    r3.addView(
-        UiSupport.makeSmallButton(
-            context,
-            "Early 8",
-            v ->
-                promptWinner(
-                    context,
-                    app,
-                    match,
-                    new String[] {"Early 8", "Award rack win (opponent made Early 8):"},
-                    mutate)),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    r3.addView(
-        UiSupport.makeSmallButton(
-            context,
-            "Scratch on 8",
-            v ->
-                promptWinner(
-                    context,
-                    app,
-                    match,
-                    new String[] {"Scratch on 8", "Award rack win (opponent scratched on 8):"},
-                    mutate)),
-        UiSupport.weightedParams(context, 0));
-    card.addView(r3);
+  private static void addShooterWinRow(ControlCtx ctx, LinearLayout card, boolean isBreakTurn) {
+    LinearLayout row = UiSupport.makeRow(ctx.context());
+    row.addView(
+        UiSupport.makePrimaryButton(
+            ctx.context(), ctx.shooterName() + " Won Rack", v -> recordShooterWin(ctx, false, "")),
+        UiSupport.weightedParams(ctx.context(), isBreakTurn ? UiSupport.GAP_XS : 0));
+    if (isBreakTurn) {
+      row.addView(
+          UiSupport.makeSecondaryButton(
+              ctx.context(), "Break & Run (B&R)", v -> recordShooterWin(ctx, true, "B&R")),
+          UiSupport.weightedParams(ctx.context(), UiSupport.GAP_XS));
+      row.addView(
+          UiSupport.makeSecondaryButton(
+              ctx.context(), "8-on-Break (8OB)", v -> recordShooterWin(ctx, false, "8OB")),
+          UiSupport.weightedParams(ctx.context(), 0));
+    }
+    card.addView(row);
   }
 
-  private static void addSpecialOutcomeRowTwo(
-      Context context,
-      BilliardToolBoxApp app,
-      MatchRecord match,
-      LinearLayout card,
-      MutationRunner mutate) {
-    LinearLayout r4 = UiSupport.makeRow(context);
-    r4.addView(
-        UiSupport.makeSmallButton(
-            context,
-            "Wrong Pocket 8",
-            v ->
-                promptWinner(
-                    context,
-                    app,
-                    match,
-                    new String[] {"Wrong Pocket 8", "Award rack win (opponent wrong-pocketed 8):"},
-                    mutate)),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    r4.addView(
-        UiSupport.makeSmallButton(
-            context,
-            "Scratch on 8OB",
-            v ->
-                promptWinner(
-                    context,
-                    app,
-                    match,
-                    new String[] {
-                      "Scratch on 8OB", "Award rack win (opponent scratched on 8-on-Break):"
-                    },
-                    mutate)),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    r4.addView(
-        UiSupport.makeSmallButton(
-            context, "Stalemate (X)", v -> confirmStalemate(context, app, match, null, mutate)),
-        UiSupport.weightedParams(context, 0));
-    card.addView(r4);
+  private static void addLossAndStalemateRow(
+      ControlCtx ctx, LinearLayout card, boolean isBreakTurn) {
+    LinearLayout row = UiSupport.makeRow(ctx.context());
+    row.addView(
+        TpaUiWidgets.makeDangerSecondaryButton(
+            ctx.context(),
+            "8-Ball Loss (" + ctx.opponentName() + " Wins)",
+            v -> showLossReasonPicker(ctx, isBreakTurn)),
+        UiSupport.weightedParams(ctx.context(), UiSupport.GAP_SM));
+    row.addView(
+        UiSupport.makeSecondaryButton(
+            ctx.context(),
+            "Stalemate (X)",
+            v -> confirmStalemate(ctx.context(), ctx.app(), ctx.match(), null, ctx.mutate())),
+        UiSupport.weightedParams(ctx.context(), 0));
+    card.addView(row);
+  }
+
+  private static void showLossReasonPicker(ControlCtx ctx, boolean isBreakTurn) {
+    String[] reasons = isBreakTurn ? BREAK_LOSS_REASONS : REGULAR_LOSS_REASONS;
+    new MaterialAlertDialogBuilder(ctx.context())
+        .setTitle("8-Ball Loss by " + ctx.shooterName() + " (" + ctx.opponentName() + " Wins)")
+        .setItems(reasons, (d, idx) -> confirmShooterLoss(ctx, reasons[idx]))
+        .setNegativeButton("Cancel", null)
+        .show();
+  }
+
+  private static void recordShooterWin(ControlCtx ctx, boolean breakAndRun, String tag) {
+    ctx.mutate()
+        .run(
+            () -> {
+              ctx.app().matchService().recordRackOutcome(ctx.shooter(), breakAndRun, tag);
+              ctx.app().timerController().onNewRack();
+            });
+  }
+
+  private static void confirmShooterLoss(ControlCtx ctx, String lossTag) {
+    new MaterialAlertDialogBuilder(ctx.context())
+        .setTitle("Confirm 8-Ball Loss (" + lossTag + ")")
+        .setMessage(
+            ctx.shooterName()
+                + " committed "
+                + lossTag
+                + ". Award Rack "
+                + ctx.match().currentRackNumber()
+                + " win to "
+                + ctx.opponentName()
+                + "?")
+        .setPositiveButton(
+            "Award to " + ctx.opponentName(),
+            (d, w) ->
+                ctx.mutate()
+                    .run(
+                        () -> {
+                          ctx.app()
+                              .matchService()
+                              .recordRackOutcome(ctx.opponent(), false, lossTag);
+                          ctx.app().timerController().onNewRack();
+                        }))
+        .setNegativeButton("Cancel", null)
+        .show();
   }
 
   static void confirmStalemate(
@@ -226,34 +192,6 @@ final class ScorekeeperEightBallControls {
                       app.timerController().onNewRack();
                     }))
         .setNegativeButton("Cancel", null)
-        .show();
-  }
-
-  private static void promptWinner(
-      Context context,
-      BilliardToolBoxApp app,
-      MatchRecord match,
-      String[] tagAndTitle,
-      MutationRunner mutate) {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(tagAndTitle[1])
-        .setPositiveButton(
-            match.playerOneName(),
-            (d, w) ->
-                mutate.run(
-                    () -> {
-                      app.matchService().recordRackOutcome(1, false, tagAndTitle[0]);
-                      app.timerController().onNewRack();
-                    }))
-        .setNegativeButton(
-            match.playerTwoName(),
-            (d, w) ->
-                mutate.run(
-                    () -> {
-                      app.matchService().recordRackOutcome(2, false, tagAndTitle[0]);
-                      app.timerController().onNewRack();
-                    }))
-        .setNeutralButton("Cancel", null)
         .show();
   }
 }

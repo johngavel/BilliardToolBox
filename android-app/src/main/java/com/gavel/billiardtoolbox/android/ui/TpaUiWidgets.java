@@ -43,6 +43,64 @@ final class TpaUiWidgets {
     return btn;
   }
 
+  static MaterialButton makeDangerSecondaryButton(
+      Context context, String label, View.OnClickListener onClick) {
+    MaterialButton btn = UiSupport.makeSecondaryButton(context, label, onClick);
+    int danger = UiSupport.color(context, R.color.danger_fg);
+    btn.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+    btn.setTextColor(danger);
+    btn.setStrokeColor(ColorStateList.valueOf(danger));
+    btn.setStrokeWidth(Math.max(1, UiSupport.dp(context, 1)));
+    return btn;
+  }
+
+  static MaterialButton makeCompactStepButton(
+      Context context, String symbol, View.OnClickListener click, String description) {
+    MaterialButton btn = UiSupport.makeSmallButton(context, symbol, click);
+    btn.setPadding(0, 0, 0, 0);
+    btn.setInsetLeft(0);
+    btn.setInsetRight(0);
+    btn.setMinWidth(0);
+    btn.setMinimumWidth(0);
+    btn.setContentDescription(description);
+    return btn;
+  }
+
+  static String formatErrorSummary(
+      String name, com.gavel.billiardtoolbox.core.model.TpaErrorCounts e) {
+    return name
+        + " Err ("
+        + e.totalErrors()
+        + "): M:"
+        + e.missErrors()
+        + " B:"
+        + e.breakErrors()
+        + " K:"
+        + e.kickErrors()
+        + " S:"
+        + e.safetyErrors()
+        + " P:"
+        + e.positionErrors();
+  }
+
+  static void addSubSectionHeader(
+      Context context, LinearLayout parent, String title, boolean withDivider) {
+    if (withDivider) {
+      parent.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
+      View divider = new View(context);
+      divider.setBackgroundColor(UiSupport.color(context, R.color.card_border));
+      parent.addView(
+          divider,
+          new LinearLayout.LayoutParams(
+              ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiSupport.dp(context, 1))));
+      parent.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
+    }
+    TextView label = UiSupport.makeMutedText(context, title);
+    label.setTypeface(Typeface.DEFAULT_BOLD);
+    parent.addView(label);
+    parent.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_XS));
+  }
+
   static void bindSpinnerSelection(
       android.widget.Spinner spinner, int initialPos, IntConsumer onSelected) {
     spinner.setSelection(Math.max(0, Math.min(spinner.getCount() - 1, initialPos)));
@@ -169,14 +227,7 @@ final class TpaUiWidgets {
 
     private static MaterialButton makeStepButton(
         Context context, String symbol, View.OnClickListener click, String description) {
-      MaterialButton btn = UiSupport.makeSmallButton(context, symbol, click);
-      btn.setPadding(0, 0, 0, 0);
-      btn.setInsetLeft(0);
-      btn.setInsetRight(0);
-      btn.setMinWidth(0);
-      btn.setMinimumWidth(0);
-      btn.setContentDescription(description);
-      return btn;
+      return TpaUiWidgets.makeCompactStepButton(context, symbol, click, description);
     }
 
     private static TextView makeValueView(Context context) {
