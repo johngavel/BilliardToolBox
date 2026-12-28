@@ -74,6 +74,7 @@ BilliardToolBox/
 │   └── release.yml             # Tag-triggered (v*) build for signed release APK
 ├── docs/
 │   ├── AS-inst.pdf             # Accu-Stats TPA scoring & 5-error reference instructions
+│   ├── BUGS.md                 # Local bug, specification, and design review issue tracker
 │   ├── CHEATSHEET.md
 │   ├── CODING_STANDARDS.md
 │   ├── DESIGN.md
@@ -118,7 +119,6 @@ BilliardToolBox/
 ├── update-deps.sh              # Local CI/CD maintenance script (Android SDK + Gradle/library update check)
 ├── .codespellrc                # Spellcheck config / ignore words
 ├── .gitignore
-├── BUGS.md                     # Local bug, specification, and design review issue tracker
 ├── CHANGELOG.md                # Release notes for GitHub Releases
 ├── LICENSE                     # MIT License
 ├── README.md
