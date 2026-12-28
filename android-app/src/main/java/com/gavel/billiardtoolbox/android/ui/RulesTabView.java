@@ -41,7 +41,7 @@ import java.util.Set;
  */
 public final class RulesTabView {
 
-  private static final int CHART_CELL_H_PAD = 7;
+  private static final int CHART_CELL_H_PAD = 4;
   private static final int CHART_CELL_V_PAD = 5;
 
   private final Context context;
@@ -223,6 +223,7 @@ public final class RulesTabView {
     col.addView(
         UiSupport.makeMutedText(
             context, "Loser's ball points determine the 20-0 match split (winner-loser)"));
+    col.addView(UiSupport.makeMutedText(context, "Swipe table horizontally to view all columns"));
     col.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     col.addView(buildNineBallChart(context));
 

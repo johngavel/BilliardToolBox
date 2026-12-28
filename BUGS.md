@@ -110,16 +110,120 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-086](#bug-086--consolidate-standard-8-ball-foul-losses-into-a-single-8-ball-loss-picker-button) | Verified | Medium | Scorekeeper (8-Ball) | Consolidate Standard APA 8-Ball foul-loss buttons into a single danger-styled `8-Ball Loss (<Opponent> Wins)` button with a 1-tap reason picker | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
 | [BUG-087](#bug-087--upgrade-active-player-shooting-indicator-from-text-asterisk-to-accent-pill-badge) | Verified | Low | Scorekeeper (8-Ball) | Replace `SL X * SHOOTING` plain-text asterisk on the active player card with a high-contrast `SHOOTING` accent pill badge | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
 | [BUG-088](#bug-088--remove-duplicate-bottom-undo-button-from-scorekeeper-match-actions-card) | Verified | Low | Scorekeeper (8-Ball) | Remove duplicate bottom `Undo` button in Scorekeeper Match Actions (`UNDO` is already pinned in the top toolbar) so `Share Summary` and `Log Break` sit cleanly side-by-side | `v0.1.7` (`48f4586`) | `v0.1.7+` (2026-12-28) |
+| [BUG-089](#bug-089--bottom-navigation-active-pill-uses-material-3-default-purple-instead-of-centralized-accent-color) | Verified | Medium | Core / Persistence | `BottomNavigationView` active indicator pill renders Material 3 default lavender/purple instead of centralized `@color/accent_pill_bg` (`SteelBlue`) | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-090](#bug-090--standalone-tpa-turn-card-mixes-won-rack-with-end-turn-buttons-and-omits-shooting-badge) | Verified | Medium | TPA & Analytics | Standalone `TpaTurnEntryCard` mixes `Won Rack (*)` in the same row as `Miss (M)` / `Safety (S)`, lacks `End Turn` vs `End Rack` separation, and `TpaTabView` omits the `SHOOTING` pill badge | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-091](#bug-091--shot-clock-extension-button-appears-active-during-60s-timeout-and-when-exhausted) | Verified | Medium | Shot Clock | `ShotClockTabView` keeps `+Extension` visually full-opacity/enabled during `60s COACHING TIMEOUT` and after a player's 1/rack extension is already used | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-092](#bug-092--scorekeeper-lag-pending-inning-steppers-lack-disabled-dimming-and-completion-screen-duplicates-archive-button) | Verified | Low | Scorekeeper (9-Ball) | Disabled `-`/`+` inning steppers stay full-opacity during Lag Pending; completed match screen shows duplicate `Archive Match` and `Save & Archive` primary buttons | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-093](#bug-093--play-the-ghost-9-ball-button-says-snap-9ob-instead-of-9os-and-ghost-win-buttons-lack-danger-styling) | Verified | Low | Play-the-Ghost | `ScorekeeperGhostControls` formats 9-Ball Ghost break win as `"Snap (9OB)"` instead of `"Snap (9OS)"`, and `Ghost Won` / `Break Scratch (Ghost Win)` lack danger styling | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-094](#bug-094--geometry-lab-diamond-diagram-overlaps-aim-and-cue-labels-on-top-of-rail-numbers) | Verified | Low | Drills & Lab | `DiamondRailGuideView` draws `"Aim"` and `"Cue"` text labels directly over top/bottom diamond numbers (`3` and `5`) | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-095](#bug-095--apa-race-charts-dialog-clips-sl-7-column-at-360dp-and-omits-horizontal-scroll-hint) | Verified | Low | Rules & Charts | `RulesTabView.showApaChartDialog` clips the `SL 7` column of the 8-Ball Race Chart at `360dp` and omits a horizontal-scroll hint for the 9-Ball `20-0` chart | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
+| [BUG-096](#bug-096--analytics-dashboard-dialog-clips-player-filter-hint-omits-persistent-labels-and-uses-1-sessions) | Verified | Low | TPA & Analytics | `AnalyticsDashboardDialog` clips `"Filter player (blank = Primary U"`, omits persistent labels above filter controls, and prints `"1 sessions"` instead of `"1 session"` | `v0.1.7+` (`224dbec`) | `v0.1.7+` (2026-12-28) |
 
 ---
 
 ## Open Issues
 
-*(None — all 88 logged issues have been resolved and verified. Add new bugs or physical-device issues found during testing here.)*
+*(None — all 96 tracked issues are resolved and verified.)*
 
 ---
 
 ## Resolved Issues
+
+### BUG-089 — Bottom Navigation active pill uses Material 3 default purple instead of centralized accent color
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Core / Persistence
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Added `colorSecondaryContainer` (`@color/accent_pill_bg`) and `colorOnSecondaryContainer` (`@color/accent_pill_fg`) to both `values/themes.xml` and `values-night/themes.xml` so `BottomNavigationView`'s active indicator pill and icon tint match the centralized `SteelBlue` theme in Light and Dark Mode. Verified via regenerated Light and Dark Mode mockups.
+
+### BUG-090 — Standalone TPA turn card mixes `Won Rack (*)` with End Turn buttons and omits `SHOOTING` badge
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Separated `TpaTurnEntryCard` actions into **`End Turn`** (`Miss (M)`, `Safety (S)`, `Kick (K)`, `Dry Break`, `Foul Only`) and **`End Rack (<Shooter>)`** (`Won Rack (*)`) using `TpaUiWidgets.addSubSectionHeader()`, reused `ScorekeeperCardsHelper.makeShootingBadge()` on the active player card in `TpaTabView`, and compacted the player stat line to `Racks: N | B:N E:N` to eliminate orphaned wrapping. Verified via `ScorekeeperAndTpaUxRegressionTest` and `tab_tpa_active.png`.
+
+### BUG-091 — Shot Clock `+Extension` button appears active during `60s` timeout and when exhausted
+
+- **Status:** Verified
+- **Severity:** Medium
+- **Area:** Shot Clock
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Updated `ShotClockTabView.renderSnapshot()` to disable (`setEnabled(false)`) and dim (`0.45f` alpha) `+Extension` whenever `snapshot.timeoutMode()` is true or the active player has already used their 1/rack extension (when unlimited practice extensions are disabled), and synced `docs/REQUIREMENTS.md` (`REQ-2.2.2`). Verified via `ScorekeeperAndTpaUxRegressionTest` and `shot_clock_timeout_60s.png`.
+
+### BUG-092 — Scorekeeper lag-pending inning steppers lack disabled dimming and completion screen duplicates Archive button
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Scorekeeper (9-Ball) / Scorekeeper (8-Ball)
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Applied `UiSupport.DISABLED_ALPHA` (`0.45f`) to disabled `-`/`+` inning steppers in `ScorekeeperTabView.addInningStepButton()` and hid the duplicate `Save & Archive` button in `renderMatchActionCard()` when `match.completed()` is true (the green completion banner already provides `Archive Match`). Verified via `ScorekeeperAndTpaUxRegressionTest`, `scorekeeper_lag_prompt.png`, and `scorekeeper_9ball_completed_stepup.png`.
+
+### BUG-093 — Play-the-Ghost 9-Ball button says `"Snap (9OB)"` instead of `"9OS"` and Ghost Win buttons lack danger styling
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Play-the-Ghost
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Updated `ScorekeeperGhostControls` to label 9-Ball Ghost snap wins as `"Snap (9OS)"` and styled `Ghost Won` and `Break Scratch (Ghost Win)` with `TpaUiWidgets.makeDangerSecondaryButton()`. Verified via `ScorekeeperAndTpaUxRegressionTest` and `scorekeeper_start_ghost.png`.
+
+### BUG-094 — Geometry Lab diamond diagram overlaps `"Aim"` and `"Cue"` labels on top of rail numbers
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Drills & Lab
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Increased `DiamondRailGuideView.MARKER_LABEL_OFFSET` from `14f` to `34f` so `"Aim"` and `"Cue"` render cleanly inside the felt area without overlapping the top/bottom diamond numbers. Verified via `dialog_geometry_lab.png`.
+
+### BUG-095 — APA Race Charts dialog clips `SL 7` column at `360dp` and omits horizontal-scroll hint
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** Rules & Charts
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Reduced `RulesTabView.CHART_CELL_H_PAD` from `7` to `4` so all columns (`P1\P2` and `SL 2`–`SL 7`) fit cleanly inside `360dp` without clipping, and added `"Swipe table horizontally to view all columns"` above the 9-Ball `20-0` chart. Verified via `dialog_apa_race_charts.png`.
+
+### BUG-096 — Analytics Dashboard dialog clips player filter hint, omits persistent labels, and uses `"1 sessions"`
+
+- **Status:** Verified
+- **Severity:** Low
+- **Area:** TPA & Analytics
+- **Found In:** `v0.1.7+` (`224dbec`)
+- **Reported:** 2026-12-28
+- **Fixed In:** `v0.1.7+` (2026-12-28)
+
+**Resolution**
+Wrapped the Player Filter input (`"Blank = Primary User"`), Discipline spinner, and Table Size spinner with `UiSupport.addLabeledField(...)` in `AnalyticsDashboardDialog`, and added proper singular/plural formatting (`session`/`sessions`, `ball`/`balls`, `error`/`errors`). Verified via `ScorekeeperAndTpaUxRegressionTest` and `dialog_analytics_dashboard.png`.
 
 ### BUG-084 — Compact Scorekeeper header and hide break-only 9-Ball tags after break so `Next Turn` fits above the fold
 

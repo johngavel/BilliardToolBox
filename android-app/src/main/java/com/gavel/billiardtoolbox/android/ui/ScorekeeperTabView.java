@@ -283,11 +283,10 @@ public final class ScorekeeperTabView implements TimerController.Listener {
         TpaUiWidgets.makeCompactStepButton(
             context, symbol, v -> mutate(() -> app.matchService().adjustInnings(delta)), desc);
     btn.setEnabled(enabled);
+    btn.setAlpha(enabled ? 1.0f : UiSupport.DISABLED_ALPHA);
+    int w = UiSupport.dp(context, INN_STEP_BTN_DP);
     row.addView(
-        btn,
-        new LinearLayout.LayoutParams(
-            UiSupport.dp(context, INN_STEP_BTN_DP),
-            android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        btn, new LinearLayout.LayoutParams(w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
   }
 
   private String formatHeaderMeta(MatchRecord match, long liveTimerMs) {
@@ -315,12 +314,12 @@ public final class ScorekeeperTabView implements TimerController.Listener {
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_MD));
 
     LinearLayout row2 = UiSupport.makeRow(context);
-    row2.addView(
-        UiSupport.makePrimaryButton(
-            context,
-            match.completed() ? "Save & Archive" : "Finish / Save Early",
-            v -> showSaveArchiveDialog(match, !match.completed())),
-        UiSupport.weightedParams(context, UiSupport.GAP_SM));
+    if (!match.completed()) {
+      row2.addView(
+          UiSupport.makePrimaryButton(
+              context, "Finish / Save Early", v -> showSaveArchiveDialog(match, true)),
+          UiSupport.weightedParams(context, UiSupport.GAP_SM));
+    }
     row2.addView(
         TpaUiWidgets.makeDangerSecondaryButton(context, "Discard", v -> confirmDiscardMatch()),
         UiSupport.weightedParams(context, 0));

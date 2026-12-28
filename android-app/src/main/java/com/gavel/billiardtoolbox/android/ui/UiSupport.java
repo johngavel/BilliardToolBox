@@ -56,6 +56,7 @@ public final class UiSupport {
   public static final int SP_SCORE = 22;
   public static final int SP_TPA = 24;
   public static final int SP_CLOCK = 64;
+  public static final float DISABLED_ALPHA = 0.45f;
 
   private static final int PILL_CORNER_DP = 999;
   private static final int MIN_TOUCH_TARGET_DP = 48;

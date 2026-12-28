@@ -108,15 +108,12 @@ final class TpaTurnEntryCard {
       LinearLayout card,
       TurnControls c,
       Consumer<TpaTurnRequest> onSubmit) {
+    String shooter =
+        session.activePlayer() == 1 ? session.playerOneName() : session.playerTwoName();
+    TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", true);
     LinearLayout r1 = UiSupport.makeRow(context);
     r1.addView(
         UiSupport.makePrimaryButton(
-            context,
-            "Won Rack (*)",
-            v -> onSubmit.accept(toRequest(session, c, TpaEndCategory.WON_RACK, true))),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    r1.addView(
-        UiSupport.makeSecondaryButton(
             context,
             "Miss (M)",
             v -> onSubmit.accept(toRequest(session, c, TpaEndCategory.MISS, false))),
@@ -126,10 +123,22 @@ final class TpaTurnEntryCard {
             context,
             "Safety (S)",
             v -> onSubmit.accept(toRequest(session, c, TpaEndCategory.SAFETY, false))),
+        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    r1.addView(
+        UiSupport.makeSecondaryButton(
+            context,
+            "Kick (K)",
+            v -> onSubmit.accept(toRequest(session, c, TpaEndCategory.KICK, false))),
         UiSupport.weightedParams(context, 0));
     card.addView(r1);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     addSecondaryActionRow(context, session, card, c, onSubmit);
+    TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (" + shooter + ")", true);
+    card.addView(
+        UiSupport.makePrimaryButton(
+            context,
+            "Won Rack (*)",
+            v -> onSubmit.accept(toRequest(session, c, TpaEndCategory.WON_RACK, true))));
   }
 
   private static void addSecondaryActionRow(
@@ -139,12 +148,6 @@ final class TpaTurnEntryCard {
       TurnControls c,
       Consumer<TpaTurnRequest> onSubmit) {
     LinearLayout r2 = UiSupport.makeRow(context);
-    r2.addView(
-        UiSupport.makeSecondaryButton(
-            context,
-            "Kick (K)",
-            v -> onSubmit.accept(toRequest(session, c, TpaEndCategory.KICK, false))),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
     r2.addView(
         UiSupport.makeSecondaryButton(
             context, "Dry Break", v -> onSubmit.accept(toDryBreakRequest(session, c))),

@@ -208,9 +208,15 @@ public final class TpaTabView {
     if (active) {
       UiSupport.applyTintedCard(context, card, R.color.accent_pill_bg);
     }
+    LinearLayout titleRow = UiSupport.makeRow(context);
     TextView title = UiSupport.makeBodyText(context, name);
     title.setTypeface(Typeface.DEFAULT_BOLD);
-    card.addView(title);
+    titleRow.addView(title);
+    if (active) {
+      titleRow.addView(UiSupport.horizontalSpacer(context, UiSupport.GAP_SM));
+      titleRow.addView(ScorekeeperCardsHelper.makeShootingBadge(context));
+    }
+    card.addView(titleRow);
     TextView bigTpa = UiSupport.makeSectionTitle(context, summary.formattedTpa());
     bigTpa.setTextSize(TypedValue.COMPLEX_UNIT_SP, UiSupport.SP_TPA);
     bigTpa.setTextColor(UiSupport.color(context, R.color.accent_pill_fg));
@@ -219,12 +225,7 @@ public final class TpaTabView {
     card.addView(
         UiSupport.makeMutedText(
             context,
-            "Racks: "
-                + racksWon
-                + " | Balls: "
-                + summary.ballsPocketed()
-                + " | Err: "
-                + err.totalErrors()));
+            "Racks: " + racksWon + " | B:" + summary.ballsPocketed() + " E:" + err.totalErrors()));
     card.addView(
         UiSupport.makeMutedText(
             context,

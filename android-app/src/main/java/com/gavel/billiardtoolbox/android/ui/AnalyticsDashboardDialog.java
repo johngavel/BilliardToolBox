@@ -47,10 +47,10 @@ public final class AnalyticsDashboardDialog {
               context,
               String.format(
                   Locale.US,
-                  "Career TPA: %s across %d sessions (%d balls pocketed)",
+                  "Career TPA: %s across %s (%s pocketed)",
                   UiSupport.formatTpa(career.careerTpa()),
-                  career.sessionCount(),
-                  career.totalBallsPocketed())));
+                  plural(career.sessionCount(), "session"),
+                  plural(career.totalBallsPocketed(), "ball"))));
       card.addView(
           UiSupport.makeMutedText(
               context,
@@ -114,8 +114,7 @@ public final class AnalyticsDashboardDialog {
 
   private static DashFilters buildFilters(
       Context context, BilliardToolBoxApp app, LinearLayout root, Runnable onApply) {
-    EditText playerFilter =
-        UiSupport.makeInput(context, "Filter player (blank = Primary User)", "");
+    EditText playerFilter = UiSupport.makeInput(context, "Blank = Primary User", "");
     Spinner disciplineSpinner =
         UiSupport.makeSpinner(context, List.of(AnalyticsDisciplineFilter.values()));
     List<String> sizeChoices = new ArrayList<>();
@@ -126,9 +125,9 @@ public final class AnalyticsDashboardDialog {
     Spinner sizeSpinner = UiSupport.makeSpinner(context, sizeChoices);
     DateFilterBar.bindSpinnerRefresh(disciplineSpinner, onApply);
     DateFilterBar.bindSpinnerRefresh(sizeSpinner, onApply);
-    root.addView(playerFilter);
-    root.addView(disciplineSpinner);
-    root.addView(sizeSpinner);
+    UiSupport.addLabeledField(root, context, "Player Filter", playerFilter);
+    UiSupport.addLabeledField(root, context, "Discipline", disciplineSpinner);
+    UiSupport.addLabeledField(root, context, "Table Size", sizeSpinner);
     LocalDate[] dateRange = DateFilterBar.attach(context, app.clock(), root, true, onApply);
     return new DashFilters(playerFilter, disciplineSpinner, sizeSpinner, dateRange);
   }
@@ -168,11 +167,11 @@ public final class AnalyticsDashboardDialog {
             context,
             String.format(
                 Locale.US,
-                "Cumulative TPA: %s (%d sessions, %d balls, %d errors)",
+                "Cumulative TPA: %s (%s, %s, %s)",
                 UiSupport.formatTpa(c.careerTpa()),
-                c.sessionCount(),
-                c.totalBallsPocketed(),
-                ec.totalErrors())));
+                plural(c.sessionCount(), "session"),
+                plural(c.totalBallsPocketed(), "ball"),
+                plural(ec.totalErrors(), "error"))));
     card.addView(
         UiSupport.makeMutedText(
             context,
@@ -243,5 +242,9 @@ public final class AnalyticsDashboardDialog {
         s.defensesPerMatch(),
         s.breakAndRuns(),
         s.nineOnSnap());
+  }
+
+  private static String plural(int count, String singular) {
+    return count + " " + (count == 1 ? singular : singular + "s");
   }
 }

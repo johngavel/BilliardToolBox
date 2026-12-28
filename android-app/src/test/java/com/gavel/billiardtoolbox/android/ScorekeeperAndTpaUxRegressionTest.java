@@ -19,6 +19,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
+import com.gavel.billiardtoolbox.android.ui.AnalyticsDashboardDialog;
 import com.gavel.billiardtoolbox.android.ui.MatchSetupDialog;
 import com.gavel.billiardtoolbox.core.model.BallStatus;
 import com.gavel.billiardtoolbox.core.model.Discipline;
@@ -195,6 +196,61 @@ public class ScorekeeperAndTpaUxRegressionTest {
 
     findButtonByText(nineContainer, "Next Turn (Switch to Jordan)").performClick();
     assertNull(findButtonByText(nineContainer, "Next 9 = B&R"));
+  }
+
+  @Test
+  public void standaloneTpaSections_shotClockExtDisabled_andGhost9osLabel() throws Exception {
+    MainActivity activity = launch();
+    BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
+    app.tpaService()
+        .startSession(
+            new TpaSessionService.TpaSetupRequest(
+                false, "9-Ball", TableSize.SEVEN_FOOT, null, null, "Alex", "Jordan", 1, TODAY, ""));
+    FrameLayout tpa = selectTab(activity, R.id.nav_tpa);
+    assertNotNull(findTextContaining(tpa, "End Turn"));
+    assertNotNull(findTextContaining(tpa, "End Rack (Alex)"));
+    assertNotNull(findTextContaining(tpa, "SHOOTING"));
+
+    FrameLayout clock = selectTab(activity, R.id.nav_shot_clock);
+    Button extBtn = findButtonByText(clock, "+Extension");
+    assertNotNull(extBtn);
+    assertTrue(extBtn.isEnabled());
+    findButtonByText(clock, "60s Timeout").performClick();
+    assertFalse(extBtn.isEnabled());
+    findButtonByText(clock, "Reset Shot").performClick();
+    assertTrue(extBtn.isEnabled());
+    extBtn.performClick();
+    assertFalse(extBtn.isEnabled());
+
+    app.matchService()
+        .startGhostMatch(
+            new GhostMatchEngine.GhostSetupRequest(
+                9, 5, TableSize.SEVEN_FOOT, null, "Alex", TODAY, ""));
+    FrameLayout ghost = selectTab(activity, R.id.nav_scorekeeper);
+    assertNotNull(findButtonByText(ghost, "Snap (9OS)"));
+    assertNull(findButtonByText(ghost, "Snap (9OB)"));
+  }
+
+  @Test
+  public void completedMatchHidesDuplicateArchive_andAnalyticsUsesSingularSession()
+      throws Exception {
+    MainActivity activity = launch();
+    BilliardToolBoxApp app = BilliardToolBoxApp.from(activity);
+    startApaMatch(app, Discipline.APA_EIGHT_BALL, false, false);
+    app.matchService().recordRackOutcome(1, false, "");
+    app.matchService().recordRackOutcome(1, false, "");
+    app.matchService().recordRackOutcome(1, false, "");
+    FrameLayout sk = selectTab(activity, R.id.nav_scorekeeper);
+    assertNotNull(findButtonByText(sk, "Archive Match"));
+    assertNull(findButtonByText(sk, "Save & Archive"));
+
+    AnalyticsDashboardDialog.show(activity, app, (f, c) -> {});
+    ShadowLooper.idleMainLooper();
+    View decor = ShadowDialog.getLatestDialog().getWindow().getDecorView();
+    assertNotNull(findTextContaining(decor, "Player Filter"));
+    assertNotNull(findTextContaining(decor, "Discipline"));
+    assertNotNull(findTextContaining(decor, "Table Size"));
+    assertNotNull(findTextContaining(decor, "0 sessions"));
   }
 
   private static void startApaMatch(

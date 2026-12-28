@@ -236,7 +236,7 @@ final class ScorekeeperCardsHelper {
     return statusRow;
   }
 
-  private static TextView makeShootingBadge(Context context) {
+  static TextView makeShootingBadge(Context context) {
     TextView badge = new TextView(context);
     badge.setText(R.string.badge_shooting);
     badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, SHOOT_PILL_SP);

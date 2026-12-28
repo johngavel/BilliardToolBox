@@ -103,7 +103,7 @@
 
 #### `REQ-2.2.2` Warnings, Extensions & Turn/Rack Auto-Reset
 - Visual color transition + optional transient audio cue (mixing cleanly without pausing background music) and vibration at **10 seconds** (amber `WARNING`) and **5 seconds** (red `CRITICAL`) remaining, plus expiration alert (`0s` `EXPIRED`).
-- **Extension Button:** Grants extra seconds (configurable in Settings `5–180s`, default **`+25s`**); disabled during `60s` Coaching Timeout and enforces **1 extension per player per rack** by default (resetting each rack via **New Rack** or rack win), with a Settings toggle to allow **unlimited practice extensions**. Tapping `+Extension` when unavailable displays clear user feedback.
+- **Extension Button:** Grants extra seconds (configurable in Settings `5–180s`, default **`+25s`**); disabled and visually dimmed during `60s` Coaching Timeout and once a player has used their **1 extension per player per rack** default limit (resetting each rack via **New Rack** or rack win), with a Settings toggle to allow **unlimited practice extensions**.
 - Controls for **Start / Pause**, **Reset Shot**, **Next Turn / Swap Player**, **60s Timeout**, **+Extension**, **New Rack (Reset Extensions)**, and **Reset Match Timer**. When **Auto-Reset on Turn Change** is enabled (`true` by default), advancing a turn resets the shot clock back to the configured shot duration in a **paused/ready** state across both Scorekeeper and Shot Clock views.
 
 ---

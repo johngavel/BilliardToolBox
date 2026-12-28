@@ -39,7 +39,7 @@ final class GeometryDiagramViews {
     private static final float LABEL_TEXT_PX = 20f;
     private static final float TOP_LABEL_OFFSET = 26f;
     private static final float BOT_LABEL_OFFSET = 12f;
-    private static final float MARKER_LABEL_OFFSET = 14f;
+    private static final float MARKER_LABEL_OFFSET = 34f;
 
     private final Paint feltPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint railPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

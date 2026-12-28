@@ -5,6 +5,8 @@
     <item name="colorPrimary">@color/accent</item>
     <item name="colorPrimaryDark">@color/accent_dark</item>
     <item name="colorSecondary">@color/accent</item>
+    <item name="colorSecondaryContainer">@color/accent_pill_bg</item>
+    <item name="colorOnSecondaryContainer">@color/accent_pill_fg</item>
     <item name="colorOnPrimary">@android:color/white</item>
     <item name="android:windowBackground">@color/canvas_bg</item>
     <item name="android:statusBarColor">@color/card_bg</item>

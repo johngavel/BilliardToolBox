@@ -66,9 +66,11 @@ final class ScorekeeperGhostControls {
         UiSupport.makePrimaryButton(
             context, "Player B&R", v -> recordOutcome(app, 1, "B&R", mutate)),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    String snapLabel =
+        balls == ToolboxConstants.NINE_BALL_NUMBER ? "Snap (9OS)" : "Snap (" + balls + "OB)";
     r1.addView(
         UiSupport.makeSecondaryButton(
-            context, "Snap (" + balls + "OB)", v -> recordOutcome(app, 1, "Snap", mutate)),
+            context, snapLabel, v -> recordOutcome(app, 1, "Snap", mutate)),
         UiSupport.weightedParams(context, 0));
     return r1;
   }
@@ -77,10 +79,11 @@ final class ScorekeeperGhostControls {
       Context context, BilliardToolBoxApp app, ScorekeeperEightBallControls.MutationRunner mutate) {
     LinearLayout r2 = UiSupport.makeRow(context);
     r2.addView(
-        UiSupport.makeSecondaryButton(context, "Ghost Won", v -> recordOutcome(app, 2, "", mutate)),
+        TpaUiWidgets.makeDangerSecondaryButton(
+            context, "Ghost Won", v -> recordOutcome(app, 2, "", mutate)),
         UiSupport.weightedParams(context, UiSupport.GAP_SM));
     r2.addView(
-        UiSupport.makeSecondaryButton(
+        TpaUiWidgets.makeDangerSecondaryButton(
             context,
             "Break Scratch (Ghost Win)",
             v -> recordOutcome(app, 2, "Break Scratch", mutate)),

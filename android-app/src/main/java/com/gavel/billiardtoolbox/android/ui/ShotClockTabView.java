@@ -29,6 +29,7 @@ public final class ShotClockTabView implements TimerController.Listener {
 
   private static final int[] SHOT_PRESETS = {20, 30, 45, 60};
   private static final long ROUND_UP_MS = 999L;
+  private static final float DISABLED_ALPHA = 0.45f;
 
   private final Context context;
   private final BilliardToolBoxApp app;
@@ -39,6 +40,7 @@ public final class ShotClockTabView implements TimerController.Listener {
   private final TextView statusLine;
   private final TextView elapsedView;
   private final TextView extView;
+  private View extensionBtn;
 
   public ShotClockTabView(Context context, BilliardToolBoxApp app) {
     this.context = context;
@@ -105,9 +107,9 @@ public final class ShotClockTabView implements TimerController.Listener {
         UiSupport.makeSecondaryButton(
             context, "60s Timeout", v -> app.timerController().startCoachingTimeout()),
         UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    auxRow.addView(
-        UiSupport.makeSecondaryButton(context, "+Extension", v -> handleExtensionClick()),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    extensionBtn =
+        UiSupport.makeSecondaryButton(context, "+Extension", v -> handleExtensionClick());
+    auxRow.addView(extensionBtn, UiSupport.weightedParams(context, UiSupport.GAP_XS));
     auxRow.addView(
         UiSupport.makeSecondaryButton(
             context, "Next Turn", v -> app.timerController().onTurnAdvanced()),
@@ -207,6 +209,19 @@ public final class ShotClockTabView implements TimerController.Listener {
             extLimit,
             snap.p1ExtensionsUsedThisRack(),
             snap.p2ExtensionsUsedThisRack()));
+    if (extensionBtn != null) {
+      updateExtensionButton(snap, cfg);
+    }
+  }
+
+  private void updateExtensionButton(ShotClockStateMachine.Snapshot snap, ShotClockConfig cfg) {
+    int used =
+        snap.activePlayer() == 1
+            ? snap.p1ExtensionsUsedThisRack()
+            : snap.p2ExtensionsUsedThisRack();
+    boolean canExtend = !snap.timeoutMode() && (cfg.unlimitedPracticeExtensions() || used == 0);
+    extensionBtn.setEnabled(canExtend);
+    extensionBtn.setAlpha(canExtend ? 1.0f : DISABLED_ALPHA);
   }
 
   private void applyAlertColors(ShotClockAlertLevel level) {
