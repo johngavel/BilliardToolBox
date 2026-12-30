@@ -136,12 +136,32 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-112](#bug-112--scorekeeper-to-button-stays-enabled-at-0-timeouts-and-controlsgeometry-canvases-lack-talkback-descriptions) | Verified | Low | Scorekeeper (8-Ball) | `ScorekeeperCardsHelper` keeps `TO` enabled at `0` remaining timeouts; `+Safe`, `TO`, `DiamondRailGuideView`, and `CutAngleGuideView` lack TalkBack `contentDescription`s | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
 | [BUG-113](#bug-113--cross-screen-ui-consistency-danger-buttons-pluralization-9os-label-combined-8-ball-loss-label-and-spinner-layout) | Verified | Low | TPA & Analytics | Destructive actions (`Discard Session`, `Clear All Local Data`, `Delete`) lack danger styling; `"1 matches"`/`"1 Turns"`/`"1 innings"` pluralization; `"%d Snap"` vs `"%d 9OS"`; `"Opp Wins"` vs opponent name; spinner layout mismatch | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
 | [BUG-114](#bug-114--documentation-drift-in-traceability_matrixmd-designmd-and-coding_standardsmd) | Verified | Low | Design / Architecture | `TRACEABILITY_MATRIX.md` lists `90` tests instead of `100` (omits `UiExtendedMockupTest`); `DESIGN.md` omits `MainActivitySafHelper` cache-file staging and `-Werror`; `CODING_STANDARDS.md` omits `.yaml`/`.properties`/`.codespellrc` and `UiExtendedMockupTest` | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
+| [BUG-115](#bug-115--bundle-full-third-party-open-source-licenses-and-add-in-app-license-viewer) | Open | Medium | Help / About | `AboutAndLogsDialog` only prints a 1-line OSS summary and omits bundled Apache 2.0 full license text and transitive runtime dependency attributions required for APK / Play Store distribution | `v0.1.8` (`2418cf2`) | — |
 
 ---
 
 ## Open Issues
 
-*(None — all 114 tracked issues are resolved and verified.)*
+### BUG-115 — Bundle full third-party open-source licenses and add in-app license viewer
+
+- **Status:** Open
+- **Severity:** Medium
+- **Area:** Help / About
+- **Found In:** `v0.1.8` (`2418cf2`)
+- **Reported:** 2026-12-30
+- **Fixed In:** *(pending)*
+
+**Summary**
+`AboutAndLogsDialog` currently only displays a one-line summary (`Open-Source Notices: AndroidX AppCompat, Material Components, Gson, JUnit 6, ArchUnit, Robolectric.`). It mixes test-only libraries with runtime dependencies and does not bundle the full **Apache License 2.0** text or copyright/`NOTICE` attributions for runtime libraries shipped in the APK (`androidx.appcompat`, `com.google.android.material`, `com.google.code.gson`, and transitive AndroidX/Kotlin stdlib dependencies), which Apache 2.0 §4(a)/§4(d) require for binary distribution and Play Store release.
+
+**Affected Locations**
+- `android-app/build.gradle`
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/AboutAndLogsDialog.java`
+- `THIRD_PARTY_NOTICES.md` (new)
+
+**Expected Behavior**
+1. Add a build-time Gradle task that resolves `releaseRuntimeClasspath` POMs/notices offline and generates `third_party_notices.txt` into APK assets (listing every bundled runtime library, version, license, copyright/NOTICE, and the full Apache License 2.0 text) plus a repo-level `THIRD_PARTY_NOTICES.md`.
+2. Add an **"Open-Source Licenses"** button in `AboutAndLogsDialog` opening a scrollable dialog displaying the bundled third-party license notices cleanly.
 
 ---
 
