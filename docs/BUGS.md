@@ -137,6 +137,10 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-113](#bug-113--cross-screen-ui-consistency-danger-buttons-pluralization-9os-label-combined-8-ball-loss-label-and-spinner-layout) | Verified | Low | TPA & Analytics | Destructive actions (`Discard Session`, `Clear All Local Data`, `Delete`) lack danger styling; `"1 matches"`/`"1 Turns"`/`"1 innings"` pluralization; `"%d Snap"` vs `"%d 9OS"`; `"Opp Wins"` vs opponent name; spinner layout mismatch | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
 | [BUG-114](#bug-114--documentation-drift-in-traceability_matrixmd-designmd-and-coding_standardsmd) | Verified | Low | Design / Architecture | `TRACEABILITY_MATRIX.md` lists `90` tests instead of `100` (omits `UiExtendedMockupTest`); `DESIGN.md` omits `MainActivitySafHelper` cache-file staging and `-Werror`; `CODING_STANDARDS.md` omits `.yaml`/`.properties`/`.codespellrc` and `UiExtendedMockupTest` | `v0.1.7+` (`f8f3bfc`) | `v0.1.8` (2026-12-28) |
 | [BUG-115](#bug-115--bundle-full-third-party-open-source-licenses-and-add-in-app-license-viewer) | Open | Medium | Help / About | `AboutAndLogsDialog` only prints a 1-line OSS summary and omits bundled Apache 2.0 full license text and transitive runtime dependency attributions required for APK / Play Store distribution | `v0.1.8` (`2418cf2`) | — |
+| [BUG-116](#bug-116--remove-overall-match-elapsed-timer-display-and-reset-button-from-shot-clock-tab) | Open | Low | Shot Clock | Remove `Match Elapsed: MM:SS` display and `Reset Match Timer` button from `ShotClockTabView` so the Shot Clock tab focuses strictly on shot clock / timeout / extension timing (keeping match elapsed time in Scorekeeper) | `v0.1.8` (`b9f6c4d`) | — |
+| [BUG-117](#bug-117--add-per-second-audio-and-haptic-countdown-ticks-for-5-seconds-and-under) | Open | Low | Shot Clock | Play a short per-second audio tick and haptic pulse at `5, 4, 3, 2, 1` seconds remaining (plus existing `10s` Warning beep and longer `0s` Expired tone/pulse) across both Shot Clock and `60s` Coaching Timeout | `v0.1.8` (`b9f6c4d`) | — |
+| [BUG-118](#bug-118--dim-pocketed-9-ball-icons-and-show-color-matched-p1p2-label-on-the-ball) | Open | Low | Scorekeeper (9-Ball) | Dim pocketed 9-ball bodies (`~35%` opacity like Dead balls) while keeping the highlight ring at full brightness, draw bold color-matched `P1` (green) / `P2` (blue) centered on the ball, and show the ball number (`Ball <N>`) below | `v0.1.8` (`b9f6c4d`) | — |
+| [BUG-119](#bug-119--add-inline-undo-button-next-to-next-turn-in-standard-apa-8-ball-and-9-ball-scorekeeper) | Open | Low | Scorekeeper (8-Ball) | Place a secondary `Undo` button (~30% width, disabled/dimmed when `canUndo()` is false) beside `Next Turn (<Opponent>)` (~70% width) in both Standard APA 8-Ball and Standard APA 9-Ball while keeping the top toolbar `UNDO` action | `v0.1.8` (`b9f6c4d`) | — |
 
 ---
 
@@ -162,6 +166,101 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 **Expected Behavior**
 1. Add a build-time Gradle task that resolves `releaseRuntimeClasspath` POMs/notices offline and generates `third_party_notices.txt` into APK assets (listing every bundled runtime library, version, license, copyright/NOTICE, and the full Apache License 2.0 text) plus a repo-level `THIRD_PARTY_NOTICES.md`.
 2. Add an **"Open-Source Licenses"** button in `AboutAndLogsDialog` opening a scrollable dialog displaying the bundled third-party license notices cleanly.
+
+---
+
+### BUG-116 — Remove overall match elapsed timer display and reset button from Shot Clock tab
+
+- **Status:** Open
+- **Severity:** Low
+- **Area:** Shot Clock
+- **Found In:** `v0.1.8` (`b9f6c4d`)
+- **Reported:** 2026-12-30
+- **Fixed In:** *(pending)*
+
+**Summary**
+The Shot Clock tab (`ShotClockTabView`) currently displays `Match Elapsed: MM:SS` and a `Reset Match Timer` button alongside shot-clock controls. The Shot Clock tab should focus exclusively on shot clock timing (countdown, presets, `60s Timeout`, `+Extension`, `Next Turn`, `New Rack (Reset Ext)`), while the overall elapsed match timer remains tracked and displayed in the **Scorekeeper** tab (header and saved Match History / Share Summary).
+
+**Affected Locations**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ShotClockTabView.java` (`elapsedView`, `buildResetRow`, `renderSnapshot`)
+- `docs/REQUIREMENTS.md` (`REQ-2.2.1`, `REQ-2.2.2`), `docs/DESIGN.md`, `docs/TEST_PLAN.md`, `docs/TRACEABILITY_MATRIX.md`
+
+**Expected Behavior**
+Remove the `Match Elapsed: MM:SS` text line and `Reset Match Timer` button from `ShotClockTabView` (making `New Rack (Reset Ext)` full-width in its row), keep `60s Timeout` / `+Extension` / `Next Turn` / `New Rack (Reset Ext)`, and preserve elapsed match timing inside Scorekeeper and archived match records.
+
+---
+
+### BUG-117 — Add per-second audio and haptic countdown ticks for 5 seconds and under
+
+- **Status:** Open
+- **Severity:** Low
+- **Area:** Shot Clock
+- **Found In:** `v0.1.8` (`b9f6c4d`)
+- **Reported:** 2026-12-30
+- **Fixed In:** *(pending)*
+
+**Summary**
+`TimerController.maybeTriggerCue()` currently fires only once per alert-level transition (`10s` Warning, `5s` Critical, `0s` Expired), so seconds `4`, `3`, `2`, and `1` are silent. For clear table-side cadence, the shot clock should emit per-second countdown ticks for `5` seconds and under.
+
+**Affected Locations**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/service/TimerController.java` (`maybeTriggerCue`, `playCueSound`, `pulseHaptic`, `lastCueSecond` tracking across pause/reset/extension/turn transitions)
+- `docs/REQUIREMENTS.md` (`REQ-2.2.2`), `docs/DESIGN.md`, `docs/TEST_PLAN.md`, `docs/TRACEABILITY_MATRIX.md`
+
+**Expected Behavior**
+Across both the Shot Clock and `60s` Coaching Timeout (when sound/haptic cues are enabled):
+1. Keep the existing `10s` Warning beep + haptic pulse on entering Warning.
+2. Emit a short audio tick (`ToneGenerator`) and short haptic pulse once for each remaining whole second from `5` down to `1` (`5, 4, 3, 2, 1`) without re-firing multiple times within the same second (`200ms` tick interval) or after pause/resume on the same second.
+3. Emit the longer Expired tone and haptic pulse at `0s`.
+
+---
+
+### BUG-118 — Dim pocketed 9-ball icons and show color-matched `P1`/`P2` label on the ball
+
+- **Status:** Open
+- **Severity:** Low
+- **Area:** Scorekeeper (9-Ball)
+- **Found In:** `v0.1.8` (`b9f6c4d`)
+- **Reported:** 2026-12-30
+- **Fixed In:** *(pending)*
+
+**Summary**
+In APA 9-Ball (`BilliardBallDrawable` and `ScorekeeperNineBallControls`), balls pocketed by `P1` or `P2` currently render at full 100% color opacity with only an outer highlight ring, making it harder at a glance to distinguish which balls remain open on the table versus already pocketed.
+
+**Affected Locations**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/BilliardBallDrawable.java` (`draw`, `drawStatusRing`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperNineBallControls.java` (`buildBallCell`, `statusShortLabel`)
+- `android-app/src/test/java/com/gavel/billiardtoolbox/UiMockupTest.java` & `UiExtendedMockupTest.java` (visual verification)
+
+**Expected Behavior**
+When a ball is marked `PLAYER_ONE` or `PLAYER_TWO`:
+1. Dim the ball body to `~35%` opacity (retaining its original ball color, matching `DEAD` ball dimming) so remaining open balls stand out vividly.
+2. Keep the outer highlight ring at `100%` brightness (green `#22C55E` for P1, blue `#3B82F6` for P2).
+3. Render bold color-matched **`P1`** (green) or **`P2`** (blue) at `100%` opacity centered on the white center circle of the ball, and show the ball number (e.g., `Ball 1`) in the caption underneath so both the credited player and ball number remain immediately clear.
+
+---
+
+### BUG-119 — Add inline `Undo` button next to `Next Turn` in Standard APA 8-Ball and 9-Ball Scorekeeper
+
+- **Status:** Open
+- **Severity:** Low
+- **Area:** Scorekeeper (8-Ball) / Scorekeeper (9-Ball)
+- **Found In:** `v0.1.8` (`b9f6c4d`)
+- **Reported:** 2026-12-30
+- **Fixed In:** *(pending)*
+
+**Summary**
+While the top toolbar provides a persistent `UNDO` action, reaching the top of a tall phone screen during table-side play takes an extra thumb stretch. Placing a quick `Undo` button directly next to the `Next Turn` button in Standard APA 8-Ball and Standard APA 9-Ball makes correcting accidental ball taps or turn switches effortless.
+
+**Affected Locations**
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperEightBallControls.java` (`build`)
+- `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperNineBallControls.java` (`appendTurnAndRackSections`)
+- `android-app/src/test/java/com/gavel/billiardtoolbox/android/ScorekeeperAndTpaUxRegressionTest.java` (update `Next Turn` / `Undo` assertions)
+
+**Expected Behavior**
+In both Standard APA 8-Ball and Standard APA 9-Ball under `End Turn`:
+1. Place a horizontal row with primary **`Next Turn (<Opponent>)`** (~70% width) and secondary **`Undo`** (~30% width, `48dp` min touch target) so both remain crisp and single-line on `360dp` phones.
+2. Disable and dim (`UiSupport.DISABLED_ALPHA`) the inline `Undo` button when `!app.matchService().canUndo()`, and invoke `app.matchService().undoLastAction()` on tap.
+3. Keep the top toolbar `UNDO` action intact for Combined TPA, Ghost, and scrolled views.
 
 ---
 
