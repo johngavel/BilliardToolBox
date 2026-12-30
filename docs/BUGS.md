@@ -141,12 +141,194 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | [BUG-117](#bug-117--add-per-second-audio-and-haptic-countdown-ticks-for-5-seconds-and-under) | Verified | Low | Shot Clock | Play a short per-second audio tick and haptic pulse at `5, 4, 3, 2, 1` seconds remaining (plus existing `10s` Warning beep and longer `0s` Expired tone/pulse) across both Shot Clock and `60s` Coaching Timeout | `v0.1.8` (`b9f6c4d`) | `v0.1.8+` (2026-12-30) |
 | [BUG-118](#bug-118--dim-pocketed-9-ball-icons-and-show-color-matched-p1p2-label-on-the-ball) | Verified | Low | Scorekeeper (9-Ball) | Dim pocketed 9-ball bodies (`~35%` opacity like Dead balls) while keeping the highlight ring at full brightness, draw bold color-matched `P1` (green) / `P2` (blue) centered on the ball, and show the ball number (`Ball <N>`) below | `v0.1.8` (`b9f6c4d`) | `v0.1.8+` (2026-12-30) |
 | [BUG-119](#bug-119--add-inline-undo-button-next-to-next-turn-in-standard-apa-8-ball-and-9-ball-scorekeeper) | Verified | Low | Scorekeeper (8-Ball) | Place a secondary `Undo` button (~30% width, disabled/dimmed when `canUndo()` is false) beside `Next Turn (<Opponent>)` (~70% width) in both Standard APA 8-Ball and Standard APA 9-Ball while keeping the top toolbar `UNDO` action | `v0.1.8` (`b9f6c4d`) | `v0.1.8+` (2026-12-30) |
+| [BUG-120](#bug-120--localrepositorysavetimerstatenull-bypasses-jsonstore-synchronization-and-races-with-background-saf-restore) | Open | High | Core / Persistence | `LocalRepository.saveTimerState(null)` bypasses `JsonStore` synchronization and races with background SAF restore (`REPLACE`) | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-121](#bug-121--non-atomic-saf-export-payloadtoken-race-can-silently-wipe-staged-export-and-write-a-0-byte-file) | Open | High | Settings / Backup | Non-atomic SAF export payload/token race can silently wipe staged export and write a 0-byte file | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-122](#bug-122--requirementsmd-and-test_planmd-have-stale-1-sl-step-up-wrong-auto-inning-player-and-omitted-specverification-clauses) | Open | High | Requirements / Spec | `REQUIREMENTS.md` and `TEST_PLAN.md` have stale `+1 SL` step-up, wrong Auto-Inning player, and omitted spec/verification clauses | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-123](#bug-123--designmd-and-project-docs-have-stale-sl-step-up-api-internal-saf-staging-contradiction-and-missing-uitpalayout-documentation) | Open | High | Design / Architecture | `DESIGN.md` and project docs have stale SL Step-Up API, internal SAF staging contradiction, and missing UI/TPA/layout documentation | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-124](#bug-124--generatethirdpartynotices-emits-pom-only-boms-misattributes-orgjetbrainsannotations-hardcodes-apache-20-and-drifts-from-third_party_noticesmd) | Open | Medium | Build / CI | `generateThirdPartyNotices` emits POM-only BOMs, misattributes `org.jetbrains:annotations`, hardcodes Apache 2.0 without POM verification, and drifts from `THIRD_PARTY_NOTICES.md` | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-125](#bug-125--saving-an-in-progress-combined-apa-9-ball--tpa-match-early-drops-unlogged-current-turn-pocketed-balls) | Open | Medium | Scorekeeper (9-Ball) | Saving an in-progress Combined APA 9-Ball + TPA match early drops unlogged current-turn pocketed balls from linked TPA history | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-126](#bug-126--changing-defaultshotseconds-in-settings-while-clock-is-running-paused-mid-shot-or-expired-leaves-shotdurationseconds-stale) | Open | Medium | Shot Clock | Changing `defaultShotSeconds` in Settings while the clock is running, paused mid-shot, or expired leaves `shotDurationSeconds` permanently stale | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-127](#bug-127--scorekeeper-undo-desynchronizes-timercontroller-active-player-and-leaves-undone-60s-coaching-timeouts-running) | Open | Medium | Scorekeeper (8-Ball) | Scorekeeper Undo (inline `Undo` and toolbar `UNDO`) desynchronizes `TimerController` active player and leaves undone `60s` coaching timeouts running | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-128](#bug-128--dry-break-submits-non-zero-pocketed-balls-with-0-errors-and-standalone-tpa-leaves-break-balls-and-dry-break-unlocked-mid-rack) | Open | Medium | TPA & Analytics | `Dry Break` submits non-zero pocketed balls with 0 errors in Combined and Standalone TPA; Standalone TPA leaves `Break Balls` and `Dry Break` unlocked mid-rack | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-129](#bug-129--matchhistorydialogistrackedsidewinner-fails-to-exclude-generic-player-1-and-skips-exactprimary-tie-breaking) | Open | Medium | TPA & Analytics | `MatchHistoryDialog.isTrackedSideWinner()` fails to exclude `generic` Player 1 and skips exact/primary tie-breaking during player search | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-130](#bug-130--async-settingsdialogexportbackup-to-mainactivitylaunchexport-lacks-activity-finishingdestroyed-guard) | Open | Medium | Settings / Backup | Async `SettingsDialog.exportBackup()` to `MainActivity.launchExport()` lacks Activity `isFinishing()`/`isDestroyed()` guard | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-131](#bug-131--timercontrollerstart-unconditionally-calls-synccuemarkers-skipping-unfired-cues-on-pauseresume-within-200ms) | Open | Low | Shot Clock | `TimerController.start()` unconditionally calls `syncCueMarkers()`, skipping an unfired threshold cue on pause/resume within a `200ms` tick window | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-132](#bug-132--apanineballenginenexteligiblestepupskilllevel-falls-back-to-player-2-on-invalid-winner-and-stepupmilestone-allows-tosl--fromsl) | Open | Low | Scorekeeper (9-Ball) | `ApaNineBallEngine.nextEligibleStepUpSkillLevel` falls back to Player 2 on invalid/0 `winnerPlayer` and ignores completion state; `StepUpMilestone` allows `toSl <= fromSl` | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-133](#bug-133--jsonstorewriteatomic-throws-illegalargumentexception-on-1-character-filenames-and-finally-cleanup-masks-primary-ioexception) | Open | Low | Core / Persistence | `JsonStore.writeAtomic` throws `IllegalArgumentException` on 1-character filenames and `finally` cleanup can mask primary `IOException` | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-134](#bug-134--android-appbuildgradle-release-signing-check-treats-blank-storefile-directory-as-existing-keystore-and-skips-ci-fallback) | Open | Low | Build / CI | `android-app/build.gradle` release signing check treats blank `storeFile` directory as an existing keystore and skips CI fallback when `keystore.properties` exists | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-135](#bug-135--disabled-undo-turn-in-tpatabview-and-bound-disabled---buttons-in-tpauiwidgetsballstepper-render-at-full-opacity) | Open | Low | TPA & Analytics | Disabled `Undo Turn` in `TpaTabView` and bound-disabled `-`/`+` buttons in `TpaUiWidgets.BallStepper` render at full opacity | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-136](#bug-136--diamondrailguideview-hardcodes-raw-pixel-offsets-and-text-size-instead-of-dpsp) | Open | Low | Drills & Lab | `DiamondRailGuideView` hardcodes raw pixel offsets and text size instead of `dp`/`sp`, inverting `"Cue"`/`"Aim"` labels on `mdpi` and shrinking text on `xxxhdpi` | `v0.1.8+` (`daa37bf`) | — |
+| [BUG-137](#bug-137--shotclocktabview-cue-alerts-status-settingsdialog-sound-label-and-scorekeepernineballcontrolstrysubmitwin-break-balls-parsing) | Open | Low | Shot Clock | `ShotClockTabView` shows `"Cue Alerts: Off"` when haptics are enabled, `SettingsDialog` sound label omits countdown ticks, and `ScorekeeperNineBallControls.trySubmitWin()` silently parses invalid Break Balls as `0` | `v0.1.8+` (`daa37bf`) | — |
 
 ---
 
 ## Open Issues
 
-*(None — all 119 tracked issues are resolved and verified.)*
+### BUG-120 — `LocalRepository.saveTimerState(null)` bypasses `JsonStore` synchronization and races with background SAF restore
+
+- **Status:** Open | **Severity:** High | **Area:** Core / Persistence | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/storage/LocalRepository.java:196-204`, `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/storage/JsonStore.java:192, 226-248`, `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/BackupRestoreService.java:182`
+- **Problem / Reproduction:**
+  - `LocalRepository.saveTimerState(null)` calls `Files.deleteIfExists(path)` and `Files.deleteIfExists(backup)` directly without acquiring `JsonStore`'s monitor (`synchronized`).
+  - During background SAF `REPLACE` restore (`BackupRestoreService.restoreBackupJson` -> `saveTimerState(null)`), `TimerController` on the main thread can concurrently call `repository.saveTimerState(...)` -> `jsonStore.writeAtomic(...)`, causing either `NoSuchFileException` in `JsonStore` backup copy or resurrecting stale pre-restore timer state right before `reloadAfterRestore()` reads it.
+- **Expected Behavior / Fix:** Add `public synchronized void deleteWithBackup(Path path) throws IOException` to `JsonStore` and call `jsonStore.deleteWithBackup(path)` in `LocalRepository.saveTimerState(null)`.
+
+### BUG-121 — Non-atomic SAF export payload/token race can silently wipe staged export and write a 0-byte file
+
+- **Status:** Open | **Severity:** High | **Area:** Settings / Backup | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/app/BilliardToolBoxApp.java:58-60, 153-168`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/MainActivitySafHelper.java:31-48, 62-69, 97-128`
+- **Problem / Reproduction:**
+  - `BilliardToolBoxApp.setPendingExportPayload(payload)` assigns `this.pendingExportPayload` before calling `exportToken.incrementAndGet()` without mutual exclusion against `clearPendingExportPayloadIfTokenMatches(token)` on `ioExecutor`. Overlapping exports can wipe `payload2` and write a 0-byte file while reporting `"Export saved"`.
+  - Additionally, `MainActivitySafHelper.clearStagedPayload()` deletes `pending-export.tmp` synchronously on the main thread while `stageExportPayload()` may be writing the same file on `ioExecutor`.
+- **Expected Behavior / Fix:** Encapsulate `(token, payload)` in an immutable `PendingExport` record stored in an `AtomicReference` (using `compareAndSet`) or synchronize both methods on a private lock, and move `clearStagedPayload()` file deletion onto `app.runIo(...)` guarded by token.
+
+### BUG-122 — `REQUIREMENTS.md` and `TEST_PLAN.md` have stale `+1 SL` step-up, wrong Auto-Inning player, and omitted spec/verification clauses
+
+- **Status:** Open | **Severity:** High | **Area:** Requirements / Spec | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `docs/REQUIREMENTS.md:47, 53, 59, 67, 69-74, 87, 92, 102, 139, 148, 214-218, 234-240`, `docs/TEST_PLAN.md:20, 31-32, 53`, `docs/TRACEABILITY_MATRIX.md:47, 49, 87`, `docs/TODO.md:28`
+- **Problem / Reproduction:**
+  - `REQ-2.1.4` (`REQUIREMENTS.md:67`), `TRACEABILITY_MATRIX.md:49`, and `TEST_PLAN.md:32` still state unconditional `+1 SL` instead of jumping to the lowest SL (`currentSl + 1 .. 9`) whose official target strictly exceeds `winnerScore` (disabling step-up when `winnerScore >= 75`).
+  - `TEST_PLAN.md:31-32` (and `TODO.md:28`) state Auto-Inning increments on "Player 2" turn end instead of the lag loser / bottom-of-inning player, cites tab #3 as `TPA & Stats`, and omits Stalemate and `generic` verification steps claimed by `TRACEABILITY_MATRIX.md:47, 49, 87` (as well as `"Use Shot Clock"` toggle, dimmed `P1`/`P2` 9-ball icons, and inline `Undo`).
+  - `REQUIREMENTS.md` omits: non-break `Break Balls` lock & break-only/active-shooter scoping (`REQ-2.1.2`–`2.1.4`), 9-Ball mid-rack match-win & stalemate TPA flush (`REQ-2.1.5`), inline `Undo` beside `Next Turn` & Match History `Win %` attribution (`REQ-2.1.7`), `Replace All` clearing `timer-state.json` & `Clear All` resetting `AppSettings` (`REQ-2.6.3`), and `generateCoverageBadge` / `generateThirdPartyNotices` / `release.yml` signing (`REQ-3.2`).
+  - `REQ-2.2.1` says "compact Scorekeeper bar" (confusable with optional Shot Clock strip) rather than the always-visible Scorekeeper header metadata line, and `REQ-2.4.1` omits that `Won Rack` forces `foul = NONE` and `NONE + NONE` turns are exempt from Position `5b`.
+- **Expected Behavior / Fix:** Sync `docs/REQUIREMENTS.md`, `docs/TEST_PLAN.md`, `docs/TRACEABILITY_MATRIX.md`, and `docs/TODO.md` with the implemented and verified rules.
+
+### BUG-123 — `DESIGN.md` and project docs have stale SL Step-Up API, internal SAF staging contradiction, and missing UI/TPA/layout documentation
+
+- **Status:** Open | **Severity:** High | **Area:** Design / Architecture | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `docs/DESIGN.md:14, 90-125, 165, 169, 221, 255-260, 300, 314-320`, `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/MatchScoringService.java:259-271`, `README.md:33`, `docs/TODO.md:28-29, 36`, `docs/IMPLEMENTATION_PLAN.md:70, 79, 85, 98, 105, 109, 112`
+- **Problem / Reproduction:**
+  - `DESIGN.md §2.2` cites stale `promoteWinnerSkillLevel(winnerPlayer)` and `+1 SL` step-up (`MatchScoringService.promoteNineBallWinnerAndContinue` Javadoc & undo label `"Step Up SL (+1)"` are also stale).
+  - `DESIGN.md §4.1` omits inline `Undo` beside `Next Turn`, 9-Ball post-break `RackTag` hiding, Combined 8-Ball non-break `Break Balls` lock & break-only tag hiding, and 5 UI helper classes (`DialogLifecycleHelper`, `DateFilterBar`, `MatchSetupProfileSync`, `DrillDialogs`, `BreakLogFormDialog`).
+  - `DESIGN.md §2.5` omits `isOpeningTurnOfRack` on Break Error and `!(endCategory == NONE && foulCategory == NONE)` on Position `5b`.
+  - `DESIGN.md §1.1:14` contradicts `§4.2:328` on SAF staging (`SavedInstanceState` payload vs `cacheDir/pending-export.tmp`); `§3:300` misdescribes `JsonStore.readWithBackup` exception handling; `§1.3` omits `config/licenses/APACHE-2.0.txt`, `THIRD_PARTY_NOTICES.md`, `MainActivitySafHelper`, `UiMockupTest`/`UiExtendedMockupTest`, `BuildInfo`, `RackBaseline`, and `SeedDataRules`.
+  - `README.md`, `docs/TODO.md`, and `docs/IMPLEMENTATION_PLAN.md` have stale release versions (`v0.1.5`–`v0.1.6` vs `v0.1.8`), stale test counts (`19`/`71` vs `109`), `JUnit 5` vs `JUnit 6`, Shot Clock tab title (`Shot Clock & Match Timer`), and deleted class `MatchSetupAndHistoryDialogs`.
+- **Expected Behavior / Fix:** Sync `docs/DESIGN.md`, `MatchScoringService.promoteNineBallWinnerAndContinue` Javadoc/undo description, `README.md`, `docs/TODO.md`, and `docs/IMPLEMENTATION_PLAN.md`.
+
+### BUG-124 — `generateThirdPartyNotices` emits POM-only BOMs, misattributes `org.jetbrains:annotations`, hardcodes Apache 2.0, and drifts from `THIRD_PARTY_NOTICES.md`
+
+- **Status:** Open | **Severity:** Medium | **Area:** Build / CI | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/build.gradle:251-289`, `THIRD_PARTY_NOTICES.md:10-16`, `docs/REQUIREMENTS.md:218`, `docs/CODING_STANDARDS.md:99`, `ci.sh`
+- **Problem / Reproduction:**
+  - `generateThirdPartyNotices` iterates `resolutionResult.allComponents`, emitting 7 POM-only/BOM entries with 0 JAR/AAR files alongside the 56 real runtime artifacts (`Bundled Runtime Libraries (63)`).
+  - Checks `id.group.startsWith('org.jetbrains.')` (trailing dot), so `org.jetbrains:annotations:13.0` is labeled `"Copyright (c) Respective copyright holders"` instead of `"JetBrains s.r.o."`.
+  - Hardcodes `Apache License 2.0` on every artifact without reading Maven POM `<licenses>` (or parent POMs) or failing on unapproved non-Apache dependencies.
+  - `THIRD_PARTY_NOTICES.md` is hand-maintained and omits `com.google.guava:listenablefuture:1.0`, `org.jetbrains.kotlinx:kotlinx-coroutines-*`, `org.jspecify:jspecify:1.0.0`, and 9 transitive AndroidX modules despite `REQUIREMENTS.md:218` and `CODING_STANDARDS.md:99` stating both are build-generated.
+- **Expected Behavior / Fix:** Per user preference: iterate resolved JAR/AAR artifacts via `artifactView`, fix `org.jetbrains` attribution to `JetBrains s.r.o.`, resolve Maven POMs (including parent POMs) to verify licenses and fail on unapproved non-Apache licenses, and keep `THIRD_PARTY_NOTICES.md` synced/verified automatically in CI.
+
+### BUG-125 — Saving an in-progress Combined APA 9-Ball + TPA match early drops unlogged current-turn pocketed balls
+
+- **Status:** Open | **Severity:** Medium | **Area:** Scorekeeper (9-Ball) | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/MatchScoringService.java:314-326`, `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/NineBallTpaHelper.java:101-150`
+- **Problem / Reproduction:**
+  - Start a Combined APA 9-Ball + TPA match, pocket balls `1`–`3` without ending the turn, and tap `Finish / Save Early` (`archiveActiveMatch(true, ...)`).
+  - `archiveActiveMatch` only calls `flushPendingWinTurnIfNeeded` when `completed == true`, so unlogged current-turn pocketed balls are omitted from `tpaInnings()` and the archived linked `TpaMatchRecord` even though `nineBallRackState` and `playerOneScore` retain them.
+- **Expected Behavior / Fix:** Call `NineBallTpaHelper.flushPendingStalemateTurnsIfNeeded` (renamed to `flushPendingUnfinishedTurnsIfNeeded`) in the `!completed` branch of `MatchScoringService.archiveActiveMatch`.
+
+### BUG-126 — Changing `defaultShotSeconds` in Settings while clock is running, paused mid-shot, or expired leaves `shotDurationSeconds` stale
+
+- **Status:** Open | **Severity:** Medium | **Area:** Shot Clock | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/ShotClockStateMachine.java:74-86`
+- **Problem / Reproduction:**
+  - `ShotClockStateMachine.updateConfig` gates updating `shotDurationSeconds` on `atFullOldDefault` (`!running && !timeoutMode && remainingMillis == oldDefault * 1000`).
+  - If the user changes Default Shot Clock (e.g. `20s` -> `30s`) while the clock is running, paused mid-shot, or expired, `shotDurationSeconds` stays `20` permanently across all future `resetShot()`, `onTurnAdvanced()`, `onNewRack()`, and new matches.
+- **Expected Behavior / Fix:** Update `this.shotDurationSeconds = updated.defaultShotSeconds()` whenever `updated.defaultShotSeconds() != oldDefault && shotDurationSeconds == oldDefault`, and only overwrite `remainingMillis` when paused at the full old default.
+
+### BUG-127 — Scorekeeper Undo desynchronizes `TimerController` active player and leaves undone `60s` coaching timeouts running
+
+- **Status:** Open | **Severity:** Medium | **Area:** Scorekeeper (8-Ball) | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperEightBallControls.java:71-83`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperTabView.java:147-156`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperCardsHelper.java:205-214`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/service/TimerController.java:176-204`
+- **Problem / Reproduction:**
+  - Undoing via inline `Undo` or toolbar `UNDO` calls `app.matchService().undoLastAction()` without updating `TimerController`.
+  - Undoing a `TO` tap reverts the timeout count on the player card while the `60s` coaching timeout continues counting down and firing audio/haptic alerts; undoing `Next Turn` leaves `ShotClockStateMachine.activePlayer` inverted relative to the Scorekeeper's active shooter.
+- **Expected Behavior / Fix:** Per user preference: route both inline `Undo` and toolbar `UNDO` through a shared `ScorekeeperTabView.performUndo()` helper; cancel an active coaching timeout via `resetShot()` if a timeout was undone, and when `activePlayer` changes on undo, sync `activePlayer` on `ShotClockStateMachine` and reset the shot clock to paused full duration.
+
+### BUG-128 — `Dry Break` submits non-zero pocketed balls with 0 errors and Standalone TPA leaves `Break Balls` and `Dry Break` unlocked mid-rack
+
+- **Status:** Open | **Severity:** Medium | **Area:** TPA & Analytics | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperCombinedTpaCard.java:246-256, 287-292`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/TpaTurnEntryCard.java:96-103, 146-184`
+- **Problem / Reproduction:**
+  - Tapping `Dry Break` in Combined or Standalone TPA submits whatever non-zero `Break Balls`, `Run Balls`, or 9-Ball `Turn Balls (Auto)` are currently set with `0` errors.
+  - Standalone `TpaTurnEntryCard` also keeps `Break Balls` and `Dry Break` enabled on non-break turns of a rack.
+- **Expected Behavior / Fix:** Per user preference: disable and dim `Dry Break` whenever any balls are counted (`breakBalls > 0 || runBalls > 0`, or `autoBalls > 0` in 9-Ball) and reject on submit; in Standalone TPA, detect the opening break turn (`innings.isEmpty() || last.rackNumber() != currentRackNumber`) and disable `Break Balls` and hide `Dry Break` on non-break turns.
+
+### BUG-129 — `MatchHistoryDialog.isTrackedSideWinner()` fails to exclude `generic` Player 1 and skips exact/primary tie-breaking
+
+- **Status:** Open | **Severity:** Medium | **Area:** TPA & Analytics | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/MatchHistoryDialog.java:206-221`
+- **Problem / Reproduction:**
+  - In a match where Player 1 is `Generic` (`profileId = "generic"`) and Player 2 is `"Eric"` (winner), filtering Match History by `"er"` matches both `"generic"` and `"eric"` in `isTrackedSideWinner()`, leaving `trackedSide = 1` and reporting `Win 0%` instead of `Win 100%`.
+  - When both non-generic names match a substring, `isTrackedSideWinner()` always picks Player 1 instead of exact-match -> Primary User -> Player 1 tie-breaking.
+- **Expected Behavior / Fix:** Exclude `PlayerProfile.isGenericId(...)` (and Play-the-Ghost Player 2) when matching `playerQuery` and align tie-breaking with `EqualizerMetricsHelper.resolveQueriedSide()`.
+
+### BUG-130 — Async `SettingsDialog.exportBackup()` to `MainActivity.launchExport()` lacks Activity finishing/destroyed guard
+
+- **Status:** Open | **Severity:** Medium | **Area:** Settings / Backup | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/SettingsDialog.java:151-162`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/MainActivity.java:318-321`
+- **Problem / Reproduction:**
+  - `SettingsDialog.exportBackup()` serializes JSON on `ioExecutor` and posts `exportHandler.accept(...)` to `MainActivity.launchExport()`, which launches `exportLauncher` without checking `isFinishing() || isDestroyed()`. Rotating or closing the Activity mid-export can throw `IllegalStateException` and orphan `pending-export.tmp`.
+- **Expected Behavior / Fix:** Guard `MainActivity.launchExport(...)` with `if (isFinishing() || isDestroyed()) { return; }`.
+
+### BUG-131 — `TimerController.start()` unconditionally calls `syncCueMarkers()`, skipping unfired cues on pause/resume within `200ms`
+
+- **Status:** Open | **Severity:** Low | **Area:** Shot Clock | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/service/TimerController.java:138-143, 242-246, 254-279`
+- **Problem / Reproduction:**
+  - If the user pauses immediately after crossing `10s` or `5..1s` (within the `200ms` tick interval before `tickRunnable` runs) and resumes, `TimerController.start()` calls `syncCueMarkers(snapshot)` and marks that threshold as already fired, silently skipping the cue.
+- **Expected Behavior / Fix:** Only call `syncCueMarkers(...)` in `start()` when starting fresh/from expired (`remainingMillis <= 0L` or at full duration), preserving `lastCueLevel` / `lastCueSecond` across mid-countdown pause/resume.
+
+### BUG-132 — `ApaNineBallEngine.nextEligibleStepUpSkillLevel` falls back to Player 2 on invalid winner and `StepUpMilestone` allows `toSl <= fromSl`
+
+- **Status:** Open | **Severity:** Low | **Area:** Scorekeeper (9-Ball) | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/service/ApaNineBallEngine.java:150-161, 194-203`, `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/model/StepUpMilestone.java:25-33`
+- **Problem / Reproduction:**
+  - Passing `winnerPlayer = 0` (or an incomplete/lag-pending match or losing player) to `ApaNineBallEngine.nextEligibleStepUpSkillLevel(match, winnerPlayer)` silently evaluates Player 2's SL/score and returns a positive SL instead of `-1`.
+  - `StepUpMilestone` validates `fromSl` and `toSl` ranges independently without requiring `toSl > fromSl`.
+- **Expected Behavior / Fix:** Return `-1` from `nextEligibleStepUpSkillLevel` unless `winnerPlayer` is `1` or `2`, `!lagPending()`, `completed()`, and `match.winnerPlayer() == winnerPlayer`; enforce `toSl > fromSl` in `StepUpMilestone`.
+
+### BUG-133 — `JsonStore.writeAtomic` throws `IllegalArgumentException` on 1-character filenames and `finally` cleanup masks primary `IOException`
+
+- **Status:** Open | **Severity:** Low | **Area:** Core / Persistence | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `toolbox-core/src/main/java/com/gavel/billiardtoolbox/core/storage/JsonStore.java:232-247`
+- **Problem / Reproduction:**
+  - `JsonStore.writeAtomic` builds `prefix = fileName + "."`, throwing `IllegalArgumentException` on 1-character filenames (`Files.createTempFile` requires `prefix.length() >= 3`).
+  - Its `finally { Files.deleteIfExists(tmp); }` block can throw and mask a primary write `IOException`.
+- **Expected Behavior / Fix:** Pad temp-file prefixes to at least 3 characters and attach any cleanup `IOException` via `primary.addSuppressed(cleanupEx)`.
+
+### BUG-134 — `android-app/build.gradle` release signing check treats blank `storeFile` directory as existing keystore and skips CI fallback
+
+- **Status:** Open | **Severity:** Low | **Area:** Build / CI | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/build.gradle:24-27, 54-69`
+- **Problem / Reproduction:**
+  - `file(keystoreProps.getProperty('storeFile', '')).exists()` resolves blank `storeFile` to the `android-app/` directory (`.exists() == true`), falsely setting `hasReleaseSigning = true`.
+  - `signingConfigs.release` branches on `keystorePropsFile.exists()` instead of valid local keystore file, skipping `ANDROID_KEYSTORE_PATH` fallback when `keystore.properties` has a missing/blank `storeFile`.
+- **Expected Behavior / Fix:** Split into explicit `hasLocalSigning` (`!localStorePath.isEmpty() && file(localStorePath).isFile()`) and `hasCiSigning` (`file(ciKeystorePath).isFile()`), and branch `signingConfigs.release` on `hasLocalSigning`.
+
+### BUG-135 — Disabled `Undo Turn` in `TpaTabView` and bound-disabled `-`/`+` buttons in `TpaUiWidgets.BallStepper` render at full opacity
+
+- **Status:** Open | **Severity:** Low | **Area:** TPA & Analytics | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/TpaTabView.java:318-321`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/TpaUiWidgets.java:207-211`
+- **Problem / Reproduction:**
+  - `UiSupport.makeSecondaryButton()` sets static single-color text/stroke, so `setEnabled(false)` without `setAlpha(UiSupport.DISABLED_ALPHA)` leaves `Undo Turn` (at 0 turns) and `-`/`+` stepper buttons (at `0` or `maxValue`) looking full-opacity active.
+- **Expected Behavior / Fix:** Apply `UiSupport.DISABLED_ALPHA` when disabled in `TpaTabView.renderActionCard()` and `TpaUiWidgets.BallStepper.refresh()`.
+
+### BUG-136 — `DiamondRailGuideView` hardcodes raw pixel offsets and text size instead of `dp`/`sp`
+
+- **Status:** Open | **Severity:** Low | **Area:** Drills & Lab | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/GeometryDiagramViews.java:26-43, 117-143`
+- **Problem / Reproduction:**
+  - `DiamondRailGuideView` uses raw `px` constants (`MARGIN = 16f`, `CUE_OFFSET = 20f`, `AIM_OFFSET = 20f`, `MARKER_LABEL_OFFSET = 34f`, `LABEL_TEXT_PX = 20f`) inside a `dp`-sized container (`124dp`), inverting `"Cue"` above `"Aim"` on `mdpi` (`1x`) and shrinking text to `5dp` on `xxxhdpi` (`4x`).
+- **Expected Behavior / Fix:** Convert layout offsets, strokes, radii, and label text sizes in `DiamondRailGuideView` (and `CutAngleGuideView`) to `dp`/`sp` via `DisplayMetrics` / `TypedValue`.
+
+### BUG-137 — `ShotClockTabView` Cue Alerts status, `SettingsDialog` sound label, and `ScorekeeperNineBallControls.trySubmitWin()` Break Balls parsing
+
+- **Status:** Open | **Severity:** Low | **Area:** Shot Clock | **Found In:** `v0.1.8+` (`daa37bf`)
+- **Files:** `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ShotClockTabView.java:188-190`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/SettingsDialog.java`, `android-app/src/main/res/values/strings.xml:42`, `android-app/src/main/java/com/gavel/billiardtoolbox/android/ui/ScorekeeperNineBallControls.java:255-264, 334-340`
+- **Problem / Reproduction:**
+  - `ShotClockTabView.renderSnapshot()` formats `Cue Alerts` using only `cfg.soundEnabled()`, showing `"Cue Alerts: Off"` even when haptic cues are enabled.
+  - `SettingsDialog` still labels the sound toggle `"Warning/expire sound cues"` instead of reflecting the `5..1s` countdown ticks added in `BUG-117`.
+  - `ScorekeeperNineBallControls.trySubmitWin()` uses `parseNonNeg()` which catches `NumberFormatException` on blank or integer-overflow Break Balls input and silently submits `0` instead of keeping the validated dialog open. (Per user decision, inline `Undo` remains scoped to Standard 8-Ball/9-Ball only.)
+- **Expected Behavior / Fix:** Format `ShotClockTabView` Cue Alerts from both `soundEnabled` and `hapticEnabled` (`Sound + Vibrate` / `Sound` / `Vibrate` / `Off`), update the `SettingsDialog` sound label to `"Countdown / warning / expire sound cues"`, and parse Break Balls strictly with `Integer.parseInt(raw.trim())` in `trySubmitWin()`.
 
 ---
 
