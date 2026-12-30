@@ -27,8 +27,6 @@ final class TpaTurnEntryCard {
   private static final String KEY_MISCUE = "q";
   private static final String KEY_KICK_FIRST = "kf";
   private static final String KEY_KICK_MID = "km";
-  private static final List<String> FOUL_LABELS =
-      List.of("No Foul", "Pocket / Scratch Foul (P)", "No-Hit Foul (N)");
 
   private record TurnControls(
       TpaUiWidgets.BallStepper breakStepper,
@@ -52,8 +50,8 @@ final class TpaTurnEntryCard {
 
   private static TurnControls buildControls(
       Context context, TpaMatchRecord session, LinearLayout card) {
-    TpaUiWidgets.BallStepper[] steppers = addBallSteppers(context, card);
-    Spinner foulSpinner = UiSupport.makeSpinner(context, FOUL_LABELS);
+    TpaUiWidgets.BallStepper[] steppers = addBallSteppers(context, session, card);
+    Spinner foulSpinner = UiSupport.makeSpinner(context, TpaCardSupport.FOUL_LABELS);
     UiSupport.addLabeledField(
         card,
         context,
@@ -90,9 +88,16 @@ final class TpaTurnEntryCard {
                 KEY_KICK_MID, context.getString(R.string.tpa_kick_mid), false)));
   }
 
-  private static TpaUiWidgets.BallStepper[] addBallSteppers(Context context, LinearLayout card) {
+  private static TpaUiWidgets.BallStepper[] addBallSteppers(
+      Context context, TpaMatchRecord session, LinearLayout card) {
+    boolean isBreakTurn = TpaCardSupport.isStandaloneBreakTurn(session);
     TpaUiWidgets.BallStepper breakStepper =
-        new TpaUiWidgets.BallStepper(context, "Break Balls", 0, MAX_STANDALONE_BALLS, true);
+        new TpaUiWidgets.BallStepper(
+            context,
+            isBreakTurn ? "Break Balls" : "Break (Not Break)",
+            0,
+            MAX_STANDALONE_BALLS,
+            isBreakTurn);
     TpaUiWidgets.BallStepper runStepper =
         new TpaUiWidgets.BallStepper(context, "Run Balls", 0, MAX_STANDALONE_BALLS, true);
     LinearLayout countsRow = UiSupport.makeRow(context);
@@ -148,10 +153,19 @@ final class TpaTurnEntryCard {
       TurnControls c,
       Consumer<TpaTurnRequest> onSubmit) {
     LinearLayout r2 = UiSupport.makeRow(context);
-    r2.addView(
-        UiSupport.makeSecondaryButton(
-            context, "Dry Break", v -> onSubmit.accept(toDryBreakRequest(session, c))),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    if (TpaCardSupport.isStandaloneBreakTurn(session)) {
+      android.widget.Button dryBtn =
+          UiSupport.makeSecondaryButton(
+              context, "Dry Break", v -> submitDryBreak(context, session, c, onSubmit));
+      Runnable syncDry =
+          () ->
+              TpaCardSupport.setEnabledDimmed(
+                  dryBtn, c.breakStepper().value() == 0 && c.runStepper().value() == 0);
+      syncDry.run();
+      c.breakStepper().setOnChangeListener(syncDry);
+      c.runStepper().setOnChangeListener(syncDry);
+      r2.addView(dryBtn, UiSupport.weightedParams(context, UiSupport.GAP_XS));
+    }
     r2.addView(
         UiSupport.makeSecondaryButton(
             context,
@@ -161,12 +175,20 @@ final class TpaTurnEntryCard {
     card.addView(r2);
   }
 
-  private static TpaTurnRequest toDryBreakRequest(TpaMatchRecord session, TurnControls c) {
-    TpaUiWidgets.ModifierPanel mods = c.modifiers();
+  private static void submitDryBreak(
+      Context context, TpaMatchRecord session, TurnControls c, Consumer<TpaTurnRequest> onSubmit) {
+    if (c.breakStepper().value() > 0 || c.runStepper().value() > 0) {
+      UiSupport.showToast(context, "Dry Break requires 0 pocketed balls");
+      return;
+    }
+    onSubmit.accept(toDryBreakRequest(session));
+  }
+
+  private static TpaTurnRequest toDryBreakRequest(TpaMatchRecord session) {
     return new TpaTurnRequest(
         session.activePlayer(),
-        c.breakStepper().value(),
-        c.runStepper().value(),
+        0,
+        0,
         false,
         TpaEndCategory.NONE,
         TpaFoulCategory.NONE,
@@ -175,13 +197,13 @@ final class TpaTurnEntryCard {
         false,
         false,
         false,
-        mods.isSelected(KEY_KICK_FIRST),
-        mods.isSelected(KEY_KICK_MID));
+        false,
+        false);
   }
 
   private static TpaTurnRequest toRequest(
       TpaMatchRecord session, TurnControls c, TpaEndCategory endCat, boolean rackWon) {
-    TpaFoulCategory foul = selectedFoul(c.foulSpinner(), endCat, rackWon);
+    TpaFoulCategory foul = TpaCardSupport.selectedFoul(c.foulSpinner(), endCat, rackWon);
     TpaUiWidgets.ModifierPanel mods = c.modifiers();
     Boolean soloSuccess =
         session.soloMode() && endCat == TpaEndCategory.SAFETY
@@ -201,20 +223,5 @@ final class TpaTurnEntryCard {
         endCat == TpaEndCategory.MISS && mods.isSelected(KEY_MISCUE),
         mods.isSelected(KEY_KICK_FIRST),
         mods.isSelected(KEY_KICK_MID));
-  }
-
-  private static TpaFoulCategory selectedFoul(
-      Spinner spinner, TpaEndCategory endCat, boolean rackWon) {
-    if (rackWon) {
-      return TpaFoulCategory.NONE;
-    }
-    int pos = spinner.getSelectedItemPosition();
-    if (pos == 1) {
-      return TpaFoulCategory.POCKET_FOUL;
-    }
-    if (pos == 2) {
-      return TpaFoulCategory.NO_HIT_FOUL;
-    }
-    return endCat == TpaEndCategory.NONE ? TpaFoulCategory.POCKET_FOUL : TpaFoulCategory.NONE;
   }
 }

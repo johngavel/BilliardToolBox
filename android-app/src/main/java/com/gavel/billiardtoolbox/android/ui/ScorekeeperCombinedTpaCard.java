@@ -33,8 +33,6 @@ final class ScorekeeperCombinedTpaCard {
   private static final String KEY_MISCUE = "q";
   private static final String KEY_KICK_FIRST = "kf";
   private static final String KEY_KICK_MID = "km";
-  private static final List<String> FOUL_LABELS =
-      List.of("No Foul", "Pocket / Scratch Foul (P)", "No-Hit Foul (N)");
   private static final List<String> EIGHT_BALL_WIN_TAGS = List.of("Standard Win", "B&R", "8OB");
   private static final List<String> EIGHT_BALL_NON_BREAK_WIN_TAGS = List.of("Standard Win");
   private static final List<String> EIGHT_BALL_LOSS_TAGS =
@@ -119,7 +117,7 @@ final class ScorekeeperCombinedTpaCard {
       TpaUiWidgets.TurnDraft draft,
       LinearLayout card) {
     TpaUiWidgets.BallStepper[] steppers = addBallSteppers(context, app, match, draft, card);
-    Spinner foulSpinner = UiSupport.makeSpinner(context, FOUL_LABELS);
+    Spinner foulSpinner = UiSupport.makeSpinner(context, TpaCardSupport.FOUL_LABELS);
     TpaUiWidgets.bindSpinnerSelection(foulSpinner, draft.foulPos, pos -> draft.foulPos = pos);
     UiSupport.addLabeledField(
         card,
@@ -245,9 +243,16 @@ final class ScorekeeperCombinedTpaCard {
     LinearLayout row2 = UiSupport.makeRow(context);
     boolean isBreakTurn = host.app().matchService().isBreakTurnOfCurrentRack();
     if (isBreakTurn) {
-      row2.addView(
-          UiSupport.makeSecondaryButton(context, "Dry Break (0 Err)", v -> submitDryBreak(host, f)),
-          UiSupport.weightedParams(context, UiSupport.GAP_XS));
+      android.widget.Button dryBtn =
+          UiSupport.makeSecondaryButton(context, "Dry Break (0 Err)", v -> submitDryBreak(host, f));
+      Runnable syncDry =
+          () ->
+              TpaCardSupport.setEnabledDimmed(
+                  dryBtn, f.breakStepper().value() == 0 && f.runStepper().value() == 0);
+      syncDry.run();
+      f.breakStepper().setOnChangeListener(syncDry);
+      f.runStepper().setOnChangeListener(syncDry);
+      row2.addView(dryBtn, UiSupport.weightedParams(context, UiSupport.GAP_XS));
     }
     row2.addView(
         UiSupport.makeSecondaryButton(
@@ -290,6 +295,10 @@ final class ScorekeeperCombinedTpaCard {
   }
 
   private static void submitDryBreak(CardHost host, CombinedFields f) {
+    if (f.breakStepper().value() > 0 || f.runStepper().value() > 0) {
+      UiSupport.showToast(host.context(), "Dry Break requires 0 pocketed balls");
+      return;
+    }
     TpaTurnRequest req =
         buildRequest(
             host, f, new TurnOutcome(TpaEndCategory.NONE, TpaFoulCategory.NONE, false, false));
@@ -297,7 +306,7 @@ final class ScorekeeperCombinedTpaCard {
   }
 
   private static void submitNonWin(CardHost host, CombinedFields f, TpaEndCategory endCat) {
-    TpaFoulCategory foul = selectedFoul(f.foulSpinner(), endCat);
+    TpaFoulCategory foul = TpaCardSupport.selectedFoul(f.foulSpinner(), endCat, false);
     TpaTurnRequest req = buildRequest(host, f, new TurnOutcome(endCat, foul, false, false));
     runCombined(host, new ApaEightBallEngine.CombinedEightBallTurn(req, false, false, ""));
   }
@@ -335,7 +344,7 @@ final class ScorekeeperCombinedTpaCard {
     TpaFoulCategory foul =
         scratchLoss
             ? TpaFoulCategory.POCKET_FOUL
-            : selectedFoul(f.foulSpinner(), TpaEndCategory.MISS);
+            : TpaCardSupport.selectedFoul(f.foulSpinner(), TpaEndCategory.MISS, false);
     TpaTurnRequest req = buildRequest(host, f, new TurnOutcome(endCat, foul, false, scratchOn8ob));
     runCombined(host, new ApaEightBallEngine.CombinedEightBallTurn(req, false, true, lossTag));
   }
@@ -385,16 +394,5 @@ final class ScorekeeperCombinedTpaCard {
         endCat == TpaEndCategory.MISS && mods.isSelected(KEY_MISCUE),
         mods.isSelected(KEY_KICK_FIRST),
         mods.isSelected(KEY_KICK_MID));
-  }
-
-  private static TpaFoulCategory selectedFoul(Spinner spinner, TpaEndCategory endCat) {
-    int pos = spinner.getSelectedItemPosition();
-    if (pos == 1) {
-      return TpaFoulCategory.POCKET_FOUL;
-    }
-    if (pos == 2) {
-      return TpaFoulCategory.NO_HIT_FOUL;
-    }
-    return endCat == TpaEndCategory.NONE ? TpaFoulCategory.POCKET_FOUL : TpaFoulCategory.NONE;
   }
 }

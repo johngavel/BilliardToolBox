@@ -8,7 +8,7 @@ package com.gavel.billiardtoolbox.core.model;
 import java.time.Instant;
 import java.util.Objects;
 
-/** Checkpoint recorded when an APA 9-Ball winner steps up +1 SL and continues playing. */
+/** Checkpoint recorded when an APA 9-Ball winner steps up Skill Level and continues playing. */
 public record StepUpMilestone(
     int winnerPlayer,
     int fromSl,
@@ -32,6 +32,9 @@ public record StepUpMilestone(
     toSl =
         ValidationUtils.requireRange(
             toSl, ToolboxConstants.NINE_BALL_MIN_SL + 1, ToolboxConstants.NINE_BALL_MAX_SL, "toSl");
+    if (toSl <= fromSl) {
+      throw new IllegalArgumentException("toSl must be greater than fromSl");
+    }
     fromTarget = ValidationUtils.requirePositive(fromTarget, "fromTarget");
     toTarget = ValidationUtils.requirePositive(toTarget, "toTarget");
     p1ScoreAtStepUp = ValidationUtils.requireNonNegative(p1ScoreAtStepUp, "p1ScoreAtStepUp");

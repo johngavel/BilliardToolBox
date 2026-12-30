@@ -181,8 +181,7 @@ public final class ShotClockTabView implements TimerController.Listener {
             ? "TIME EXPIRED"
             : (snap.running() ? "Running" : "Paused");
     statusLine.setText(
-        context.getString(
-            R.string.clock_status_format, runState, cfg.soundEnabled() ? "On" : "Off"));
+        context.getString(R.string.clock_status_format, runState, formatCueAlerts(cfg)));
     String extLimit = cfg.unlimitedPracticeExtensions() ? "Unlimited" : "1/rack";
     extView.setText(
         context.getString(
@@ -226,6 +225,16 @@ public final class ShotClockTabView implements TimerController.Listener {
     statusLine.setTextColor(isAlert ? fgColor : UiSupport.color(context, R.color.text_primary));
     int metaColor = isAlert ? fgColor : UiSupport.color(context, R.color.text_muted);
     extView.setTextColor(metaColor);
+  }
+
+  private static String formatCueAlerts(ShotClockConfig cfg) {
+    if (cfg.soundEnabled() && cfg.hapticEnabled()) {
+      return "Sound + Vibrate";
+    }
+    if (cfg.soundEnabled()) {
+      return "Sound";
+    }
+    return cfg.hapticEnabled() ? "Vibrate" : "Off";
   }
 
   private void showCustomDurationDialog() {

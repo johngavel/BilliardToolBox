@@ -36,7 +36,7 @@
   <string name="pref_keep_screen_on">Keep Screen On while scoring or timing</string>
   <string name="pref_auto_reset_clock">Auto-reset shot clock on turn change</string>
   <string name="pref_unlimited_ext">Unlimited practice extensions</string>
-  <string name="pref_sound_cues">Warning/expire sound cues</string>
+  <string name="pref_sound_cues">Countdown / warning / expire sound cues</string>
   <string name="pref_haptic_cues">Haptic vibration cues</string>
   <string name="pref_primary_user">Set as Primary User</string>
   <string name="clock_status_format">%1$s  |  Cue Alerts: %2$s</string>

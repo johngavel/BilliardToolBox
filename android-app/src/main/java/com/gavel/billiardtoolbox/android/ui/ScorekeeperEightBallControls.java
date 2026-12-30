@@ -54,7 +54,11 @@ final class ScorekeeperEightBallControls {
   private ScorekeeperEightBallControls() {}
 
   static LinearLayout build(
-      Context context, BilliardToolBoxApp app, MatchRecord match, MutationRunner mutate) {
+      Context context,
+      BilliardToolBoxApp app,
+      MatchRecord match,
+      MutationRunner mutate,
+      Runnable onUndo) {
     ControlCtx ctx = new ControlCtx(context, app, match, mutate);
     boolean isBreakTurn = app.matchService().isBreakTurnOfCurrentRack();
     LinearLayout card = UiSupport.makeCard(context);
@@ -62,7 +66,7 @@ final class ScorekeeperEightBallControls {
         UiSupport.makeSectionTitle(context, "APA 8-Ball Rack " + match.currentRackNumber()));
 
     TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", false);
-    card.addView(buildEndTurnRow(context, app, ctx.opponentName(), mutate));
+    card.addView(buildEndTurnRow(context, app, ctx.opponentName(), mutate, onUndo));
 
     TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (" + ctx.shooterName() + ")", true);
     addShooterWinRow(ctx, card, isBreakTurn);
@@ -72,7 +76,11 @@ final class ScorekeeperEightBallControls {
   }
 
   static LinearLayout buildEndTurnRow(
-      Context context, BilliardToolBoxApp app, String oppName, MutationRunner mutate) {
+      Context context,
+      BilliardToolBoxApp app,
+      String oppName,
+      MutationRunner mutate,
+      Runnable onUndo) {
     LinearLayout row = UiSupport.makeRow(context);
     android.widget.Button nextBtn =
         UiSupport.makePrimaryButton(
@@ -85,11 +93,9 @@ final class ScorekeeperEightBallControls {
                       app.timerController().onTurnAdvanced();
                     }));
     android.widget.Button undoBtn =
-        UiSupport.makeSecondaryButton(
-            context, "Undo", v -> mutate.run(() -> app.matchService().undoLastAction()));
+        UiSupport.makeSecondaryButton(context, "Undo", v -> onUndo.run());
     boolean canUndo = app.matchService().canUndo();
-    undoBtn.setEnabled(canUndo);
-    undoBtn.setAlpha(canUndo ? 1.0f : UiSupport.DISABLED_ALPHA);
+    TpaCardSupport.setEnabledDimmed(undoBtn, canUndo);
 
     LinearLayout.LayoutParams nextParams =
         new LinearLayout.LayoutParams(

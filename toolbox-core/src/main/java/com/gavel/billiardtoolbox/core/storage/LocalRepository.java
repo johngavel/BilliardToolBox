@@ -196,8 +196,7 @@ public final class LocalRepository {
   public void saveTimerState(ShotClockPersistedState state) throws IOException {
     Path path = resolve(ToolboxConstants.TIMER_STATE_FILE);
     if (state == null) {
-      java.nio.file.Files.deleteIfExists(path);
-      java.nio.file.Files.deleteIfExists(path.resolveSibling(path.getFileName() + ".bak"));
+      jsonStore.deleteWithBackup(path);
       return;
     }
     jsonStore.writeObject(path, state, ShotClockPersistedState.class);

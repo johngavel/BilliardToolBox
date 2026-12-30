@@ -184,6 +184,18 @@ public final class JsonStore {
     writeAtomic(path, gson.toJson(envelope, envelopeType));
   }
 
+  /**
+   * Atomically deletes {@code path} and its sibling {@code .bak} file under the store's lock.
+   *
+   * @param path primary JSON file path
+   * @throws IOException if deletion fails
+   */
+  public synchronized void deleteWithBackup(Path path) throws IOException {
+    Objects.requireNonNull(path, "path");
+    Files.deleteIfExists(path);
+    Files.deleteIfExists(backupPath(path));
+  }
+
   private synchronized <R> R readWithBackup(Path path, Type targetType) throws IOException {
     if (Files.exists(path)) {
       try {
@@ -227,21 +239,42 @@ public final class JsonStore {
     }
     Path tmpDir = parent != null ? parent : Path.of(".");
     Path fileName = path.getFileName();
-    String prefix = (fileName == null ? "store" : fileName.toString()) + ".";
+    String base = fileName == null ? "store" : fileName.toString();
+    String prefix = (base.length() < 2 ? "btb-" + base : base) + ".";
     Path tmp = Files.createTempFile(tmpDir, prefix, ".tmp");
     Path backup = backupPath(path);
+    IOException primaryFailure = null;
     try {
       Files.writeString(tmp, json, StandardCharsets.UTF_8);
       if (Files.exists(path)) {
         Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
       }
-      try {
-        Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-      } catch (IOException atomicUnsupported) {
-        Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
-      }
+      moveAtomicOrReplace(tmp, path);
+    } catch (IOException ex) {
+      primaryFailure = ex;
+      throw ex;
     } finally {
+      deleteTempQuietly(tmp, primaryFailure);
+    }
+  }
+
+  private static void deleteTempQuietly(Path tmp, IOException primaryFailure) throws IOException {
+    try {
       Files.deleteIfExists(tmp);
+    } catch (IOException cleanupEx) {
+      if (primaryFailure != null) {
+        primaryFailure.addSuppressed(cleanupEx);
+      } else {
+        throw cleanupEx;
+      }
+    }
+  }
+
+  private static void moveAtomicOrReplace(Path tmp, Path path) throws IOException {
+    try {
+      Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } catch (IOException atomicUnsupported) {
+      Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
     }
   }
 

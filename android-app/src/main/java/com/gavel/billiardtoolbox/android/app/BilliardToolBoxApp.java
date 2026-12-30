@@ -36,6 +36,9 @@ import java.util.concurrent.Executors;
 /** Application container wiring local storage, pure-Java services, settings, and timers. */
 public class BilliardToolBoxApp extends Application {
 
+  /** Immutable token-tagged SAF export payload snapshot. */
+  public record PendingExport(long token, String payload) {}
+
   private static final int MAX_TAB_INDEX = 4;
   private static final int DRILL_DRAFT_LEN = 4;
 
@@ -56,7 +59,8 @@ public class BilliardToolBoxApp extends Application {
   private RulesCatalog rulesCatalog;
   private TimerController timerController;
   private AppSettings settings;
-  private volatile String pendingExportPayload = "";
+  private final java.util.concurrent.atomic.AtomicReference<PendingExport> pendingExport =
+      new java.util.concurrent.atomic.AtomicReference<>(new PendingExport(0L, ""));
   private final java.util.concurrent.atomic.AtomicLong exportToken =
       new java.util.concurrent.atomic.AtomicLong();
 
@@ -155,25 +159,28 @@ public class BilliardToolBoxApp extends Application {
     return settings;
   }
 
+  public PendingExport pendingExport() {
+    return pendingExport.get();
+  }
+
   public String pendingExportPayload() {
-    return pendingExportPayload;
+    return pendingExport.get().payload();
   }
 
   public long setPendingExportPayload(String payload) {
-    this.pendingExportPayload = payload == null ? "" : payload;
-    return exportToken.incrementAndGet();
+    long token = exportToken.incrementAndGet();
+    pendingExport.set(new PendingExport(token, payload == null ? "" : payload));
+    return token;
   }
 
   public long currentExportToken() {
-    return exportToken.get();
+    return pendingExport.get().token();
   }
 
   public boolean clearPendingExportPayloadIfTokenMatches(long token) {
-    if (exportToken.get() == token) {
-      this.pendingExportPayload = "";
-      return true;
-    }
-    return false;
+    PendingExport current = pendingExport.get();
+    return current.token() == token
+        && pendingExport.compareAndSet(current, new PendingExport(token, ""));
   }
 
   public void runIo(Runnable task) {

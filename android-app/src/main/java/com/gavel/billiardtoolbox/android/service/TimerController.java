@@ -146,8 +146,18 @@ public final class TimerController {
   }
 
   public void start() {
+    ShotClockStateMachine.Snapshot before = stateMachine.snapshot();
+    long fullMs =
+        (long)
+                (before.timeoutMode()
+                    ? config().timeoutSeconds()
+                    : stateMachine.shotDurationSeconds())
+            * com.gavel.billiardtoolbox.core.model.ToolboxConstants.MILLIS_PER_SECOND;
+    boolean freshStart = before.remainingMillis() <= 0L || before.remainingMillis() >= fullMs;
     stateMachine.start();
-    syncCueMarkers(stateMachine.snapshot());
+    if (freshStart) {
+      syncCueMarkers(stateMachine.snapshot());
+    }
     persistState();
     syncTickerAndNotify();
   }
@@ -198,6 +208,13 @@ public final class TimerController {
   public void onTurnAdvanced() {
     stateMachine.onTurnAdvanced();
     syncCueMarkers(stateMachine.snapshot());
+    persistState();
+    syncTickerAndNotify();
+  }
+
+  public void syncActivePlayerAndResetShot(int player) {
+    stateMachine.syncActivePlayerAndResetShot(player);
+    resetCueMarkers();
     persistState();
     syncTickerAndNotify();
   }

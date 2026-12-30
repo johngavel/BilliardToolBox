@@ -9,6 +9,7 @@ import com.gavel.billiardtoolbox.core.model.ShotClockAlertLevel;
 import com.gavel.billiardtoolbox.core.model.ShotClockConfig;
 import com.gavel.billiardtoolbox.core.model.ShotClockPersistedState;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
+import com.gavel.billiardtoolbox.core.model.ValidationUtils;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -74,14 +75,13 @@ public final class ShotClockStateMachine {
     Objects.requireNonNull(updated, "updated");
     int oldDefault = this.config.defaultShotSeconds();
     this.config = updated;
-    boolean atFullOldDefault =
-        !running
-            && !timeoutMode
-            && shotDurationSeconds == oldDefault
-            && remainingMillis == (long) oldDefault * ToolboxConstants.MILLIS_PER_SECOND;
-    if (updated.defaultShotSeconds() != oldDefault && atFullOldDefault) {
+    if (updated.defaultShotSeconds() != oldDefault && shotDurationSeconds == oldDefault) {
       this.shotDurationSeconds = updated.defaultShotSeconds();
-      this.remainingMillis = (long) shotDurationSeconds * ToolboxConstants.MILLIS_PER_SECOND;
+      if (!running
+          && !timeoutMode
+          && remainingMillis == (long) oldDefault * ToolboxConstants.MILLIS_PER_SECOND) {
+        this.remainingMillis = (long) shotDurationSeconds * ToolboxConstants.MILLIS_PER_SECOND;
+      }
     }
   }
 
@@ -95,6 +95,11 @@ public final class ShotClockStateMachine {
     this.config = Objects.requireNonNull(updated, "updated");
     this.shotDurationSeconds = updated.defaultShotSeconds();
     resetMatchTimer();
+  }
+
+  /** Returns the configured per-shot duration in seconds. */
+  public int shotDurationSeconds() {
+    return shotDurationSeconds;
   }
 
   /**
@@ -194,6 +199,19 @@ public final class ShotClockStateMachine {
       running = false;
       remainingMillis = (long) shotDurationSeconds * ToolboxConstants.MILLIS_PER_SECOND;
     }
+  }
+
+  /**
+   * Synchronizes active player to {@code player} and resets the shot clock to paused full duration
+   * (used when undoing a turn change or lag resolution in Scorekeeper).
+   *
+   * @param player active player ({@code 1} or {@code 2})
+   */
+  public void syncActivePlayerAndResetShot(int player) {
+    int validated = ValidationUtils.requirePlayerNumber(player, "player");
+    syncTimers();
+    this.activePlayer = validated;
+    resetShot();
   }
 
   /** Resets per-rack extension counts and returns to shot mode. */

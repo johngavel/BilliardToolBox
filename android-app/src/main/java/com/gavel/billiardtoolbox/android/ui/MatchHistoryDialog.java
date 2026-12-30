@@ -18,6 +18,7 @@ import com.gavel.billiardtoolbox.core.model.TableSize;
 import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.service.MatchScoringService;
 import com.gavel.billiardtoolbox.core.service.MatchSummaryFormatter;
+import com.gavel.billiardtoolbox.core.service.PracticeAnalyticsService;
 import com.gavel.billiardtoolbox.core.service.StatsExporter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.time.LocalDate;
@@ -219,21 +220,8 @@ public final class MatchHistoryDialog {
   }
 
   private static boolean isTrackedSideWinner(MatchRecord m, String query, String primaryId) {
-    String q = query == null ? "" : query.trim().toLowerCase(Locale.US);
-    int trackedSide = 1;
-    if (!q.isEmpty()) {
-      boolean p1Match = m.playerOneName().toLowerCase(Locale.US).contains(q);
-      boolean p2Match = m.playerTwoName().toLowerCase(Locale.US).contains(q);
-      if (p2Match && !p1Match) {
-        trackedSide = 2;
-      }
-    } else if (primaryId != null && primaryId.equals(m.playerTwoProfileId())) {
-      trackedSide = 2;
-    } else if (PlayerProfile.isGenericId(m.playerOneProfileId())
-        && !PlayerProfile.isGenericId(m.playerTwoProfileId())) {
-      trackedSide = 2;
-    }
-    return m.winnerPlayer() == trackedSide;
+    int trackedSide = PracticeAnalyticsService.resolveTrackedMatchSide(m, query, primaryId);
+    return trackedSide != 0 && m.winnerPlayer() == trackedSide;
   }
 
   private static String findPrimaryProfileId(BilliardToolBoxApp app) {

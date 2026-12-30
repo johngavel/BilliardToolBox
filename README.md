@@ -30,7 +30,7 @@ Android-only **Billiard ToolBox** companion application (`com.gavel.billiardtool
 
 ## Download & Install
 
-Pre-built signed test release APKs (`v0.1.0`–`v0.1.6`) are available on [**GitHub Releases**](https://github.com/johngavel/BilliardToolBox/releases) (**`v1.0.0`** follows Phase 4 physical device acceptance testing):
+Pre-built signed test release APKs (`v0.1.0`–`v0.1.9`) are available on [**GitHub Releases**](https://github.com/johngavel/BilliardToolBox/releases) (**`v1.0.0`** follows Phase 4 physical device acceptance testing):
 
 | Platform | Asset | Install / Run |
 | :--- | :--- | :--- |

@@ -10,9 +10,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 - Physical Android device verification (`docs/TEST_PLAN.md`) and `v1.0.0` promotion.
-- **Third-Party Open-Source Licenses (`BUG-115`):** Added build-time `generateThirdPartyNotices` Gradle task bundling `releaseRuntimeClasspath` attributions + full Apache License 2.0 text into `assets/third_party_notices.txt` and `THIRD_PARTY_NOTICES.md`, plus an **Open-Source Licenses** viewer in `AboutAndLogsDialog`.
-- **Shot Clock Refinements (`BUG-116`, `BUG-117`):** Removed `Match Elapsed: MM:SS` and `Reset Match Timer` from the Shot Clock tab (keeping elapsed match timing in Scorekeeper), and added per-second audio and haptic countdown ticks at `5, 4, 3, 2, 1` seconds remaining across both Shot Clock and `60s` Coaching Timeout.
-- **9-Ball Pocketed Ball Readability & Inline Undo (`BUG-118`, `BUG-119`):** Dimmed pocketed 9-ball bodies (`35%` opacity) while keeping the highlight ring bright, added color-matched `P1` (green) / `P2` (blue) ball labels with `Ball <N>` captions, and placed an inline `Undo` button next to `Next Turn (<Opponent>)` in Standard 8-Ball and 9-Ball Scorekeeper.
+
+---
+
+## [0.1.9] — 2026-12-30
+
+### Added
+- **Third-Party Open-Source Licenses (`BUG-115`, `BUG-124`):** Added verbatim `config/licenses/APACHE-2.0.txt`, `THIRD_PARTY_NOTICES.md`, and `:android-app:generateThirdPartyNotices` + `:android-app:verifyThirdPartyNotices` resolving real runtime JAR/AAR artifacts (`56` libraries) from `releaseRuntimeClasspath`, verifying each Maven POM license offline, and bundling `assets/third_party_notices.txt` with an **Open-Source Licenses** viewer in `AboutAndLogsDialog`.
+- **Automated Regression Tests (`121` Total Passing):** Added `ReviewRound3CoreTest` (`5` core tests) and `ReviewRound3UiTest` (`7` Android UI tests) (`60` `:toolbox-core` + `61` `:android-app` tests).
+
+### Changed
+- **Shot Clock Refinements (`BUG-116`, `BUG-117`, `BUG-137`):** Removed `Match Elapsed: MM:SS` and `Reset Match Timer` from the Shot Clock tab (keeping elapsed match timing in Scorekeeper), added per-second audio and haptic countdown ticks at `5, 4, 3, 2, 1` seconds remaining across both Shot Clock and `60s` Coaching Timeout, updated the Shot Clock Cue Alerts readout to show both Sound and Vibrate state, and updated the Settings sound label.
+- **9-Ball Pocketed Ball Readability & Inline Undo (`BUG-118`, `BUG-119`, `BUG-127`):** Dimmed pocketed 9-ball bodies (`35%` opacity) while keeping the highlight ring bright, added color-matched `P1` (green) / `P2` (blue) ball labels with `Ball <N>` captions, placed an inline `Undo` button next to `Next Turn (<Opponent>)` in Standard 8-Ball and 9-Ball Scorekeeper, and synchronized `TimerController` on Scorekeeper Undo (canceling undone `60s` timeouts and resetting shot clock on player change).
+
+### Fixed
+- **Full 4-Layer Audit Fixes (`BUG-120`–`BUG-137`):** Synchronized `LocalRepository.saveTimerState(null)` via `JsonStore.deleteWithBackup`, made `BilliardToolBoxApp.PendingExport` token/payload updates atomic with async cache cleanup and Activity lifecycle guards on `MainActivity.launchExport`, flushed unlogged 9-Ball TPA balls on early archive, fixed `ShotClockStateMachine.updateConfig` mid-shot `shotDurationSeconds` retention and `TimerController.start()` pause/resume cue skipping, disabled `Dry Break` whenever balls are counted and locked Standalone TPA `Break Balls`/`Dry Break` to opening break turns, unified `MatchHistoryDialog` `Win %` side attribution via `PracticeAnalyticsService.resolveTrackedMatchSide` (excluding `generic` and Ghost slots), enforced `nextEligibleStepUpSkillLevel` completion/winner guards and `StepUpMilestone` `toSl > fromSl`, padded 1-char `JsonStore` temp prefixes, fixed `android-app/build.gradle` release signing fallback, dimmed disabled `Undo Turn` and `BallStepper` bounds, converted `GeometryDiagramViews` to `dp`/`sp` scaling, strictly validated 9-Ball TPA Break Balls input, and synced `REQUIREMENTS.md`, `DESIGN.md`, `TEST_PLAN.md`, `TRACEABILITY_MATRIX.md`, `TODO.md`, `IMPLEMENTATION_PLAN.md`, `CODING_STANDARDS.md`, and `README.md`.
 
 ---
 

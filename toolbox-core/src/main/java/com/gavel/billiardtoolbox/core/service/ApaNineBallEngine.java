@@ -148,7 +148,7 @@ public final class ApaNineBallEngine {
    * @return eligible next SL ({@code 2..9}) or {@code -1}
    */
   public static int nextEligibleStepUpSkillLevel(MatchRecord match, int winnerPlayer) {
-    if (match == null || match.discipline() != Discipline.APA_NINE_BALL) {
+    if (!isEligibleForStepUp(match, winnerPlayer)) {
       return -1;
     }
     int currentSl = winnerPlayer == 1 ? match.playerOneSkillLevel() : match.playerTwoSkillLevel();
@@ -159,6 +159,15 @@ public final class ApaNineBallEngine {
       }
     }
     return -1;
+  }
+
+  private static boolean isEligibleForStepUp(MatchRecord match, int winnerPlayer) {
+    return match != null
+        && match.discipline() == Discipline.APA_NINE_BALL
+        && (winnerPlayer == 1 || winnerPlayer == 2)
+        && !match.lagPending()
+        && match.completed()
+        && match.winnerPlayer() == winnerPlayer;
   }
 
   /**

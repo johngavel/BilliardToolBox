@@ -64,12 +64,19 @@ final class MainActivitySafHelper {
   }
 
   static void clearStagedPayload(Context context, BilliardToolBoxApp app) {
-    app.setPendingExportPayload("");
-    try {
-      Files.deleteIfExists(new File(context.getCacheDir(), EXPORT_CACHE_NAME).toPath());
-    } catch (IOException ex) {
-      app.logger().log("WARN", "Unable to delete staged export cache file: " + ex.getMessage());
-    }
+    long clearToken = app.setPendingExportPayload("");
+    app.runIo(
+        () -> {
+          if (app.currentExportToken() != clearToken) {
+            return;
+          }
+          try {
+            Files.deleteIfExists(new File(context.getCacheDir(), EXPORT_CACHE_NAME).toPath());
+          } catch (IOException ex) {
+            app.logger()
+                .log("WARN", "Unable to delete staged export cache file: " + ex.getMessage());
+          }
+        });
   }
 
   static OutputStream openTruncatedOutputStream(Context context, Uri uri) throws IOException {
@@ -96,12 +103,13 @@ final class MainActivitySafHelper {
   }
 
   static void writePendingExportAsync(Activity activity, BilliardToolBoxApp app, Uri uri) {
-    long token = app.currentExportToken();
     if (uri == null) {
       clearStagedPayload(activity, app);
       return;
     }
-    String payload = app.pendingExportPayload();
+    BilliardToolBoxApp.PendingExport snap = app.pendingExport();
+    long token = snap.token();
+    String payload = snap.payload();
     app.runIo(
         () -> {
           try (OutputStream out = openTruncatedOutputStream(activity, uri)) {

@@ -122,7 +122,7 @@ final class NineBallTpaHelper {
         now);
   }
 
-  static MatchRecord flushPendingStalemateTurnsIfNeeded(ActiveMatchState state, Instant now) {
+  static MatchRecord flushPendingUnfinishedTurnsIfNeeded(ActiveMatchState state, Instant now) {
     MatchRecord active = state.activeMatch();
     if (active == null || active.discipline() != Discipline.APA_NINE_BALL || !active.tpaEnabled()) {
       return active;

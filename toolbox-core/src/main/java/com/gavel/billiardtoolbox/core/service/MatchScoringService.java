@@ -143,7 +143,8 @@ public final class MatchScoringService {
     if (active.discipline() == Discipline.APA_EIGHT_BALL) {
       next = ApaEightBallEngine.recordStalemate(active, currentState.rackBaseline(), now);
     } else {
-      MatchRecord flushed = NineBallTpaHelper.flushPendingStalemateTurnsIfNeeded(currentState, now);
+      MatchRecord flushed =
+          NineBallTpaHelper.flushPendingUnfinishedTurnsIfNeeded(currentState, now);
       next = ApaNineBallEngine.recordStalemate(flushed, now);
     }
     return applyRackMutation("Stalemate Rack", next);
@@ -269,16 +270,18 @@ public final class MatchScoringService {
         currentState.breakTurnOfCurrentRack());
   }
 
-  /** Promotes an APA 9-Ball winner's Skill Level by {@code +1}, logs milestone, and continues. */
+  /**
+   * Promotes an APA 9-Ball winner to the lowest SL whose target exceeds their score and continues.
+   */
   public MatchRecord promoteNineBallWinnerAndContinue(int winnerPlayer) throws IOException {
     MatchRecord active = requireActive();
     MatchRecord next =
         ApaNineBallEngine.promoteWinnerSkillLevel(active, winnerPlayer, clock.instant());
     boolean advancedRack = next.currentRackNumber() != active.currentRackNumber();
     return advancedRack
-        ? applyRackMutation("Step Up SL (+1)", next)
+        ? applyRackMutation("Step Up SL", next)
         : applyTurnMutation(
-            "Step Up SL (+1)",
+            "Step Up SL",
             next,
             currentState.turnStartRackState(),
             currentState.breakTurnOfCurrentRack());
@@ -315,9 +318,10 @@ public final class MatchScoringService {
     MatchRecord active = requireActive();
     boolean effectiveEarly = endedEarly || !active.completed();
     boolean completed = !effectiveEarly && active.completed();
-    if (completed) {
-      active = NineBallTpaHelper.flushPendingWinTurnIfNeeded(currentState, clock.instant());
-    }
+    active =
+        completed
+            ? NineBallTpaHelper.flushPendingWinTurnIfNeeded(currentState, clock.instant())
+            : NineBallTpaHelper.flushPendingUnfinishedTurnsIfNeeded(currentState, clock.instant());
     MatchRecord finalized =
         active.withArchiveStatus(sessionDate, notes, completed, effectiveEarly, clock.instant());
     historyHelper.appendArchivedMatch(finalized, clock.instant());

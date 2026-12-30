@@ -304,7 +304,7 @@ public final class TpaTabView {
     LinearLayout card = UiSupport.makeCard(context);
     LinearLayout r1 = UiSupport.makeRow(context);
     View undoBtn = UiSupport.makeSecondaryButton(context, "Undo Turn", v -> performUndo());
-    undoBtn.setEnabled(app.tpaService().canUndo());
+    TpaCardSupport.setEnabledDimmed(undoBtn, app.tpaService().canUndo());
     r1.addView(undoBtn, UiSupport.weightedParams(context, UiSupport.GAP_XS));
     r1.addView(
         UiSupport.makeSecondaryButton(context, "Share Summary", v -> shareActiveSummary()),

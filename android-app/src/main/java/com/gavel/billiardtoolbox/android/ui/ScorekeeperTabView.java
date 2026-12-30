@@ -153,12 +153,31 @@ public final class ScorekeeperTabView implements TimerController.Listener {
 
   public void performUndo() {
     try {
-      app.matchService().undoLastAction();
+      MatchRecord before = app.matchService().getActiveMatch();
+      MatchRecord after = app.matchService().undoLastAction();
+      syncTimerAfterUndo(before, after);
       render();
       statusChangedCallback.run();
       UiSupport.showToast(context, "Undid last match action");
     } catch (Exception ex) {
       UiSupport.showError(context, "Undo Failed", ex);
+    }
+  }
+
+  private void syncTimerAfterUndo(MatchRecord before, MatchRecord after) {
+    if (before == null || after == null || after.discipline() == Discipline.PLAY_THE_GHOST) {
+      return;
+    }
+    if (after.activePlayer() != before.activePlayer()
+        || after.lagPending() != before.lagPending()) {
+      app.timerController().syncActivePlayerAndResetShot(after.activePlayer());
+      return;
+    }
+    boolean timeoutUndone =
+        after.playerOne().timeoutsUsedThisRack() < before.playerOne().timeoutsUsedThisRack()
+            || after.playerTwo().timeoutsUsedThisRack() < before.playerTwo().timeoutsUsedThisRack();
+    if (timeoutUndone && app.timerController().snapshot().timeoutMode()) {
+      app.timerController().resetShot();
     }
   }
 
@@ -212,11 +231,14 @@ public final class ScorekeeperTabView implements TimerController.Listener {
 
   private void appendScoringControls(MatchRecord match) {
     if (match.discipline() == Discipline.APA_NINE_BALL && match.nineBallRackState() != null) {
+      nineBallUiState.undoAction = this::performUndo;
       content.addView(
           ScorekeeperNineBallControls.build(context, app, match, nineBallUiState, this::mutate));
     } else if (match.discipline() == Discipline.APA_EIGHT_BALL) {
       if (!match.tpaEnabled()) {
-        content.addView(ScorekeeperEightBallControls.build(context, app, match, this::mutate));
+        content.addView(
+            ScorekeeperEightBallControls.build(
+                context, app, match, this::mutate, this::performUndo));
       }
     } else {
       content.addView(ScorekeeperGhostControls.build(context, app, match, this::mutate));

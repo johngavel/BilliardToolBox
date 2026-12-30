@@ -56,6 +56,7 @@ final class ScorekeeperNineBallControls {
   static final class RackUiState {
     TapMode tapMode = TapMode.SHOOTER;
     RackTag rackTag = RackTag.NONE;
+    Runnable undoAction = () -> {};
 
     void restore(String tapModeName, String rackTagName) {
       try {
@@ -123,7 +124,8 @@ final class ScorekeeperNineBallControls {
           tc.match().activePlayer() == 1 ? tc.match().playerTwoName() : tc.match().playerOneName();
       TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", true);
       card.addView(
-          ScorekeeperEightBallControls.buildEndTurnRow(context, tc.app(), oppName, tc.mutate()));
+          ScorekeeperEightBallControls.buildEndTurnRow(
+              context, tc.app(), oppName, tc.mutate(), tc.uiState().undoAction));
     }
     TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (Tap 9-Ball or Stalemate)", true);
     card.addView(
@@ -282,10 +284,19 @@ final class ScorekeeperNineBallControls {
   private static boolean trySubmitWin(
       TapContext tc, Object[] args, EditText breakBalls, CheckBox[] kickChecks) {
     WinPromptMeta meta = (WinPromptMeta) args[2];
-    int breakVal = meta.breakTurn() ? parseNonNeg(breakBalls.getText().toString()) : 0;
-    if (breakVal > meta.autoBalls()) {
-      UiSupport.showToast(tc.context(), "Break balls cannot exceed total turn balls");
-      return false;
+    int breakVal = 0;
+    if (meta.breakTurn()) {
+      String raw = breakBalls.getText().toString().trim();
+      try {
+        breakVal = Integer.parseInt(raw);
+      } catch (NumberFormatException ex) {
+        UiSupport.showToast(tc.context(), "Enter a valid number of break balls");
+        return false;
+      }
+      if (breakVal < 0 || breakVal > meta.autoBalls()) {
+        UiSupport.showToast(tc.context(), "Break balls must be between 0 and " + meta.autoBalls());
+        return false;
+      }
     }
     submitNineBallTpaWin(tc, (Integer) args[0], (BallStatus) args[1], breakVal, kickChecks);
     return true;
@@ -378,13 +389,5 @@ final class ScorekeeperNineBallControls {
       case PLAYER_TWO -> "Made by Player 2";
       case DEAD -> "Dead";
     };
-  }
-
-  private static int parseNonNeg(String raw) {
-    try {
-      return Math.max(0, Integer.parseInt(raw.trim()));
-    } catch (Exception ex) {
-      return 0;
-    }
   }
 }

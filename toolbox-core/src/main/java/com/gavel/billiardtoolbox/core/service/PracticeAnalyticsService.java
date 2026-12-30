@@ -308,6 +308,29 @@ public final class PracticeAnalyticsService {
     return side == 0 ? null : evaluated.get(side - 1);
   }
 
+  /**
+   * Resolves which player side ({@code 1}, {@code 2}, or {@code 0} if none) is tracked for {@code
+   * match} given an optional {@code playerQuery} and {@code primaryProfileId}, excluding {@code
+   * generic} and Play-the-Ghost opponent slots.
+   */
+  public static int resolveTrackedMatchSide(
+      MatchRecord match, String playerQuery, String primaryProfileId) {
+    Objects.requireNonNull(match, "match");
+    String q = normalizeQuery(playerQuery);
+    boolean ghost = match.discipline() == Discipline.PLAY_THE_GHOST;
+    if (q.isEmpty()) {
+      return EqualizerMetricsHelper.resolveDefaultSide(
+          primaryProfileId, match.playerOneProfileId(), match.playerTwoProfileId(), ghost);
+    }
+    EqualizerMetricsHelper.MatchSides sides =
+        new EqualizerMetricsHelper.MatchSides(
+            match.playerOneName(),
+            ghost ? "" : match.playerTwoName(),
+            match.playerOneProfileId(),
+            ghost ? ToolboxConstants.GENERIC_PLAYER_ID : match.playerTwoProfileId());
+    return EqualizerMetricsHelper.resolveQueriedSide(sides, q, primaryProfileId);
+  }
+
   private static String normalizeQuery(String query) {
     return query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
   }

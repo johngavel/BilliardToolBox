@@ -320,6 +320,9 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void launchExport(String suggestedFileName, String payload) {
+    if (isFinishing() || isDestroyed()) {
+      return;
+    }
     MainActivitySafHelper.stageExportPayload(this, app, payload);
     exportLauncher.launch(suggestedFileName);
   }

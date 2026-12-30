@@ -17,7 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.gavel.billiardtoolbox.R;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -161,6 +160,7 @@ final class TpaUiWidgets {
     private final int maxValue;
     private final boolean enabled;
     private final IntConsumer onChange;
+    private Runnable extraListener;
     private int value;
 
     BallStepper(Context context, String label, int initial, int maxValue, boolean enabled) {
@@ -178,8 +178,8 @@ final class TpaUiWidgets {
       this.enabled = enabled;
       this.onChange = onChange;
       this.value = Math.max(0, Math.min(this.maxValue, initial));
-      this.minusBtn = makeStepButton(context, "-", v -> adjust(-1), "Decrease " + label);
-      this.plusBtn = makeStepButton(context, "+", v -> adjust(1), "Increase " + label);
+      this.minusBtn = makeCompactStepButton(context, "-", v -> adjust(-1), "Decrease " + label);
+      this.plusBtn = makeCompactStepButton(context, "+", v -> adjust(1), "Increase " + label);
       this.valueText = makeValueView(context);
 
       LinearLayout row = UiSupport.makeRow(context);
@@ -205,6 +205,10 @@ final class TpaUiWidgets {
       return value;
     }
 
+    void setOnChangeListener(Runnable listener) {
+      this.extraListener = listener;
+    }
+
     private void adjust(int delta) {
       if (!enabled) {
         return;
@@ -216,18 +220,20 @@ final class TpaUiWidgets {
         if (onChange != null) {
           onChange.accept(value);
         }
+        if (extraListener != null) {
+          extraListener.run();
+        }
       }
     }
 
     private void refresh() {
       valueText.setText(String.valueOf(value));
-      minusBtn.setEnabled(enabled && value > 0);
-      plusBtn.setEnabled(enabled && value < maxValue);
-    }
-
-    private static MaterialButton makeStepButton(
-        Context context, String symbol, View.OnClickListener click, String description) {
-      return TpaUiWidgets.makeCompactStepButton(context, symbol, click, description);
+      boolean canDec = enabled && value > 0;
+      boolean canInc = enabled && value < maxValue;
+      minusBtn.setEnabled(canDec);
+      plusBtn.setEnabled(canInc);
+      minusBtn.setAlpha(!enabled || canDec ? 1.0f : DISABLED_ALPHA);
+      plusBtn.setAlpha(!enabled || canInc ? 1.0f : DISABLED_ALPHA);
     }
 
     private static TextView makeValueView(Context context) {
@@ -286,7 +292,7 @@ final class TpaUiWidgets {
       LinearLayout headerRow = UiSupport.makeRow(context);
       headerRow.addView(toggleHeader, UiSupport.weightedParams(context, UiSupport.GAP_XS));
       MaterialButton helpBtn =
-          UiSupport.makeSmallButton(context, "?", v -> showModifiersHelp(context));
+          UiSupport.makeSmallButton(context, "?", v -> TpaCardSupport.showModifiersHelp(context));
       helpBtn.setContentDescription(context.getString(R.string.tpa_modifiers_help_cd));
       helpBtn.setPadding(0, 0, 0, 0);
       helpBtn.setInsetLeft(0);
@@ -386,15 +392,5 @@ final class TpaUiWidgets {
     btn.setTextColor(danger);
     btn.setStrokeColor(ColorStateList.valueOf(danger));
     return btn;
-  }
-
-  static void showModifiersHelp(Context context) {
-    DialogLifecycleHelper.showTracked(
-        context,
-        new MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.tpa_modifiers_help_title)
-            .setMessage(R.string.tpa_modifiers_help_body)
-            .setPositiveButton("Got It", null)
-            .create());
   }
 }
