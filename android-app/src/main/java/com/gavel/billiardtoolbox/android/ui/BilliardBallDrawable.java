@@ -22,16 +22,21 @@ import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 public final class BilliardBallDrawable extends Drawable {
 
   private static final float RADIUS_FACTOR = 0.43f;
-  private static final float DEAD_ALPHA = 0.35f;
+  private static final float DIMMED_ALPHA = 0.35f;
   private static final int FULL_ALPHA = 255;
   private static final float BAND_WIDTH_RATIO = 0.92f;
   private static final float BAND_HEIGHT_RATIO = 0.42f;
   private static final float BAND_CORNER_RATIO = 0.35f;
   private static final float CENTER_CIRCLE_RATIO = 0.45f;
   private static final float TEXT_SIZE_RATIO = 0.62f;
+  private static final float PLAYER_TEXT_SIZE_RATIO = 0.50f;
   private static final float RING_STROKE_RATIO = 0.16f;
   private static final float HALF = 0.5f;
   private static final float DEAD_LINE_RATIO = 0.65f;
+  private static final String P1_RING_HEX = "#22C55E";
+  private static final String P1_TEXT_HEX = "#15803D";
+  private static final String P2_RING_HEX = "#3B82F6";
+  private static final String P2_TEXT_HEX = "#1D4ED8";
   private static final int BALL_THREE = 3;
   private static final int BALL_FOUR = 4;
   private static final int BALL_FIVE = 5;
@@ -63,20 +68,39 @@ public final class BilliardBallDrawable extends Drawable {
     float cx = boundsF.centerX();
     float cy = boundsF.centerY();
     float radius = Math.min(boundsF.width(), boundsF.height()) * RADIUS_FACTOR;
-    float alphaFactor = status == BallStatus.DEAD ? DEAD_ALPHA : 1.0f;
-    int alpha = Math.round(FULL_ALPHA * alphaFactor);
+    boolean pocketedByPlayer = status == BallStatus.PLAYER_ONE || status == BallStatus.PLAYER_TWO;
+    int bodyAlpha =
+        Math.round(FULL_ALPHA * (status == BallStatus.UNPOCKETED ? 1.0f : DIMMED_ALPHA));
 
-    drawBallBody(canvas, cx, cy, radius, alpha);
-    setFill(Color.WHITE, alpha);
+    drawBallBody(canvas, cx, cy, radius, bodyAlpha);
+    setFill(Color.WHITE, pocketedByPlayer ? FULL_ALPHA : bodyAlpha);
     canvas.drawCircle(cx, cy, radius * CENTER_CIRCLE_RATIO, fillPaint);
+    drawCenterLabel(canvas, cx, cy, radius, bodyAlpha);
+    drawStatusRing(canvas, cx, cy, radius);
+  }
 
-    textPaint.setColor(Color.parseColor("#111827"));
-    textPaint.setAlpha(alpha);
-    textPaint.setTextSize(radius * TEXT_SIZE_RATIO);
+  private void drawCenterLabel(Canvas canvas, float cx, float cy, float radius, int bodyAlpha) {
+    String label = String.valueOf(number);
+    int textColor = Color.parseColor("#111827");
+    int textAlpha = bodyAlpha;
+    float ratio = TEXT_SIZE_RATIO;
+    if (status == BallStatus.PLAYER_ONE) {
+      label = "P1";
+      textColor = Color.parseColor(P1_TEXT_HEX);
+      textAlpha = FULL_ALPHA;
+      ratio = PLAYER_TEXT_SIZE_RATIO;
+    } else if (status == BallStatus.PLAYER_TWO) {
+      label = "P2";
+      textColor = Color.parseColor(P2_TEXT_HEX);
+      textAlpha = FULL_ALPHA;
+      ratio = PLAYER_TEXT_SIZE_RATIO;
+    }
+    textPaint.setColor(textColor);
+    textPaint.setAlpha(textAlpha);
+    textPaint.setTextSize(radius * ratio);
     Paint.FontMetrics fm = textPaint.getFontMetrics();
     float baseline = cy - (fm.ascent + fm.descent) * HALF;
-    canvas.drawText(String.valueOf(number), cx, baseline, textPaint);
-    drawStatusRing(canvas, cx, cy, radius);
+    canvas.drawText(label, cx, baseline, textPaint);
   }
 
   private void setFill(int color, int alpha) {
@@ -105,10 +129,10 @@ public final class BilliardBallDrawable extends Drawable {
   private void drawStatusRing(Canvas canvas, float cx, float cy, float radius) {
     strokePaint.setStrokeWidth(radius * RING_STROKE_RATIO);
     if (status == BallStatus.PLAYER_ONE) {
-      strokePaint.setColor(Color.parseColor("#22C55E"));
+      strokePaint.setColor(Color.parseColor(P1_RING_HEX));
       canvas.drawCircle(cx, cy, radius + strokePaint.getStrokeWidth() * HALF, strokePaint);
     } else if (status == BallStatus.PLAYER_TWO) {
-      strokePaint.setColor(Color.parseColor("#3B82F6"));
+      strokePaint.setColor(Color.parseColor(P2_RING_HEX));
       canvas.drawCircle(cx, cy, radius + strokePaint.getStrokeWidth() * HALF, strokePaint);
     } else if (status == BallStatus.DEAD) {
       strokePaint.setColor(Color.parseColor("#EF4444"));

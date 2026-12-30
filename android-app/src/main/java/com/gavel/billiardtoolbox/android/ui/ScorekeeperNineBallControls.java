@@ -123,16 +123,7 @@ final class ScorekeeperNineBallControls {
           tc.match().activePlayer() == 1 ? tc.match().playerTwoName() : tc.match().playerOneName();
       TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", true);
       card.addView(
-          UiSupport.makePrimaryButton(
-              context,
-              "Next Turn (Switch to " + oppName + ")",
-              v ->
-                  tc.mutate()
-                      .run(
-                          () -> {
-                            tc.app().matchService().advanceTurn();
-                            tc.app().timerController().onTurnAdvanced();
-                          })));
+          ScorekeeperEightBallControls.buildEndTurnRow(context, tc.app(), oppName, tc.mutate()));
     }
     TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (Tap 9-Ball or Stalemate)", true);
     card.addView(
@@ -202,7 +193,7 @@ final class ScorekeeperNineBallControls {
     icon.setContentDescription("Ball " + ballNum + " " + statusContentLabel(status));
     int sz = UiSupport.dp(context, BALL_ICON_DP);
     cell.addView(icon, new LinearLayout.LayoutParams(sz, sz));
-    TextView cap = UiSupport.makeMutedText(context, statusShortLabel(status));
+    TextView cap = UiSupport.makeMutedText(context, statusShortLabel(ballNum, status));
     cap.setGravity(Gravity.CENTER);
     cell.addView(cap);
     return cell;
@@ -372,11 +363,10 @@ final class ScorekeeperNineBallControls {
     };
   }
 
-  private static String statusShortLabel(BallStatus status) {
+  private static String statusShortLabel(int ballNum, BallStatus status) {
     return switch (status) {
       case UNPOCKETED -> "Open";
-      case PLAYER_ONE -> "P1";
-      case PLAYER_TWO -> "P2";
+      case PLAYER_ONE, PLAYER_TWO -> "Ball " + ballNum;
       case DEAD -> "Dead";
     };
   }

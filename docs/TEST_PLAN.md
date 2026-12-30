@@ -18,7 +18,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 - [ ] Install signed APK via USB (`adb install -r dist/billiardtoolbox-android.apk`) or download `billiardtoolbox-android.apk` from GitHub Releases onto the device.
 - [ ] Launch **Billiard ToolBox** and verify launcher icon, Light/Dark/System themes, centralized accent styling, billiard ball icons, and readable touch targets across all 5 bottom-navigation tabs (**Scorekeeper**, **Shot Clock**, **TPA & Stats**, **Drills & Lab**, **Rules**).
-- [ ] Open **Help / About** and verify `Billiard ToolBox v<appVersion>+<buildNumber>`, MIT License, Open Source Licenses, Quick Help, and Diagnostic Log viewer/copy/share (`logs/billiardtoolbox.log`).
+- [ ] Open **Help / About** and verify `Billiard ToolBox v<appVersion>+<buildNumber>`, MIT License, **Open-Source Licenses** viewer (runtime dependency attributions + full Apache 2.0 text), Quick Help, and Diagnostic Log viewer/copy/share (`logs/billiardtoolbox.log`).
 - [ ] Rotate the device across **landscape and portrait** (especially on Scorekeeper & Shot Clock) and confirm UI layout adapts cleanly while active match and shot-clock state survive configuration changes without loss.
 - [ ] Play background music on the device while running Shot Clock `10s` / `5s` / `0s` alerts to confirm chimes mix cleanly without pausing music, and confirm closing/reopening remembers the last active tab (or configured Default Startup Tab).
 
@@ -34,8 +34,8 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 - [ ] **Process Death & Custom History Dates:** Force-background/reopen the app mid-match to confirm exact state restores from `active-match.json`, then verify entering/editing custom backdated **Session Dates** across **Match History**, **TPA History**, **Break Logs**, and **Drill Session History** (checking newest-first sorting by Session Date and CSV/JSON export output).
 
 ### 3.2 Shot Clock & Match Timer
-- [ ] **Countdown & Alerts:** Start a 30s shot clock, confirm smooth countdown, amber transition at `10s`, red warning at `5s`, and non-interrupting audio/vibration alert at `0s`.
-- [ ] **Extension, Timeout & Turn Auto-Reset Controls:** Tap **Extension** and **`60s` Coaching Timeout**, verify the default `1`-extension/player/rack limit resets on new rack and unlocks when **Unlimited Practice Extensions** is enabled in Settings, verify advancing a turn auto-resets the compact Scorekeeper clock when **Auto-Reset on Turn Change** is enabled, and test **Pause/Resume**, **Reset**, and elapsed match timer accuracy.
+- [ ] **Countdown & Alerts:** Start a 30s shot clock, confirm smooth countdown, amber transition at `10s`, red warning at `5s`, per-second audio/haptic ticks at `5, 4, 3, 2, 1`, and non-interrupting audio/vibration alert at `0s` (both Shot Clock and `60s` Coaching Timeout).
+- [ ] **Extension, Timeout & Turn Auto-Reset Controls:** Confirm the Shot Clock tab focuses strictly on shot-clock/timeout/extension controls (overall match elapsed time remains in Scorekeeper), tap **Extension** and **`60s` Coaching Timeout**, verify `+Extension` disables/dims when unavailable and resets on new rack (or unlocks with **Unlimited Practice Extensions**), verify advancing a turn auto-resets the compact Scorekeeper clock when **Auto-Reset on Turn Change** is enabled, and test **Pause/Resume** and **Reset**.
 - [ ] **Wake Lock:** With *Keep screen on* enabled in Settings, confirm screen remains awake while a match or clock is actively running.
 
 ### 3.3 Accu-Stats TPA Match Tracker & History (`AS-inst.pdf`)

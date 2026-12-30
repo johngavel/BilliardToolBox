@@ -26,9 +26,17 @@ def hasReleaseSigning =
     (keystorePropsFile.exists() && file(keystoreProps.getProperty('storeFile', '')).exists()) ||
         (ciKeystorePath != null && !ciKeystorePath.trim().isEmpty() && file(ciKeystorePath).exists())
 
+def generatedNoticesDir = layout.buildDirectory.dir('generated/assets/licenses')
+
 android {
   namespace = 'com.gavel.billiardtoolbox'
   compileSdk = 36
+
+  sourceSets {
+    main {
+      assets.srcDir(generatedNoticesDir.get().asFile)
+    }
+  }
 
   defaultConfig {
     applicationId = 'com.gavel.billiardtoolbox'
@@ -233,6 +241,49 @@ rootProject.tasks.named('generateJavadoc', Javadoc).configure {
       tasks.named('compileDebugJavaWithJavac', JavaCompile).map { it.classpath },
       androidComponents.sdkComponents.bootClasspath
   )
+}
+
+tasks.register('generateThirdPartyNotices') {
+  def apacheTextFile = rootProject.file('config/licenses/APACHE-2.0.txt')
+  def outFile = generatedNoticesDir.map { it.file('third_party_notices.txt') }
+  def runtimeClasspath = configurations.named('releaseRuntimeClasspath')
+  inputs.file(apacheTextFile)
+  inputs.files(runtimeClasspath)
+  outputs.file(outFile)
+  doLast {
+    def libs = new TreeSet<String>()
+    runtimeClasspath.get().incoming.resolutionResult.allComponents.each { comp ->
+      if (comp.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+        def id = (org.gradle.api.artifacts.component.ModuleComponentIdentifier) comp.id
+        String owner = 'Respective copyright holders'
+        if (id.group.startsWith('androidx.')) {
+          owner = 'The Android Open Source Project'
+        } else if (id.group.startsWith('com.google.')) {
+          owner = 'Google LLC'
+        } else if (id.group.startsWith('org.jetbrains.')) {
+          owner = 'JetBrains s.r.o.'
+        } else if (id.group.startsWith('org.jspecify')) {
+          owner = 'JSpecify Authors'
+        }
+        libs.add("- ${id.group}:${id.module}:${id.version} | Apache License 2.0 | Copyright (c) ${owner}")
+      }
+    }
+    def sb = new StringBuilder()
+    sb.append("Billiard ToolBox — Third-Party Open-Source Notices\n")
+    sb.append("====================================================\n\n")
+    sb.append("Application License: MIT License — Copyright (c) 2026 John J. Gavel\n\n")
+    sb.append("Bundled Runtime Libraries (${libs.size()}):\n")
+    libs.each { sb.append(it).append('\n') }
+    sb.append("\n----------------------------------------------------\n\n")
+    sb.append(apacheTextFile.getText('UTF-8'))
+    def target = outFile.get().asFile
+    target.parentFile.mkdirs()
+    target.setText(sb.toString(), 'UTF-8')
+  }
+}
+
+tasks.named('preBuild').configure {
+  dependsOn('generateThirdPartyNotices')
 }
 
 def distDir = rootProject.layout.projectDirectory.dir('dist')

@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 - Physical Android device verification (`docs/TEST_PLAN.md`) and `v1.0.0` promotion.
+- **Third-Party Open-Source Licenses (`BUG-115`):** Added build-time `generateThirdPartyNotices` Gradle task bundling `releaseRuntimeClasspath` attributions + full Apache License 2.0 text into `assets/third_party_notices.txt` and `THIRD_PARTY_NOTICES.md`, plus an **Open-Source Licenses** viewer in `AboutAndLogsDialog`.
+- **Shot Clock Refinements (`BUG-116`, `BUG-117`):** Removed `Match Elapsed: MM:SS` and `Reset Match Timer` from the Shot Clock tab (keeping elapsed match timing in Scorekeeper), and added per-second audio and haptic countdown ticks at `5, 4, 3, 2, 1` seconds remaining across both Shot Clock and `60s` Coaching Timeout.
+- **9-Ball Pocketed Ball Readability & Inline Undo (`BUG-118`, `BUG-119`):** Dimmed pocketed 9-ball bodies (`35%` opacity) while keeping the highlight ring bright, added color-matched `P1` (green) / `P2` (blue) ball labels with `Ball <N>` captions, and placed an inline `Undo` button next to `Next Turn (<Opponent>)` in Standard 8-Ball and 9-Ball Scorekeeper.
 
 ---
 

@@ -7,12 +7,23 @@ package com.gavel.billiardtoolbox.android.ui;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
+import android.util.TypedValue;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import com.gavel.billiardtoolbox.android.app.BilliardToolBoxApp;
 import com.gavel.billiardtoolbox.core.BuildInfo;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
-/** Help &amp; About dialog with version/license notices and Copy/Share diagnostic log viewer. */
+/** Help &amp; About dialog with version, third-party licenses, and diagnostic log viewer. */
 public final class AboutAndLogsDialog {
+
+  private static final String NOTICES_ASSET = "third_party_notices.txt";
+  private static final int BUFFER_SIZE = 4096;
 
   private AboutAndLogsDialog() {}
 
@@ -26,11 +37,9 @@ public final class AboutAndLogsDialog {
             + "\n\nQuick Help:\n"
             + "- Scorekeeper: APA 8-Ball/9-Ball races, 9-ball rack taps (9 always spots),"
             + " Play-the-Ghost, Winner SL step-up, Combined TPA, Undo & Share Summary.\n"
-            + "- Shot Clock: 20/30/45/60s timer, 60s timeout, +Extension, Reset Match Timer.\n"
+            + "- Shot Clock: 20/30/45/60s timer, 60s timeout, +Extension, 5s countdown ticks.\n"
             + "- TPA & Analytics: Solo/1v1 Accu-Stats scorer, Career TPA & Equalizer trends.\n"
             + "- Drills & Lab: Drills counter, Break Log & interactive Geometry Lab.\n"
-            + "\nOpen-Source Notices: AndroidX AppCompat, Material Components, Gson, JUnit 6,"
-            + " ArchUnit, Robolectric."
             + "\nReference Notice: Unofficial practice companion modeled after APA Equalizer rules"
             + " and Accu-Stats TPA formulas."
             + "\n\nLocal Data Directory:\n"
@@ -42,8 +51,53 @@ public final class AboutAndLogsDialog {
             .setTitle("About Billiard ToolBox")
             .setMessage(message)
             .setPositiveButton("Close", null)
-            .setNeutralButton("Diagnostic Logs", (d, w) -> showDiagnosticLogs(context, app))
+            .setNeutralButton(
+                "Open-Source Licenses", (d, w) -> showOpenSourceLicenses(context, app))
+            .setNegativeButton("Diagnostic Logs", (d, w) -> showDiagnosticLogs(context, app))
             .create());
+  }
+
+  private static void showOpenSourceLicenses(Context context, BilliardToolBoxApp app) {
+    app.runIo(
+        () -> {
+          String notices = readBundledNotices(context, app);
+          app.runOnMain(() -> displayNoticesDialog(context, notices));
+        });
+  }
+
+  private static void displayNoticesDialog(Context context, String notices) {
+    TextView body = UiSupport.makeBodyText(context, notices);
+    body.setTypeface(Typeface.MONOSPACE);
+    body.setTextSize(TypedValue.COMPLEX_UNIT_SP, UiSupport.SP_SMALL);
+    int pad = UiSupport.dp(context, UiSupport.PAD_DIALOG);
+    body.setPadding(pad, UiSupport.dp(context, UiSupport.PAD_COMPACT), pad, pad);
+    body.setTextIsSelectable(true);
+    ScrollView scroll = new ScrollView(context);
+    scroll.addView(body);
+    DialogLifecycleHelper.showTracked(
+        context,
+        new MaterialAlertDialogBuilder(context)
+            .setTitle("Open-Source Licenses")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .setNeutralButton(
+                "Copy", (d, w) -> UiSupport.copyToClipboard(context, "Licenses", notices))
+            .create());
+  }
+
+  private static String readBundledNotices(Context context, BilliardToolBoxApp app) {
+    try (InputStream in = context.getAssets().open(NOTICES_ASSET);
+        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+      byte[] buf = new byte[BUFFER_SIZE];
+      int read;
+      while ((read = in.read(buf)) != -1) {
+        out.write(buf, 0, read);
+      }
+      return out.toString(StandardCharsets.UTF_8.name());
+    } catch (IOException ex) {
+      app.logger().log("WARN", "Unable to read bundled notices: " + ex.getMessage());
+      return "MIT License (c) 2026 John J. Gavel. Runtime dependencies: Apache License 2.0.";
+    }
   }
 
   private static void showDiagnosticLogs(Context context, BilliardToolBoxApp app) {

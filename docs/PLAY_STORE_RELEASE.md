@@ -32,6 +32,7 @@ Prepare and upload in Play Console:
 - **Forms:**
   - **Privacy Policy URL:** Link to hosted [PRIVACY_POLICY.md](PRIVACY_POLICY.md) (e.g., via GitHub Pages on `johngavel/BilliardToolBox`).
   - **Data Safety:** Declare completely offline local storage with zero data collection, zero network transmission, and zero third-party sharing/ads/analytics.
+  - **Open-Source Licenses:** Verify bundled `assets/third_party_notices.txt` (runtime dependencies + Apache License 2.0 full text) is accessible via **Help & About → Open-Source Licenses** and matches [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
   - **Content Rating** questionnaire.
   - **Target SDK:** Verify `targetSdk` meets Google Play's current annual API requirement (API 34/35+).
 

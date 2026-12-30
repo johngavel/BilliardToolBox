@@ -36,8 +36,10 @@ public final class TimerController {
 
   private static final long TICK_INTERVAL_MS = 200L;
   private static final int TONE_VOLUME = 75;
+  private static final int TICK_TONE_MS = 90;
   private static final int WARN_TONE_MS = 140;
   private static final int EXPIRE_TONE_MS = 450;
+  private static final int NO_CUE_SECOND = -1;
 
   private final Context context;
   private final DiagnosticLogManager logger;
@@ -48,7 +50,9 @@ public final class TimerController {
 
   private ShotClockConfig config;
   private ShotClockAlertLevel lastCueLevel = ShotClockAlertLevel.NORMAL;
+  private int lastCueSecond = NO_CUE_SECOND;
   private ToneGenerator toneGenerator;
+  private java.util.function.BiConsumer<ShotClockAlertLevel, Integer> cueObserverForTest;
 
   private final Runnable tickRunnable =
       new Runnable() {
@@ -108,7 +112,7 @@ public final class TimerController {
   public void updateConfig(ShotClockConfig updated) {
     this.config = updated;
     stateMachine.updateConfig(updated);
-    lastCueLevel = stateMachine.snapshot().alertLevel();
+    syncCueMarkers(stateMachine.snapshot());
     persistState();
     syncTickerAndNotify();
   }
@@ -116,7 +120,7 @@ public final class TimerController {
   public void reloadFromStorage(ShotClockConfig updated) {
     this.config = updated;
     stateMachine.resetToConfig(updated);
-    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    resetCueMarkers();
     restoreFromStorage();
     syncTickerAndNotify();
   }
@@ -128,7 +132,7 @@ public final class TimerController {
 
   public void setShotDurationSeconds(int seconds) {
     stateMachine.setShotDurationSeconds(seconds);
-    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    resetCueMarkers();
     persistState();
     syncTickerAndNotify();
   }
@@ -143,7 +147,7 @@ public final class TimerController {
 
   public void start() {
     stateMachine.start();
-    lastCueLevel = stateMachine.snapshot().alertLevel();
+    syncCueMarkers(stateMachine.snapshot());
     persistState();
     syncTickerAndNotify();
   }
@@ -156,14 +160,14 @@ public final class TimerController {
 
   public void resetShot() {
     stateMachine.resetShot();
-    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    resetCueMarkers();
     persistState();
     syncTickerAndNotify();
   }
 
   public void resetMatchTimer() {
     stateMachine.resetMatchTimer();
-    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    resetCueMarkers();
     persistState();
     syncTickerAndNotify();
   }
@@ -176,7 +180,7 @@ public final class TimerController {
 
   public void startCoachingTimeout() {
     stateMachine.startCoachingTimeout();
-    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    resetCueMarkers();
     persistState();
     syncTickerAndNotify();
   }
@@ -184,7 +188,7 @@ public final class TimerController {
   public boolean grantExtension() {
     boolean ok = stateMachine.grantExtension();
     if (ok) {
-      lastCueLevel = stateMachine.snapshot().alertLevel();
+      syncCueMarkers(stateMachine.snapshot());
       persistState();
     }
     syncTickerAndNotify();
@@ -193,16 +197,25 @@ public final class TimerController {
 
   public void onTurnAdvanced() {
     stateMachine.onTurnAdvanced();
-    lastCueLevel = stateMachine.snapshot().alertLevel();
+    syncCueMarkers(stateMachine.snapshot());
     persistState();
     syncTickerAndNotify();
   }
 
   public void onNewRack() {
     stateMachine.onNewRack();
-    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    resetCueMarkers();
     persistState();
     syncTickerAndNotify();
+  }
+
+  public void setCueObserverForTest(
+      java.util.function.BiConsumer<ShotClockAlertLevel, Integer> observer) {
+    this.cueObserverForTest = observer;
+  }
+
+  public void evaluateCueForTest() {
+    maybeTriggerCue(stateMachine.snapshot());
   }
 
   private void restoreFromStorage() {
@@ -213,7 +226,7 @@ public final class TimerController {
       ShotClockPersistedState saved = repository.loadTimerState();
       if (saved != null) {
         stateMachine.restore(saved);
-        lastCueLevel = stateMachine.snapshot().alertLevel();
+        syncCueMarkers(stateMachine.snapshot());
         syncTicker();
       }
     } catch (IOException ex) {
@@ -251,25 +264,56 @@ public final class TimerController {
     }
   }
 
+  private void syncCueMarkers(ShotClockStateMachine.Snapshot snap) {
+    lastCueLevel = snap.alertLevel();
+    lastCueSecond =
+        snap.alertLevel() == ShotClockAlertLevel.CRITICAL ? snap.remainingSeconds() : NO_CUE_SECOND;
+  }
+
+  private void resetCueMarkers() {
+    lastCueLevel = ShotClockAlertLevel.NORMAL;
+    lastCueSecond = NO_CUE_SECOND;
+  }
+
   private void maybeTriggerCue(ShotClockStateMachine.Snapshot snap) {
     if (!snap.running() && snap.alertLevel() != ShotClockAlertLevel.EXPIRED) {
       return;
     }
     ShotClockAlertLevel current = snap.alertLevel();
-    if (current == lastCueLevel || current == ShotClockAlertLevel.NORMAL) {
+    if (current == ShotClockAlertLevel.NORMAL) {
+      resetCueMarkers();
+    } else if (current == ShotClockAlertLevel.CRITICAL) {
+      triggerCriticalCue(snap);
+    } else if (current != lastCueLevel) {
       lastCueLevel = current;
-      return;
-    }
-    lastCueLevel = current;
-    if (config.soundEnabled()) {
-      playCueSound(current);
-    }
-    if (config.hapticEnabled()) {
-      pulseHaptic(current == ShotClockAlertLevel.EXPIRED ? EXPIRE_TONE_MS : WARN_TONE_MS);
+      lastCueSecond = current == ShotClockAlertLevel.EXPIRED ? 0 : NO_CUE_SECOND;
+      int ms = current == ShotClockAlertLevel.EXPIRED ? EXPIRE_TONE_MS : WARN_TONE_MS;
+      fireCue(current, snap.remainingSeconds(), ms);
     }
   }
 
-  private void playCueSound(ShotClockAlertLevel level) {
+  private void triggerCriticalCue(ShotClockStateMachine.Snapshot snap) {
+    lastCueLevel = ShotClockAlertLevel.CRITICAL;
+    int sec = snap.remainingSeconds();
+    if (sec > 0 && sec != lastCueSecond) {
+      lastCueSecond = sec;
+      fireCue(ShotClockAlertLevel.CRITICAL, sec, TICK_TONE_MS);
+    }
+  }
+
+  private void fireCue(ShotClockAlertLevel level, int remainingSeconds, int durationMs) {
+    if (cueObserverForTest != null) {
+      cueObserverForTest.accept(level, remainingSeconds);
+    }
+    if (config.soundEnabled()) {
+      playCueSound(level, durationMs);
+    }
+    if (config.hapticEnabled()) {
+      pulseHaptic(durationMs);
+    }
+  }
+
+  private void playCueSound(ShotClockAlertLevel level, int durationMs) {
     try {
       if (toneGenerator == null) {
         toneGenerator = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, TONE_VOLUME);
@@ -280,8 +324,7 @@ public final class TimerController {
             case CRITICAL -> ToneGenerator.TONE_PROP_ACK;
             case WARNING, NORMAL -> ToneGenerator.TONE_PROP_BEEP;
           };
-      int duration = level == ShotClockAlertLevel.EXPIRED ? EXPIRE_TONE_MS : WARN_TONE_MS;
-      toneGenerator.startTone(tone, duration);
+      toneGenerator.startTone(tone, durationMs);
     } catch (RuntimeException ex) {
       releaseToneGenerator();
       logger.log("WARN", "Audio cue skipped: " + ex.getMessage());

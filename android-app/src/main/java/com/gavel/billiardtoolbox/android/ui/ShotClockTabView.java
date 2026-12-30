@@ -22,9 +22,7 @@ import com.gavel.billiardtoolbox.core.model.ShotClockConfig;
 import com.gavel.billiardtoolbox.core.service.ShotClockStateMachine;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-/**
- * Shot Clock &amp; Elapsed Match Timer tab supporting presets, 60s APA timeouts, and extensions.
- */
+/** Shot Clock tab supporting presets, 60s APA timeouts, and per-rack extensions. */
 public final class ShotClockTabView implements TimerController.Listener {
 
   private static final int[] SHOT_PRESETS = {20, 30, 45, 60};
@@ -38,7 +36,6 @@ public final class ShotClockTabView implements TimerController.Listener {
   private final TextView modeLabel;
   private final TextView countdownView;
   private final TextView statusLine;
-  private final TextView elapsedView;
   private final TextView extView;
   private View extensionBtn;
 
@@ -59,8 +56,6 @@ public final class ShotClockTabView implements TimerController.Listener {
     countdownView.setGravity(Gravity.CENTER);
     statusLine = UiSupport.makeBodyText(context, "Paused - Ready");
     statusLine.setGravity(Gravity.CENTER);
-    elapsedView = UiSupport.makeMutedText(context, "Match Elapsed: 00:00");
-    elapsedView.setGravity(Gravity.CENTER);
     extView = UiSupport.makeMutedText(context, "P1 Ext: 0 | P2 Ext: 0");
     extView.setGravity(Gravity.CENTER);
 
@@ -76,7 +71,6 @@ public final class ShotClockTabView implements TimerController.Listener {
     clockCard.addView(countdownView);
     clockCard.addView(statusLine);
     clockCard.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
-    clockCard.addView(elapsedView);
     clockCard.addView(extView);
     col.addView(clockCard);
   }
@@ -122,15 +116,6 @@ public final class ShotClockTabView implements TimerController.Listener {
     resetRow.addView(
         UiSupport.makeSecondaryButton(
             context, "New Rack (Reset Ext)", v -> app.timerController().onNewRack()),
-        UiSupport.weightedParams(context, UiSupport.GAP_XS));
-    resetRow.addView(
-        UiSupport.makeSecondaryButton(
-            context,
-            "Reset Match Timer",
-            v -> {
-              app.timerController().resetMatchTimer();
-              UiSupport.showToast(context, "Reset elapsed match timer");
-            }),
         UiSupport.weightedParams(context, 0));
     return resetRow;
   }
@@ -198,10 +183,6 @@ public final class ShotClockTabView implements TimerController.Listener {
     statusLine.setText(
         context.getString(
             R.string.clock_status_format, runState, cfg.soundEnabled() ? "On" : "Off"));
-    elapsedView.setText(
-        context.getString(
-            R.string.clock_elapsed_format,
-            UiSupport.formatDurationMillis(snap.matchElapsedMillis())));
     String extLimit = cfg.unlimitedPracticeExtensions() ? "Unlimited" : "1/rack";
     extView.setText(
         context.getString(
@@ -244,7 +225,6 @@ public final class ShotClockTabView implements TimerController.Listener {
     boolean isAlert = level != ShotClockAlertLevel.NORMAL;
     statusLine.setTextColor(isAlert ? fgColor : UiSupport.color(context, R.color.text_primary));
     int metaColor = isAlert ? fgColor : UiSupport.color(context, R.color.text_muted);
-    elapsedView.setTextColor(metaColor);
     extView.setTextColor(metaColor);
   }
 

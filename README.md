@@ -63,4 +63,4 @@ Outputs are written to `dist/billiardtoolbox-android.apk`.
 - `android-app/` — Android application (`com.gavel.billiardtoolbox`, Java 21 + Android Views / API 26–36)
 
 ## License
-Licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled third-party open-source runtime attributions.

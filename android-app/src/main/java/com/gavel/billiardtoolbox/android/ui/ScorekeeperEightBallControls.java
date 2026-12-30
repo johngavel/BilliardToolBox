@@ -17,6 +17,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  */
 final class ScorekeeperEightBallControls {
 
+  private static final float NEXT_TURN_WEIGHT = 7f;
+  private static final float UNDO_WEIGHT = 3f;
   private static final String[] BREAK_LOSS_REASONS = {
     "Early 8", "Scratch on 8", "Wrong Pocket 8", "Scratch on 8OB"
   };
@@ -60,22 +62,45 @@ final class ScorekeeperEightBallControls {
         UiSupport.makeSectionTitle(context, "APA 8-Ball Rack " + match.currentRackNumber()));
 
     TpaUiWidgets.addSubSectionHeader(context, card, "End Turn", false);
-    card.addView(
-        UiSupport.makePrimaryButton(
-            context,
-            "Next Turn (Switch to " + ctx.opponentName() + ")",
-            v ->
-                mutate.run(
-                    () -> {
-                      app.matchService().advanceTurn();
-                      app.timerController().onTurnAdvanced();
-                    })));
+    card.addView(buildEndTurnRow(context, app, ctx.opponentName(), mutate));
 
     TpaUiWidgets.addSubSectionHeader(context, card, "End Rack (" + ctx.shooterName() + ")", true);
     addShooterWinRow(ctx, card, isBreakTurn);
     card.addView(UiSupport.verticalSpacer(context, UiSupport.GAP_SM));
     addLossAndStalemateRow(ctx, card, isBreakTurn);
     return card;
+  }
+
+  static LinearLayout buildEndTurnRow(
+      Context context, BilliardToolBoxApp app, String oppName, MutationRunner mutate) {
+    LinearLayout row = UiSupport.makeRow(context);
+    android.widget.Button nextBtn =
+        UiSupport.makePrimaryButton(
+            context,
+            "Next Turn (" + oppName + ")",
+            v ->
+                mutate.run(
+                    () -> {
+                      app.matchService().advanceTurn();
+                      app.timerController().onTurnAdvanced();
+                    }));
+    android.widget.Button undoBtn =
+        UiSupport.makeSecondaryButton(
+            context, "Undo", v -> mutate.run(() -> app.matchService().undoLastAction()));
+    boolean canUndo = app.matchService().canUndo();
+    undoBtn.setEnabled(canUndo);
+    undoBtn.setAlpha(canUndo ? 1.0f : UiSupport.DISABLED_ALPHA);
+
+    LinearLayout.LayoutParams nextParams =
+        new LinearLayout.LayoutParams(
+            0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, NEXT_TURN_WEIGHT);
+    nextParams.setMarginEnd(UiSupport.dp(context, UiSupport.GAP_SM));
+    LinearLayout.LayoutParams undoParams =
+        new LinearLayout.LayoutParams(
+            0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, UNDO_WEIGHT);
+    row.addView(nextBtn, nextParams);
+    row.addView(undoBtn, undoParams);
+    return row;
   }
 
   private static void addShooterWinRow(ControlCtx ctx, LinearLayout card, boolean isBreakTurn) {

@@ -96,6 +96,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 - **No `System.out.println` in app code:** Use the rotating diagnostic logger (`logs/billiardtoolbox.log`) and never log secrets or sensitive user data.
 - **Android security posture:** Declare least-privilege permissions only, set `android:allowBackup="false"` with explicit `backup_rules.xml` and `data_extraction_rules.xml`, and specify `android:exported` explicitly on all components.
 - **Zero secrets in Git:** Never commit `*.jks`, `keystore.properties`, or `local.properties`.
+- **Third-Party Open-Source Licenses:** Every distributed binary (APK/AAB) must bundle copyright/`NOTICE` attributions and full license texts (such as Apache License 2.0 §4a/§4d) for all resolved runtime dependencies (generated at build time into `assets/third_party_notices.txt` and `THIRD_PARTY_NOTICES.md`, and viewable via **Help & About → Open-Source Licenses**). Do not mix test-only libraries into runtime license notices.
 
 ---
 

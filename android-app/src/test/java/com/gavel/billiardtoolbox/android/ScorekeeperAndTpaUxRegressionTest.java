@@ -171,14 +171,14 @@ public class ScorekeeperAndTpaUxRegressionTest {
     assertNotNull(findTextContaining(container, "End Turn"));
     assertNotNull(findTextContaining(container, "End Rack (Alex)"));
     assertNotNull(findTextContaining(container, "SHOOTING"));
-    assertNull(findButtonByText(container, "Undo"));
+    assertNotNull(findButtonByText(container, "Undo"));
     assertNotNull(findButtonByText(container, "Alex Won Rack"));
     assertNull(findButtonByText(container, "Jordan Won Rack"));
     assertNotNull(findButtonByText(container, "8-on-Break (8OB)"));
     assertNotNull(findButtonByText(container, "8-Ball Loss (Jordan Wins)"));
     assertNull(findButtonByText(container, "Early 8"));
 
-    findButtonByText(container, "Next Turn (Switch to Jordan)").performClick();
+    findButtonByText(container, "Next Turn (Jordan)").performClick();
     assertNotNull(findTextContaining(container, "End Rack (Jordan)"));
     assertNotNull(findButtonByText(container, "Jordan Won Rack"));
     assertNull(findButtonByText(container, "Alex Won Rack"));
@@ -194,7 +194,7 @@ public class ScorekeeperAndTpaUxRegressionTest {
     assertNotNull(findTextContaining(nineContainer, "End Turn"));
     assertNotNull(findTextContaining(nineContainer, "End Rack"));
 
-    findButtonByText(nineContainer, "Next Turn (Switch to Jordan)").performClick();
+    findButtonByText(nineContainer, "Next Turn (Jordan)").performClick();
     assertNull(findButtonByText(nineContainer, "Next 9 = B&R"));
   }
 

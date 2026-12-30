@@ -8,7 +8,6 @@ package com.gavel.billiardtoolbox.android;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.view.View;
@@ -176,7 +175,7 @@ public class MainActivityTest {
 
     findButtonByText(container, "+").performClick();
     assertEquals(1, app.matchService().getActiveMatch().inningCount());
-    assertNull(findButtonByText(container, "Undo"));
+    assertNotNull(findButtonByText(container, "Undo"));
     activity.onOptionsItemSelected(new org.robolectric.fakes.RoboMenuItem(R.id.menu_undo));
     assertEquals(0, app.matchService().getActiveMatch().inningCount());
 

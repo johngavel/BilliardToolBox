@@ -40,7 +40,6 @@
   <string name="pref_haptic_cues">Haptic vibration cues</string>
   <string name="pref_primary_user">Set as Primary User</string>
   <string name="clock_status_format">%1$s  |  Cue Alerts: %2$s</string>
-  <string name="clock_elapsed_format">Match Elapsed: %1$s</string>
   <string name="clock_ext_format">Extensions (%1$s) - P1: %2$d | P2: %3$d</string>
   <string name="date_button_format">Date: %1$s</string>
   <string name="date_from_format">From: %1$s</string>
