@@ -116,7 +116,9 @@ public final class PlayerProfileService {
   public void deleteProfile(String profileId) throws IOException {
     String id = ValidationUtils.requireId(profileId, "profileId");
     List<PlayerProfile> filtered =
-        repository.loadPlayers().stream().filter(p -> !p.id().equals(id)).toList();
+        repository.loadPlayers().stream()
+            .filter(p -> !p.id().equals(id))
+            .collect(Collectors.toList());
     repository.savePlayers(filtered);
   }
 

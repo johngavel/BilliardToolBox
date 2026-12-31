@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 
@@ -23,9 +23,15 @@ public final class DiagnosticLogManager {
   private static final String TRUNCATED_HEADER = "...(earlier log lines truncated)...\n";
 
   private final Path logFile;
+  private final Clock clock;
 
   public DiagnosticLogManager(Path logFile) {
+    this(logFile, Clock.systemUTC());
+  }
+
+  public DiagnosticLogManager(Path logFile, Clock clock) {
     this.logFile = Objects.requireNonNull(logFile, "logFile");
+    this.clock = Objects.requireNonNull(clock, "clock");
   }
 
   public synchronized void log(String level, String message) {
@@ -37,7 +43,7 @@ public final class DiagnosticLogManager {
       if (Files.exists(logFile) && Files.size(logFile) >= MAX_BYTES) {
         rotate();
       }
-      String line = Instant.now() + " [" + level + "] " + message + '\n';
+      String line = clock.instant() + " [" + level + "] " + message + '\n';
       byte[] bytes = line.getBytes(StandardCharsets.UTF_8);
       Files.write(logFile, bytes, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     } catch (IOException ex) {

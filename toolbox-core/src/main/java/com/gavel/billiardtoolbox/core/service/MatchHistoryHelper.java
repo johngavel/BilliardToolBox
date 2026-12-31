@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Package-private helper managing Match History persistence, profile resolution, and TPA sync. */
 final class MatchHistoryHelper {
@@ -98,11 +99,13 @@ final class MatchHistoryHelper {
 
   void deleteMatch(String matchId) throws IOException {
     repository.saveMatchHistory(
-        repository.loadMatchHistory().stream().filter(m -> !m.id().equals(matchId)).toList());
+        repository.loadMatchHistory().stream()
+            .filter(m -> !m.id().equals(matchId))
+            .collect(Collectors.toList()));
     repository.saveTpaHistory(
         repository.loadTpaHistory().stream()
             .filter(t -> !matchId.equals(t.linkedMatchId()))
-            .toList());
+            .collect(Collectors.toList()));
   }
 
   private void archiveLinkedTpa(MatchRecord match, Instant now) throws IOException {
@@ -111,7 +114,7 @@ final class MatchHistoryHelper {
         new ArrayList<>(
             repository.loadTpaHistory().stream()
                 .filter(t -> !match.id().equals(t.linkedMatchId()))
-                .toList());
+                .collect(Collectors.toList()));
     history.add(linked);
     repository.saveTpaHistory(history);
   }

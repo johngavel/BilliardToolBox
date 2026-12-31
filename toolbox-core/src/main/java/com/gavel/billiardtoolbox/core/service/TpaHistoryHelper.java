@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Package-private helper managing TPA history filtering, live profile names, and match sync. */
 final class TpaHistoryHelper {
@@ -61,7 +62,8 @@ final class TpaHistoryHelper {
   void deleteSession(String id, Instant now) throws IOException {
     List<TpaMatchRecord> existing = repository.loadTpaHistory();
     String linkedMatchId = findLinkedMatchId(existing, id);
-    repository.saveTpaHistory(existing.stream().filter(r -> !r.id().equals(id)).toList());
+    repository.saveTpaHistory(
+        existing.stream().filter(r -> !r.id().equals(id)).collect(Collectors.toList()));
     if (linkedMatchId != null) {
       detachLinkedMatchTpa(linkedMatchId, now);
     }

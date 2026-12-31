@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Aggregates lifetime Career TPA (without double counting combined APA sessions) and Equalizer
@@ -151,7 +152,9 @@ public final class PracticeAnalyticsService {
     NineBallStats nine =
         EqualizerMetricsHelper.computeNineBallStats(matches, names, scope.query(), primaryId);
     List<MatchRecord> ghosts =
-        matches.stream().filter(m -> m.discipline() == Discipline.PLAY_THE_GHOST).toList();
+        matches.stream()
+            .filter(m -> m.discipline() == Discipline.PLAY_THE_GHOST)
+            .collect(Collectors.toList());
     return new EqualizerDashboard(
         eight,
         nine,
@@ -181,7 +184,7 @@ public final class PracticeAnalyticsService {
             .sorted(
                 Comparator.comparing(TpaMatchRecord::sessionDate)
                     .thenComparing(TpaMatchRecord::startedAt))
-            .toList();
+            .collect(Collectors.toList());
 
     int totalBalls = 0;
     TpaErrorCounts totalErrors = TpaErrorCounts.zero();
@@ -220,7 +223,7 @@ public final class PracticeAnalyticsService {
                     || (m.discipline() != Discipline.PLAY_THE_GHOST
                         && EqualizerMetricsHelper.matchesPlayer(
                             names, m.playerTwoProfileId(), m.playerTwoName(), s.query())))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   private List<TpaMatchRecord> loadFilteredTpa(QueryScope s) throws IOException {
@@ -228,7 +231,7 @@ public final class PracticeAnalyticsService {
         .filter(t -> EqualizerMetricsHelper.matchesDisciplineTpa(t, s.discipline()))
         .filter(t -> s.tableSize() == null || t.tableSize() == s.tableSize())
         .filter(t -> EqualizerMetricsHelper.inDateRange(t.sessionDate(), s.from(), s.to()))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   private List<BreakLogEntry> loadFilteredBreaks(Map<String, String> names, QueryScope s)
@@ -241,7 +244,7 @@ public final class PracticeAnalyticsService {
             b ->
                 EqualizerMetricsHelper.matchesPlayer(
                     names, b.playerProfileId(), b.playerName(), s.query()))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   private static TpaProgressionPoint buildPoint(

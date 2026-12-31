@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Package-private normalization, deduplication, built-in drill protection, and profile-ID remapping
@@ -73,7 +74,7 @@ final class BackupRestoreHelper {
                 p ->
                     !PlayerProfile.isGenericId(p.id())
                         && !PlayerProfile.isReservedGenericName(p.name()))
-            .toList();
+            .collect(Collectors.toList());
     List<PlayerProfile> uniqueById =
         dedupeById(allowed, PlayerProfile::id, PlayerProfile::updatedAt);
     Map<String, PlayerProfile> byLowerName = new LinkedHashMap<>();

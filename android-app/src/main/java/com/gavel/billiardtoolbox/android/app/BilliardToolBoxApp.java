@@ -68,7 +68,7 @@ public class BilliardToolBoxApp extends Application {
   public void onCreate() {
     super.onCreate();
     paths = new AndroidPaths(this);
-    logger = new DiagnosticLogManager(paths.logFile());
+    logger = new DiagnosticLogManager(paths.logFile(), clock);
     repository = new LocalRepository(paths.dataDir());
     initializeServices();
     applyTheme(settings.themePreference());

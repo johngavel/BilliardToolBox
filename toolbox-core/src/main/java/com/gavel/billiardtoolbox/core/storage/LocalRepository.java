@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Local file-backed repository managing all JSON data files inside the application data directory.
@@ -111,7 +112,7 @@ public final class LocalRepository {
         .sorted(
             Comparator.comparing(MatchRecord::sessionDate, Comparator.reverseOrder())
                 .thenComparing(MatchRecord::updatedAt, Comparator.reverseOrder()))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   /**
@@ -163,7 +164,7 @@ public final class LocalRepository {
         .sorted(
             Comparator.comparing(TpaMatchRecord::sessionDate, Comparator.reverseOrder())
                 .thenComparing(TpaMatchRecord::updatedAt, Comparator.reverseOrder()))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   /**
@@ -216,7 +217,7 @@ public final class LocalRepository {
         .sorted(
             Comparator.comparing(BreakLogEntry::sessionDate, Comparator.reverseOrder())
                 .thenComparing(BreakLogEntry::recordedAt, Comparator.reverseOrder()))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   /**
@@ -271,7 +272,7 @@ public final class LocalRepository {
         .sorted(
             Comparator.comparing(DrillSession::sessionDate, Comparator.reverseOrder())
                 .thenComparing(DrillSession::completedAt, Comparator.reverseOrder()))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   /**
@@ -296,7 +297,7 @@ public final class LocalRepository {
         .sorted(
             Comparator.comparing(PlayerProfile::primaryUser, Comparator.reverseOrder())
                 .thenComparing(p -> p.name().toLowerCase(Locale.ROOT)))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   /**

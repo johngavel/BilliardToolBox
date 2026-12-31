@@ -12,6 +12,7 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /** Offline searchable catalog of APA-based rules, fouls, timeouts, and Accu-Stats TPA reference. */
 public final class RulesCatalog {
@@ -37,7 +38,7 @@ public final class RulesCatalog {
     return entries.stream()
         .filter(e -> topic == null || e.topic() == topic)
         .filter(e -> normalized.isEmpty() || matches(e, normalized))
-        .toList();
+        .collect(Collectors.toList());
   }
 
   private static boolean matches(RuleEntry entry, String query) {

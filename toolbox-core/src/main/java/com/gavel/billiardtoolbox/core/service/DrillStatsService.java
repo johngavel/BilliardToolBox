@@ -17,6 +17,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Manages practice drill templates, drill session logging, and hit-rate analytics. */
 public final class DrillStatsService {
@@ -145,7 +146,8 @@ public final class DrillStatsService {
         throw new IllegalArgumentException("Built-in drills cannot be deleted");
       }
     }
-    repository.saveDrills(current.stream().filter(d -> !d.id().equals(drillId)).toList());
+    repository.saveDrills(
+        current.stream().filter(d -> !d.id().equals(drillId)).collect(Collectors.toList()));
   }
 
   /**
@@ -228,7 +230,9 @@ public final class DrillStatsService {
    */
   public void deleteSession(String sessionId) throws IOException {
     repository.saveDrillSessions(
-        repository.loadDrillSessions().stream().filter(s -> !s.id().equals(sessionId)).toList());
+        repository.loadDrillSessions().stream()
+            .filter(s -> !s.id().equals(sessionId))
+            .collect(Collectors.toList()));
   }
 
   /**
@@ -246,7 +250,7 @@ public final class DrillStatsService {
             .sorted(
                 Comparator.comparing(DrillSession::sessionDate, Comparator.reverseOrder())
                     .thenComparing(DrillSession::completedAt, Comparator.reverseOrder()))
-            .toList();
+            .collect(Collectors.toList());
     int attempts = 0;
     int successes = 0;
     int bestHighRun = 0;

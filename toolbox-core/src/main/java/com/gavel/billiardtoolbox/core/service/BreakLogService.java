@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Manages break performance logging, profile name resolution, metadata edits, and break stats. */
 public final class BreakLogService {
@@ -158,7 +159,9 @@ public final class BreakLogService {
    */
   public void deleteLog(String entryId) throws IOException {
     List<BreakLogEntry> remaining =
-        repository.loadBreakLogs().stream().filter(b -> !b.id().equals(entryId)).toList();
+        repository.loadBreakLogs().stream()
+            .filter(b -> !b.id().equals(entryId))
+            .collect(Collectors.toList());
     repository.saveBreakLogs(remaining);
   }
 

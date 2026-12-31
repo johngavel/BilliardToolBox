@@ -21,17 +21,22 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Atomic UTF-8 JSON file store preserving {@code *.bak} recovery files and strict schema versioning
  * across all local Billiard ToolBox repositories.
  */
 public final class JsonStore {
+
+  private static final Logger LOGGER = Logger.getLogger(JsonStore.class.getName());
 
   private final Gson gson;
 
@@ -203,7 +208,7 @@ public final class JsonStore {
       } catch (IOException primaryFailure) {
         Path backup = backupPath(path);
         if (Files.exists(backup)) {
-          return decodeFile(backup, targetType);
+          return recoverFromBackup(path, backup, targetType, primaryFailure);
         }
         throw new IOException("Corrupt or unreadable JSON file: " + path, primaryFailure);
       }
@@ -215,8 +220,22 @@ public final class JsonStore {
     return null;
   }
 
+  private <R> R recoverFromBackup(
+      Path path, Path backup, Type targetType, IOException primaryFailure) throws IOException {
+    try {
+      R recovered = decodeFile(backup, targetType);
+      LOGGER.log(
+          Level.WARNING, "Recovered " + path.getFileName() + " from .bak backup", primaryFailure);
+      return recovered;
+    } catch (IOException backupFailure) {
+      primaryFailure.addSuppressed(backupFailure);
+      throw new IOException(
+          "Corrupt or unreadable JSON file (and backup): " + path, primaryFailure);
+    }
+  }
+
   private <R> R decodeFile(Path file, Type targetType) throws IOException {
-    String raw = Files.readString(file, StandardCharsets.UTF_8);
+    String raw = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     if (raw.isBlank()) {
       throw new IOException("Empty JSON file: " + file);
     }
@@ -237,7 +256,7 @@ public final class JsonStore {
     if (parent != null) {
       Files.createDirectories(parent);
     }
-    Path tmpDir = parent != null ? parent : Path.of(".");
+    Path tmpDir = parent != null ? parent : Paths.get(".");
     Path fileName = path.getFileName();
     String base = fileName == null ? "store" : fileName.toString();
     String prefix = (base.length() < 2 ? "btb-" + base : base) + ".";
@@ -245,10 +264,8 @@ public final class JsonStore {
     Path backup = backupPath(path);
     IOException primaryFailure = null;
     try {
-      Files.writeString(tmp, json, StandardCharsets.UTF_8);
-      if (Files.exists(path)) {
-        Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
-      }
+      Files.write(tmp, json.getBytes(StandardCharsets.UTF_8));
+      backupIfSafe(path, backup);
       moveAtomicOrReplace(tmp, path);
     } catch (IOException ex) {
       primaryFailure = ex;
@@ -256,6 +273,16 @@ public final class JsonStore {
     } finally {
       deleteTempQuietly(tmp, primaryFailure);
     }
+  }
+
+  private static void backupIfSafe(Path path, Path backup) throws IOException {
+    if (!Files.exists(path)) {
+      return;
+    }
+    if (Files.size(path) == 0L && Files.exists(backup)) {
+      return;
+    }
+    Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
   }
 
   private static void deleteTempQuietly(Path tmp, IOException primaryFailure) throws IOException {

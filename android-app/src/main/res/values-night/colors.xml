@@ -2,6 +2,7 @@
 <!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
 <resources>
   <color name="canvas_bg">#1E2024</color>
+  <color name="accent_text">#60A5FA</color>
   <color name="card_bg">#26292E</color>
   <color name="card_border">#383D47</color>
   <color name="text_primary">#F1F5F9</color>

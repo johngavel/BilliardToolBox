@@ -24,6 +24,8 @@ import com.gavel.billiardtoolbox.core.model.ToolboxConstants;
 import com.gavel.billiardtoolbox.core.model.TpaMatchRecord;
 import com.gavel.billiardtoolbox.core.storage.JsonStore;
 import com.gavel.billiardtoolbox.core.storage.LocalRepository;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -220,5 +222,28 @@ public class ReviewRound3CoreTest {
     assertThrows(
         IllegalArgumentException.class,
         () -> new StepUpMilestone(1, 5, 5, 38, 38, 38, 10, 5, FIXED_CLOCK.instant()));
+  }
+
+  @Test
+  public void jsonStoreRecoversZeroByteFilePreservesBackupAndChainsSuppressedErrors()
+      throws IOException {
+    JsonStore store = new JsonStore();
+    Path file = tempDir.resolve("sample.json");
+    Path backup = tempDir.resolve("sample.json.bak");
+    store.writeObject(file, "DARK_VAL", String.class);
+    store.writeObject(file, "LIGHT_VAL", String.class);
+
+    Files.write(file, new byte[0]);
+    assertEquals("DARK_VAL", store.readObject(file, String.class, null));
+
+    store.writeObject(file, "SYSTEM_VAL", String.class);
+    String backupContent = new String(Files.readAllBytes(backup), StandardCharsets.UTF_8);
+    assertTrue(backupContent.contains("DARK_VAL"));
+
+    Files.write(file, "{bad".getBytes(StandardCharsets.UTF_8));
+    Files.write(backup, "{also-bad".getBytes(StandardCharsets.UTF_8));
+    IOException failure =
+        assertThrows(IOException.class, () -> store.readObject(file, String.class, null));
+    assertEquals(1, failure.getCause().getSuppressed().length);
   }
 }

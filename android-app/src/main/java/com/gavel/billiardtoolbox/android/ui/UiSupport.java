@@ -184,7 +184,7 @@ public final class UiSupport {
             context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
     styleActionButton(btn, context, text, PAD_COMPACT, GAP_SM);
     btn.setTextColor(color(context, R.color.accent_pill_fg));
-    btn.setStrokeColor(ColorStateList.valueOf(color(context, R.color.accent)));
+    btn.setStrokeColor(ColorStateList.valueOf(color(context, R.color.accent_text)));
     btn.setOnClickListener(onClick);
     return btn;
   }

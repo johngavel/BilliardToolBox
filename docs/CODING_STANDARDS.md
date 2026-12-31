@@ -73,10 +73,11 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 
 ## 5. Nullability, Immutability, Error Handling, Concurrency & Data Integrity
 - **Immutability & Nullability:** Prefer immutable Java `record`s and `final` fields by default; validate public arguments at entry (`Objects.requireNonNull`, non-blank checks, length bounds) and throw clear `IllegalArgumentException` or domain exceptions; return empty collections (`List.of()`) instead of `null` and annotate nullable parameters/returns consistently.
-- **Error handling:** Never leave empty `catch` blocks—recover explicitly, log with context, or wrap in a specific exception (`IOException`, `IllegalArgumentException`, `SchemaVersionException`).
+- **Error handling:** Never leave empty `catch` blocks—recover explicitly, log with context, or wrap in a specific exception (`IOException`, `IllegalArgumentException`, `SchemaVersionException`). In UI handlers invoking domain services, catch `IllegalArgumentException` alongside `IOException` so stale or invalid state surfaces cleanly instead of crashing the main thread.
 - **UI thread & Android lifecycle discipline:**
   - Keep disk I/O off the Android Main Thread when exporting or loading large logs; marshal UI callbacks via `runOnUiThread` / `Handler`.
   - Survive screen rotation and process death cleanly (`onSaveInstanceState` for small keys/IDs only—never pass large payloads in `Bundle` to avoid `TransactionTooLargeException`).
+  - Respect `minSdk = 26` across both `:toolbox-core` and `:android-app` (Android Lint `NewApi` does not scan pure-Java `:toolbox-core`): avoid API 33+/34+ JDK methods such as `InputStream#readAllBytes()`, `Files.readString()`, `Files.writeString()` (API 33), `Path.of()`, and `Stream#toList()` (API 34).
   - Never hold `Activity` or `View` references in `static` fields or app singletons; always unregister listeners and release hardware/native resources (`ToneGenerator.release()`, `Bitmap.recycle()`) in `onStop` / `onDestroy` / `finally`.
 - **Collections:** Return unmodifiable or defensive copies (`List.copyOf(...)`) rather than exposing internal mutable lists.
 - **Date & Time:** Always use `java.time` (`Instant` in UTC for timestamps, `LocalDate` for dates, `Clock` injection for testable countdown/session logic). Never use legacy `java.util.Date` or `Calendar`.
@@ -86,9 +87,10 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 
 ## 6. Android UI, Accessibility & UX Standards
 - **Touch targets & sizing:** Enforce minimum `48dp × 48dp` interactive touch targets (`dp` for layout dimensions, `sp` for scalable typography) and verify zero mid-word button text wraps at `360dp` portrait width via `UiMockupTest`.
-- **Contrast & DayNight theming:** Maintain WCAG AA text/surface contrast in both Light and Dark themes using semantic color tokens (`@color/accent`, `@color/text_primary`, `@color/text_muted`, `@color/accent_pill_bg` / `_fg`).
+- **Contrast & DayNight theming:** Maintain WCAG AA text/surface contrast in both Light and Dark themes using semantic color tokens (`@color/accent`, `@color/accent_text` for text-on-card / outlined controls, `@color/text_primary`, `@color/text_muted`, `@color/accent_pill_bg` / `_fg`).
 - **Localization & TalkBack:** Place display text and formatted messages in `res/values/strings.xml` (using `<plurals>` for quantity strings) rather than hardcoded `setText` concatenations; set descriptive `contentDescription` on icon buttons and images.
-- **Destructive actions:** Require an explicit confirmation dialog before deleting user data, discarding active progress, or clearing local storage.
+- **Destructive actions & dialog lifecycle:** Require an explicit confirmation dialog (`UiSupport.confirmDelete`) before deleting user data, discarding active progress, or clearing local storage; route dialogs through `DialogLifecycleHelper` (`showTracked`, `showValidated`, `dismissAll`) to guard finishing hosts and prevent `WindowLeaked` on rotation.
+- **Dialog composition (`AlertController` safety):** Never combine `.setMessage(...)` and `.setItems(...)` on `MaterialAlertDialogBuilder`—`AlertController.setupContent()` skips attaching `mListView` whenever `mMessage != null`, hiding list items on real devices even though Robolectric's `getListView()` returns the detached view. Use dialog buttons or a custom scrollable `LinearLayout` via `.setView(...)`, and avoid nesting `ListView` / `RecyclerView` inside `ScrollView`.
 
 ---
 

@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 - Physical Android device verification (`docs/TEST_PLAN.md`) and `v1.0.0` promotion.
+- **Template Backports (`minSdk 26` Core Safety, M3 Surface Tokens & Backup Guard):** Replaced Android API 33/34 `Files.readString`/`writeString`/`Path.of` and 21 `Stream#toList()` calls across `:toolbox-core` with API 26 equivalents, added `JsonStore.backupIfSafe` & `recoverFromBackup` suppressed error chaining, added Material 3 `colorSurfaceContainer*`/`colorOutline*`/`colorError` tokens and `@color/accent_text` for Light/Dark dialogs and outlined controls, and added injectable `Clock` support to `DiagnosticLogManager`.
 
 ---
 

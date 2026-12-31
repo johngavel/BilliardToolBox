@@ -38,10 +38,12 @@ public class AndroidAppStorageTest {
     AndroidPaths paths = new AndroidPaths(ctx);
     assertTrue(paths.logFile().endsWith("logs/billiardtoolbox.log"));
 
-    DiagnosticLogManager logger = new DiagnosticLogManager(paths.logFile());
+    Clock fixed = Clock.fixed(Instant.parse("2026-12-31T09:00:00Z"), ZoneOffset.UTC);
+    DiagnosticLogManager logger = new DiagnosticLogManager(paths.logFile(), fixed);
     logger.log("INFO", "Robolectric storage check");
     assertTrue(Files.exists(paths.logFile()));
-    assertTrue(logger.readAll().contains("Robolectric storage check"));
+    String content = logger.readAll();
+    assertTrue(content.contains("2026-12-31T09:00:00Z [INFO] Robolectric storage check"));
   }
 
   @Test
